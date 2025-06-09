@@ -15,7 +15,7 @@ class CarAccessoriesApp extends StatelessWidget {
           bodyMedium: TextStyle(fontSize: 16),
         ),
       ),
-      home: const Placeholder(), // Replace with actual home/login screen
+      home: const Scaffold(), // Replace with actual home/login screen
     );
   }
 }
