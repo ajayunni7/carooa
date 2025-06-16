@@ -12,9 +12,9 @@ class _PromoCarouselState extends State<PromoCarousel> {
   int _currentIndex = 0;
 
   final List<String> imagePaths = [
-    'assets/images/banner1.png',
-    'assets/images/banner2.png',
-    'assets/images/banner3.png',
+    'assets/images/cbanner1.png',
+    'assets/images/cbanner2.png',
+    'assets/images/cbanner3.png',
   ];
 
   @override
