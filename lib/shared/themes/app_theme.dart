@@ -7,7 +7,7 @@ class AppTheme {
     brightness: Brightness.dark,
     scaffoldBackgroundColor: AppColors.bgColor,
     primaryColor: AppColors.primary,
-    fontFamily: 'fGabarito',
+    fontFamily: 'Gabarito',
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primary,
