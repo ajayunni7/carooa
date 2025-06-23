@@ -1,3 +1,4 @@
+import 'package:caracess/features/auth/data/models/user_model.dart';
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,12 +6,26 @@ class AuthState {
   final bool isAuthenticated;
   final String? token;
   final String? error;
+  final UserModel? user;
 
-  AuthState({this.isAuthenticated = false, this.error, this.token});
+  AuthState({this.isAuthenticated = false, this.error, this.token, this.user});
 
-  // An initial state with not authenticated
   factory AuthState.initial() =>
-      AuthState(isAuthenticated: false, token: null, error: null);
+      AuthState(isAuthenticated: false, token: null, error: null, user: null);
+
+  AuthState copyWith({
+    bool? isAuthenticated,
+    String? token,
+    String? error,
+    UserModel? user,
+  }) {
+    return AuthState(
+      isAuthenticated: isAuthenticated ?? this.isAuthenticated,
+      token: token ?? this.token,
+      error: error ?? this.error,
+      user: user ?? this.user,
+    );
+  }
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
@@ -30,7 +45,9 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> register(
+  // Inside AuthNotifier
+  // Inside AuthNotifier
+  Future<bool> register(
     String username,
     String email,
     String phone,
@@ -38,12 +55,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String role,
   ) async {
     try {
-      state = AuthState.initial();
-      await _apiService.register(username, email, phone, password, role);
-      // You can subsequently perform a login here if you'd wish
-      // or just show a "Registration successful" message
+      state = AuthState.initial().copyWith(error: '');
+      final response = await _apiService.register(
+        username,
+        email,
+        phone,
+        password,
+        role,
+      );
+
+      // If we reach here without error, we consider it a success.
+      return true;
     } catch (error) {
       state = AuthState(isAuthenticated: false, error: error.toString());
+      return false;
     }
   }
 }

@@ -21,7 +21,7 @@ class ApiService {
       //   "token": "<your-token>"
       // }
       return response.data['token'].toString();
-    } on DioError catch (error) {
+    } on DioException catch (error) {
       debugPrint(error.toString());
       throw Exception(error.response?.data['error'] ?? 'Login failed');
     }
@@ -45,7 +45,7 @@ class ApiService {
           "role": role,
         },
       );
-    } on DioError catch (error) {
+    } on DioException catch (error) {
       debugPrint(error.toString());
       debugPrint(error.response.toString());
       throw Exception(error.response?.data['error'] ?? 'Registration failed');
