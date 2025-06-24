@@ -1,3 +1,5 @@
+import 'package:caracess/features/common/presentation/splash_screen.dart';
+import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,8 +11,12 @@ import '../features/profile/presentation/screens/profile_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/home',
+    initialLocation: '/splash',
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [
@@ -22,6 +28,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/cart',
             builder: (context, state) => const CartScreen(),
           ),
+          GoRoute(
+            path: '/search',
+            builder: (context, state) => const SearchScreen(),
+          ),
+
           GoRoute(
             path: '/products',
             builder: (context, state) => const ProductListScreen(),

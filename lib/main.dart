@@ -1,20 +1,21 @@
+import 'package:caracess/routing/app_router.dart';
 import 'package:caracess/shared/themes/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'app.dart';
 
 void main() {
   runApp(const ProviderScope(child: CarAccessoriesApp()));
 }
 
-class CarAccessoriesApp extends StatelessWidget {
+class CarAccessoriesApp extends ConsumerWidget {
   const CarAccessoriesApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }
