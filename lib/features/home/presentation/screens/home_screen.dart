@@ -11,7 +11,7 @@ class HomeScreen extends StatelessWidget {
     {'label': 'Exterior', 'image': 'assets/images/exterior.png'},
     {'label': 'Electronics', 'image': 'assets/images/electronics.png'},
     {'label': 'Cleaning', 'image': 'assets/images/cleaning.png'},
-    {'label': 'Performance', 'image': 'assets/images/performance.png'},
+    {'label': 'Performance', 'image': 'assets/images/perfomance.png'},
   ];
   @override
   Widget build(BuildContext context) {
@@ -27,21 +27,32 @@ class HomeScreen extends StatelessWidget {
             children: [
               SizedBox(height: SizeConfig.width(42)),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Icon(Icons.person_2_outlined, color: AppColors.primary),
-                  SizedBox(width: SizeConfig.width(250)),
-                  Icon(Icons.location_on, color: AppColors.primary),
-                  SizedBox(width: SizeConfig.width(10)),
-                  Icon(Icons.notifications, color: AppColors.primary),
+
+                  Row(
+                    children: [
+                      Icon(Icons.location_on, color: AppColors.primary),
+                      SizedBox(width: SizeConfig.width(8)),
+                      Icon(Icons.notifications, color: AppColors.primary),
+                    ],
+                  ),
                 ],
               ),
               SizedBox(height: SizeConfig.width(42)),
-              Text('hi'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Categories', style: AppTextStyles.heading),
+                  Text('See All', style: AppTextStyles.headingp),
+                ],
+              ),
+              SizedBox(height: SizeConfig.width(10)),
               SizedBox(
-                height: SizeConfig.width(42),
+                height: SizeConfig.width(82),
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: categories.length,
                   itemBuilder: (context, index) {
                     final category = categories[index];

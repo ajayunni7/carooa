@@ -3,13 +3,17 @@ import 'colors.dart';
 
 class AppTextStyles {
   static const TextStyle heading = TextStyle(
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: FontWeight.bold,
     color: AppColors.black,
   );
+  static const TextStyle headingp = TextStyle(
+    fontSize: 16,
+    color: AppColors.primary,
+  );
 
   static const TextStyle subheading = TextStyle(
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: FontWeight.w500,
     color: AppColors.grey,
   );
