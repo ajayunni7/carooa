@@ -1,5 +1,6 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/home/presentation/widgets/category_items.dart';
+import 'package:caracess/features/home/presentation/widgets/home_carousel.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -66,6 +67,16 @@ class HomeScreen extends StatelessWidget {
                     );
                   },
                 ),
+              ),
+              SizedBox(height: SizeConfig.width(10)),
+              const HomeCarousel(),
+              SizedBox(height: SizeConfig.width(10)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Deals For You', style: AppTextStyles.heading),
+                  Text('See All', style: AppTextStyles.headingp),
+                ],
               ),
             ],
           ),

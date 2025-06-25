@@ -22,50 +22,54 @@ class _HomeCarouselState extends State<HomeCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        CarouselSlider.builder(
-          itemCount: bannerImages.length,
-          itemBuilder: (context, index, realIndex) {
-            return ClipRRect(
+    return CarouselSlider.builder(
+      itemCount: bannerImages.length,
+      itemBuilder: (context, index, realIndex) {
+        return Stack(
+          children: [
+            ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Image.asset(
                 bannerImages[index],
                 width: double.infinity,
                 fit: BoxFit.cover,
               ),
-            );
-          },
-          options: CarouselOptions(
-            height: 180,
-            autoPlay: true,
-            enlargeCenterPage: true,
-            viewportFraction: 0.9,
-            onPageChanged: (index, reason) {
-              setState(() => _current = index);
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children:
-              bannerImages.asMap().entries.map((entry) {
-                return Container(
-                  width: 8,
-                  height: 8,
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color:
-                        _current == entry.key
-                            ? Colors.deepPurple
-                            : Colors.deepPurple.withOpacity(0.3),
-                  ),
-                );
-              }).toList(),
-        ),
-      ],
+            ),
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children:
+                    bannerImages.asMap().entries.map((entry) {
+                      return Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color:
+                              _current == entry.key
+                                  ? Colors.white
+                                  : Colors.white.withOpacity(0.4),
+                        ),
+                      );
+                    }).toList(),
+              ),
+            ),
+          ],
+        );
+      },
+      options: CarouselOptions(
+        height: 180,
+        autoPlay: true,
+        enlargeCenterPage: true,
+        viewportFraction: 0.9,
+        onPageChanged: (index, reason) {
+          setState(() => _current = index);
+        },
+      ),
     );
   }
 }
