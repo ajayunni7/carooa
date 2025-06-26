@@ -1,3 +1,4 @@
+import 'package:caracess/core/utils/size_config.dart';
 import 'package:flutter/material.dart';
 
 class CategoryItem extends StatelessWidget {
@@ -19,14 +20,15 @@ class CategoryItem extends StatelessWidget {
         GestureDetector(
           onTap: onTap,
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8),
             padding: const EdgeInsets.all(2),
+            margin: EdgeInsets.only(right: SizeConfig.width(12)),
+
             decoration: BoxDecoration(shape: BoxShape.circle),
             child: ClipOval(
               child: Image.asset(
                 imagePath,
-                height: 56,
-                width: 56,
+                height: 62,
+                width: 62,
                 fit: BoxFit.cover,
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:caracess/core/utils/size_config.dart';
 import 'package:flutter/material.dart';
 
 class DealProductCard extends StatelessWidget {
@@ -19,16 +20,17 @@ class DealProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 160,
-      margin: const EdgeInsets.only(right: 12),
+      width: SizeConfig.width(140),
+      margin: EdgeInsets.only(right: 12),
+
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 16,
+            offset: const Offset(0, 0),
           ),
         ],
       ),
@@ -40,7 +42,7 @@ class DealProductCard extends StatelessWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             child: Image.asset(
               imagePath,
-              height: 100,
+              height: 120,
               width: double.infinity,
               fit: BoxFit.cover,
             ),

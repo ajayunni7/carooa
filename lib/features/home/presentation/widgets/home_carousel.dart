@@ -1,3 +1,4 @@
+import 'package:caracess/shared/themes/colors.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 
@@ -51,7 +52,7 @@ class _HomeCarouselState extends State<HomeCarousel> {
                           shape: BoxShape.circle,
                           color:
                               _current == entry.key
-                                  ? Colors.white
+                                  ? AppColors.primary
                                   : Colors.white.withOpacity(0.4),
                         ),
                       );

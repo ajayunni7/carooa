@@ -1,3 +1,4 @@
+import 'package:caracess/core/utils/size_config.dart';
 import 'package:flutter/material.dart';
 import 'deal_product_card.dart';
 
@@ -29,10 +30,9 @@ class DealsForYouList extends StatelessWidget {
     ];
 
     return SizedBox(
-      height: 230,
+      height: SizeConfig.width(220),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
         itemCount: deals.length,
         itemBuilder: (context, index) {
           final item = deals[index];
