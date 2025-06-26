@@ -20,10 +20,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [
-          GoRoute(
-            path: '/home',
-            builder: (context, state) => const HomeScreen(),
-          ),
+          GoRoute(path: '/home', builder: (context, state) => HomeScreen()),
           GoRoute(
             path: '/cart',
             builder: (context, state) => const CartScreen(),

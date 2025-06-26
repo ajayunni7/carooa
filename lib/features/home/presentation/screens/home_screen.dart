@@ -3,6 +3,7 @@ import 'package:caracess/features/home/presentation/widgets/category_items.dart'
 import 'package:caracess/features/home/presentation/widgets/deals_for_you_list.dart';
 import 'package:caracess/features/home/presentation/widgets/h_product_list.dart';
 import 'package:caracess/features/home/presentation/widgets/home_carousel.dart';
+import 'package:caracess/features/home/presentation/widgets/product_list_grid.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -168,10 +169,10 @@ class HomeScreen extends StatelessWidget {
                 height: SizeConfig.width(200),
                 child: HProductList(),
               ),
-              SizedBox(height: SizeConfig.width(20)),
               Container(
-                color: AppColors.primary,
+                color: AppColors.bgColor,
                 height: SizeConfig.width(200),
+                child: ProductGridList(products: products),
               ),
             ],
           ),
