@@ -1,8 +1,11 @@
+import 'package:caracess/features/auth/presentation/screens/forgotpass_screen.dart';
+import 'package:caracess/features/auth/presentation/screens/login_screen.dart';
+import 'package:caracess/features/auth/presentation/screens/otp_screen.dart';
+import 'package:caracess/features/auth/presentation/screens/signup_screen.dart';
 import 'package:caracess/features/common/presentation/splash_screen.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
 import '../features/common/presentation/screens/main_navigation_screen.dart';
 import '../features/home/presentation/screens/home_screen.dart';
 import '../features/cart/presentation/screens/cart_screen.dart';
@@ -17,6 +20,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
       ),
+      GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
+      GoRoute(path: '/signup', builder: (context, state) => SignupScreen()),
+      GoRoute(
+        path: '/forgotpass',
+        builder: (context, state) => ForgotpassScreen(),
+      ),
+      GoRoute(path: '/otp', builder: (context, state) => OtpScreen()),
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [

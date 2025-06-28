@@ -58,14 +58,16 @@ class HomeScreen extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             children: [
+              SizedBox(height: SizeConfig.width(20)),
               Padding(
                 padding: EdgeInsets.only(
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
                 child: Container(
-                  color: AppColors.bgColor,
+                  //FirstPortion
                   height: SizeConfig.width(350),
+                  color: AppColors.bgColor,
                   child: Column(
                     children: [
                       Row(
@@ -120,7 +122,7 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              SizedBox(height: SizeConfig.width(5)),
+              SizedBox(height: SizeConfig.width(10)),
               Padding(
                 padding: EdgeInsets.only(
                   left: SizeConfig.width(14),
@@ -136,17 +138,18 @@ class HomeScreen extends StatelessWidget {
               ),
               SizedBox(height: SizeConfig.width(10)),
               Padding(
+                //DealsForYouList
                 padding: EdgeInsets.only(left: SizeConfig.width(14)),
                 child: Container(
+                  height: SizeConfig.width(220),
                   color: AppColors.bgColor,
-                  height: SizeConfig.width(240),
                   child: SizedBox(
                     height: SizeConfig.width(100),
                     child: DealsForYouList(),
                   ),
                 ),
               ),
-              SizedBox(height: SizeConfig.width(20)),
+              SizedBox(height: SizeConfig.width(10)),
               Padding(
                 padding: EdgeInsets.only(
                   left: SizeConfig.width(14),
@@ -156,7 +159,7 @@ class HomeScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Pickup Where You Left off',
+                      'Pickup Where You Left Off',
                       style: AppTextStyles.heading,
                     ),
                     Text('See All', style: AppTextStyles.headingp),
@@ -165,15 +168,60 @@ class HomeScreen extends StatelessWidget {
               ),
               SizedBox(height: SizeConfig.width(10)),
               Container(
+                //HorizontalList
+                height: SizeConfig.width(300),
                 color: AppColors.bgColor,
-                height: SizeConfig.width(200),
                 child: HProductList(),
               ),
+              SizedBox(height: SizeConfig.width(10)),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: SizeConfig.width(14),
+                  right: SizeConfig.width(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Smart Picks For Your Garage',
+                      style: AppTextStyles.heading,
+                    ),
+                    Text('See All', style: AppTextStyles.headingp),
+                  ],
+                ),
+              ),
+              SizedBox(height: SizeConfig.width(10)),
               Container(
+                //GridList
+                height: SizeConfig.width(350),
                 color: AppColors.bgColor,
-                height: SizeConfig.width(200),
                 child: ProductGridList(products: products),
               ),
+              SizedBox(height: SizeConfig.width(10)),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: SizeConfig.width(14),
+                  right: SizeConfig.width(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Big Savings', style: AppTextStyles.heading),
+                    Text('See All', style: AppTextStyles.headingp),
+                  ],
+                ),
+              ),
+              SizedBox(height: SizeConfig.width(10)),
+              Padding(
+                padding: EdgeInsets.only(left: SizeConfig.width(14)),
+                child: Container(
+                  //BigSavingsList
+                  height: SizeConfig.width(250),
+                  color: AppColors.bgColor,
+                  child: DealsForYouList(),
+                ),
+              ),
+              SizedBox(height: SizeConfig.width(20)),
             ],
           ),
         ),

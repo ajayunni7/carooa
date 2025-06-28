@@ -39,9 +39,26 @@ class AppTextStyles {
     fontFamily: 'Gabarito',
     color: AppColors.grey,
   );
+  static const TextStyle csubheading = TextStyle(
+    fontSize: 14,
+    fontFamily: 'CircularStd',
+    color: AppColors.grey,
+  );
   static const TextStyle greybody = TextStyle(
     fontSize: 12,
     color: AppColors.darkgrey,
+  );
+  static const TextStyle blackbody = TextStyle(
+    fontSize: 12,
+    color: AppColors.black,
+    fontFamily: 'CircularStd',
+    fontWeight: FontWeight.w300,
+  );
+  static const TextStyle purplebody = TextStyle(
+    fontSize: 12,
+    color: AppColors.primary,
+    fontFamily: 'CircularStd',
+    fontWeight: FontWeight.w300,
   );
   static final textTheme = TextTheme(
     bodyLarge: heading,

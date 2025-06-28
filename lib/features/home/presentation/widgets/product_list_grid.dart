@@ -14,10 +14,10 @@ class ProductGridList extends StatelessWidget {
       shrinkWrap: true,
       physics: NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+        crossAxisCount: 3,
         crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-        childAspectRatio: 0.8,
+        mainAxisSpacing: 20,
+        childAspectRatio: 0.7,
       ),
       itemBuilder: (context, index) {
         final item = products[index];
