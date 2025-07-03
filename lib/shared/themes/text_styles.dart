@@ -8,6 +8,11 @@ class AppTextStyles {
     fontFamily: 'CircularStd',
     color: AppColors.black,
   );
+  static const TextStyle medium = TextStyle(
+    fontSize: 24,
+    fontFamily: 'CircularStd',
+    color: AppColors.black,
+  );
   static const TextStyle textfeild = TextStyle(
     fontSize: 16,
     fontFamily: 'CircularStd',

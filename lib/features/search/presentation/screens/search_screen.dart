@@ -43,7 +43,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               onSearch: (query) => controller.search(query),
               onChanged: (_) => setState(() {}),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: SizeConfig.width(10)),
             Text('Shop by Categories', style: AppTextStyles.heading),
 
             if (!isTyping)
@@ -66,7 +66,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             else if (state.error != null)
               Expanded(child: Center(child: Text(state.error!)))
             else if (state.results.isEmpty)
-              const Expanded(child: Center(child: Text('No results found')))
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset('assets/images/yellows.png'),
+                      SizedBox(height: SizeConfig.width(10)),
+                      Text(
+                        "Sorry, we couldn't find any matching result for your Search.",
+                        style: AppTextStyles.medium,
+                        textAlign: TextAlign.center,
+                      ),
+                      SizedBox(height: SizeConfig.width(10)),
+                      ElevatedButton(
+                        onPressed: () {},
+                        child: Text('Explore Categories'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
             else
               Expanded(
                 child: GridView.builder(
