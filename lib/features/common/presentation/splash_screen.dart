@@ -15,7 +15,7 @@ class _SplashScreenState extends State<SplashScreen> {
     super.initState();
 
     // Wait 3 seconds then go to /home
-    Future.delayed(const Duration(seconds: 10), () {
+    Future.delayed(const Duration(seconds: 5), () {
       context.go('/home');
     });
   }
@@ -28,10 +28,10 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Image.asset(
-            //   'assets/images/logo.png', // make sure this path is correct
-            //   height: 120,
-            // ),
+            Image.asset(
+              'assets/images/logo.png', // make sure this path is correct
+              height: 240,
+            ),
             const SizedBox(height: 20),
             const CircularProgressIndicator(
               color: Colors.white,
