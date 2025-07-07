@@ -7,4 +7,5 @@ class AppColors {
   static const Color grey = Colors.grey;
   static const Color black = Colors.black;
   static const Color darkgrey = Color(0xFF505050);
+  static const Color navyblue = Color(0xFF02002F);
 }

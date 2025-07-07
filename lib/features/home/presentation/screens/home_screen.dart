@@ -74,21 +74,22 @@ class HomeScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon(
-                            Icons.person_2_outlined,
-                            color: AppColors.primary,
+                          GestureDetector(
+                            onTap: () {},
+                            child: Image.asset('assets/icons/profile.png'),
                           ),
                           Row(
                             children: [
-                              Icon(Icons.location_on, color: AppColors.primary),
+                              GestureDetector(
+                                onTap: () {},
+                                child: Image.asset('assets/icons/location.png'),
+                              ),
                               SizedBox(width: SizeConfig.width(8)),
-                              IconButton(
-                                icon: Icon(Icons.notifications),
-                                color: AppColors.primary,
-
-                                onPressed: () {
-                                  context.push('/notification');
-                                },
+                              GestureDetector(
+                                onTap: () => context.push('notification'),
+                                child: Image.asset(
+                                  'assets/icons/notification.png',
+                                ),
                               ),
                             ],
                           ),
