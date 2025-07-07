@@ -3,6 +3,7 @@ import 'package:caracess/features/auth/presentation/screens/login_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/otp_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/signup_screen.dart';
 import 'package:caracess/features/common/presentation/splash_screen.dart';
+import 'package:caracess/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,7 +27,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/forgotpass',
         builder: (context, state) => ForgotpassScreen(),
       ),
+      GoRoute(
+        path: '/notification',
+        builder: (context, state) => NotificationsScreen(),
+      ),
       GoRoute(path: '/otp', builder: (context, state) => OtpScreen()),
+
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [

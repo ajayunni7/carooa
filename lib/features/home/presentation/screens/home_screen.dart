@@ -7,6 +7,7 @@ import 'package:caracess/features/home/presentation/widgets/product_list_grid.da
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
@@ -66,7 +67,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 child: Container(
                   //FirstPortion
-                  height: SizeConfig.width(350),
+                  height: SizeConfig.width(360),
                   color: AppColors.bgColor,
                   child: Column(
                     children: [
@@ -81,9 +82,13 @@ class HomeScreen extends StatelessWidget {
                             children: [
                               Icon(Icons.location_on, color: AppColors.primary),
                               SizedBox(width: SizeConfig.width(8)),
-                              Icon(
-                                Icons.notifications,
+                              IconButton(
+                                icon: Icon(Icons.notifications),
                                 color: AppColors.primary,
+
+                                onPressed: () {
+                                  context.push('/notification');
+                                },
                               ),
                             ],
                           ),

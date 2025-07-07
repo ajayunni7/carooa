@@ -18,11 +18,7 @@ class SearchBarWidget extends StatelessWidget {
     return TextField(
       controller: controller,
       textInputAction: TextInputAction.search, // shows "Search" on keyboard
-      onChanged: (query) {
-        if (query.trim().isNotEmpty) {
-          onSearch(query.trim()); // 🔁 Real-time search on each keystroke
-        }
-      },
+      onChanged: onChanged,
       onSubmitted: (query) {
         if (query.trim().isNotEmpty) {
           onSearch(query.trim()); // only fires when Enter/Search is pressed
