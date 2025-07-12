@@ -1,5 +1,6 @@
 import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class ProductTile extends StatelessWidget {
   final Product product;
@@ -9,7 +10,9 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {},
+      onTap: () {
+        context.push('/product-details', extra: product);
+      },
       child: Card(
         color: Colors.white,
         elevation: 2,
