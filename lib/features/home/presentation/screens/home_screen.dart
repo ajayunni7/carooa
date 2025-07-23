@@ -86,7 +86,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                               SizedBox(width: SizeConfig.width(8)),
                               GestureDetector(
-                                onTap: () => context.push('notification'),
+                                onTap: () => context.push('/notification'),
                                 child: Image.asset(
                                   'assets/icons/notification.png',
                                 ),

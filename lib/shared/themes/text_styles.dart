@@ -33,6 +33,7 @@ class AppTextStyles {
     fontFamily: 'Gabarito',
     color: AppColors.black,
   );
+
   static const TextStyle headingp = TextStyle(
     fontSize: 16,
     fontFamily: 'Gabarito',
