@@ -4,6 +4,7 @@ import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
@@ -95,7 +96,7 @@ class CartScreen extends ConsumerWidget {
                                       ),
                                       Text(
                                         '₹${item.product.price}',
-                                        style: AppTextStyles.headingp,
+                                        style: AppTextStyles.csubblack,
                                       ),
                                     ],
                                   ),
@@ -114,13 +115,13 @@ class CartScreen extends ConsumerWidget {
                                                 )
                                                 .increaseQuantity(item),
                                         icon: const Icon(
-                                          Icons.add,
+                                          Icons.add_rounded,
                                           color: AppColors.primary,
                                         ),
                                       ),
                                       Text(
                                         '${item.quantity}',
-                                        style: AppTextStyles.medium,
+                                        style: AppTextStyles.csubblack,
                                       ),
                                       IconButton(
                                         onPressed:
@@ -189,7 +190,7 @@ class CartScreen extends ConsumerWidget {
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () {
-                            // TODO: Navigate to Checkout
+                            context.push('/checkout');
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
@@ -213,8 +214,22 @@ class CartScreen extends ConsumerWidget {
               )
               : Center(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('Cart is empty', style: AppTextStyles.cheading),
+                    Image.asset('assets/images/cartbag.png'),
+                    SizedBox(height: SizeConfig.width(10)),
+                    Text('Your Cart is empty', style: AppTextStyles.cheading),
+                    SizedBox(height: SizeConfig.width(10)),
+                    SizedBox(
+                      width: SizeConfig.width(300),
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        child: Text(
+                          'Explore Categories',
+                          style: AppTextStyles.csub,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
