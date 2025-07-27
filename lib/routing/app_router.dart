@@ -8,6 +8,7 @@ import 'package:caracess/features/notifications/presentation/screens/notificatio
 import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
 import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
+import 'package:caracess/features/wishlist/presentation/wishlist_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../features/common/presentation/screens/main_navigation_screen.dart';
@@ -33,6 +34,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/checkout',
         builder: (context, state) => const CheckoutScreen(),
+      ),
+      GoRoute(
+        path: '/wishlist',
+        builder: (context, state) => const WishlistScreen(),
       ),
       GoRoute(
         path: '/notification',

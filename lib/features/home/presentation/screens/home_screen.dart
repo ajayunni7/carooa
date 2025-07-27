@@ -81,8 +81,12 @@ class HomeScreen extends StatelessWidget {
                           Row(
                             children: [
                               GestureDetector(
-                                onTap: () {},
-                                child: Image.asset('assets/icons/location.png'),
+                                onTap: () => context.push('/wishlist'),
+                                child: Icon(
+                                  Icons.favorite_outlined,
+                                  color: AppColors.primary,
+                                  size: 35,
+                                ),
                               ),
                               SizedBox(width: SizeConfig.width(8)),
                               GestureDetector(
