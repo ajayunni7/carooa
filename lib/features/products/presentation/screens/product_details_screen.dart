@@ -3,6 +3,7 @@ import 'package:caracess/features/cart/controller/cart_controller.dart';
 import 'package:caracess/features/cart/controller/cart_state.dart';
 import 'package:caracess/features/products/controller/product_details_controller.dart';
 import 'package:caracess/features/products/presentation/widgets/product_carousel.dart';
+import 'package:caracess/features/products/presentation/widgets/review_tile.dart';
 import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:caracess/features/wishlist/controller/wishlist_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
@@ -180,6 +181,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      //add
                     ],
                   ),
                 ),
@@ -190,15 +192,60 @@ class ProductDetailsScreen extends ConsumerWidget {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: Container(
-                  height: SizeConfig.width(800),
-                  color: AppColors.bgColor,
-                  child: Text(
-                    'Elevate your ride with the aggressive styling and performance of the XXR Model 575 wheels. Designed for both street and track use, these lightweight alloy wheels feature a deep concave profile and a multi-spoke design that enhances both aesthetics and aerodynamics. Available in multiple sizes and finishes, the Model 575 ensures a perfect fit for a wide range of vehicles.',
-                    style: AppTextStyles.greybody,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Elevate your ride with the aggressive styling and performance of the XXR Model 575 wheels. Designed for both street and track use, these lightweight alloy wheels feature a deep concave profile and a multi-spoke design that enhances both aesthetics and aerodynamics. Available in multiple sizes and finishes, the Model 575 ensures a perfect fit for a wide range of vehicles.',
+                      style: AppTextStyles.greybody,
+                    ),
+                    SizedBox(height: SizeConfig.width(20)),
+                    Text('Shipping & Returns', style: AppTextStyles.csubblack),
+                    SizedBox(height: SizeConfig.width(10)),
+                    Text('Free standard shipping and free 60-day returns'),
+                    SizedBox(height: SizeConfig.width(20)),
+                    Text('Reviews', style: AppTextStyles.csubblack),
+                    SizedBox(height: SizeConfig.width(10)),
+                    Text('4.5 Ratings', style: AppTextStyles.medium),
+                    SizedBox(height: SizeConfig.width(10)),
+                    Text('213 Reviews'),
+                    SizedBox(height: SizeConfig.width(10)),
+                    ReviewTile(
+                      name: "Alex Morgan",
+                      avatarAssetPath:
+                          'assets/icons/profile.png', // or use AssetImage if needed
+                      rating: 3,
+                    ),
+                    SizedBox(height: SizeConfig.width(10)),
+                    Text(
+                      'Perfect fit and killer looks',
+                      style: AppTextStyles.csubblack,
+                    ),
+                    Text(
+                      "Stylish and Lightweight, but Packaging Could Be Better The wheels look amazing and are surprisingly lightweight. Handling feels more responsive now. Only reason I'm giving 4 stars is that one box was slightly damaged during shipping—but thankfully, the wheel was fine.",
+                      style: AppTextStyles.greybody,
+                    ),
+                    SizedBox(height: SizeConfig.width(20)),
+                    ReviewTile(
+                      name: "joe Rogan",
+                      avatarAssetPath:
+                          'assets/icons/profile.png', // or use AssetImage if needed
+                      rating: 5,
+                    ),
+                    SizedBox(height: SizeConfig.width(10)),
+                    Text(
+                      'Stylish and Lightweight',
+                      style: AppTextStyles.csubblack,
+                    ),
+                    Text(
+                      "The wheels look amazing and are surprisingly lightweight. Handling feels more responsive now. Only reason I'm giving 4 stars is that one box was slightly damaged during shipping—but thankfully, the wheel was fine.",
+                      style: AppTextStyles.greybody,
+                    ),
+                    SizedBox(height: SizeConfig.width(10)),
+                  ],
                 ),
               ),
+
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(

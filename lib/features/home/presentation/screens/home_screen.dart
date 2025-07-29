@@ -8,6 +8,7 @@ import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
@@ -76,23 +77,26 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           GestureDetector(
                             onTap: () {},
-                            child: Image.asset('assets/icons/profile.png'),
+                            child: Icon(
+                              color: AppColors.primary,
+                              PhosphorIcons.user(),
+                            ),
                           ),
                           Row(
                             children: [
                               GestureDetector(
                                 onTap: () => context.push('/wishlist'),
                                 child: Icon(
-                                  Icons.favorite_outlined,
                                   color: AppColors.primary,
-                                  size: 35,
+                                  PhosphorIcons.heart(),
                                 ),
                               ),
                               SizedBox(width: SizeConfig.width(8)),
                               GestureDetector(
                                 onTap: () => context.push('/notification'),
-                                child: Image.asset(
-                                  'assets/icons/notification.png',
+                                child: PhosphorIcon(
+                                  color: AppColors.primary,
+                                  PhosphorIcons.bell(),
                                 ),
                               ),
                             ],

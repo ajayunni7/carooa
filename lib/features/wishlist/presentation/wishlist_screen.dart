@@ -1,5 +1,7 @@
 import 'package:caracess/core/utils/size_config.dart';
+import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
 import 'package:caracess/shared/themes/colors.dart';
+import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:caracess/features/wishlist/controller/wishlist_controller.dart';
@@ -23,40 +25,102 @@ class WishlistScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: SizeConfig.width(20)),
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    shape: BoxShape.circle,
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      height: SizeConfig.width(40),
+                      width: SizeConfig.width(40),
+                      child: Icon(
+                        Icons.arrow_back_ios_new,
+                        size: 20,
+                        color: Colors.black,
+                      ),
+                    ),
                   ),
-                  height: SizeConfig.width(40),
-                  width: SizeConfig.width(40),
-                  child: Icon(
-                    Icons.arrow_back_ios_new,
-                    size: 20,
-                    color: Colors.black,
-                  ),
-                ),
+                  SizedBox(width: SizeConfig.width(100)),
+                  Text('Wishlist', style: AppTextStyles.csubblack),
+                ],
               ),
+              SizedBox(height: SizeConfig.width(20)),
               wishlist.items.isEmpty
                   ? Expanded(
-                    child: const Center(child: Text('Your wishlist is empty')),
+                    child: const Center(
+                      child: Text(
+                        'Your wishlist is empty',
+                        style: AppTextStyles.medium,
+                      ),
+                    ),
                   )
                   : Expanded(
-                    child: GridView.builder(
+                    child: ListView.separated(
                       itemCount: wishlist.items.length,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 2,
-                            mainAxisSpacing: 12,
-                            crossAxisSpacing: 12,
-                            childAspectRatio: 0.75,
-                          ),
-                      padding: const EdgeInsets.all(16),
+                      separatorBuilder:
+                          (_, __) => SizedBox(height: SizeConfig.height(12)),
                       itemBuilder: (context, index) {
                         final product = wishlist.items[index];
-                        return ProductTile(product: product);
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder:
+                                    (_) =>
+                                        ProductDetailsScreen(product: product),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black12,
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    product.thumbnail,
+                                    width: 80,
+                                    height: 80,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        product.title,
+                                        style: AppTextStyles.csubblack,
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '₹${product.price}',
+                                        style: AppTextStyles.purplebody,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
                       },
                     ),
                   ),
