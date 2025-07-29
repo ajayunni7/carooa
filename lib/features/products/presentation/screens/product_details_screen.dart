@@ -4,6 +4,7 @@ import 'package:caracess/features/cart/controller/cart_state.dart';
 import 'package:caracess/features/products/controller/product_details_controller.dart';
 import 'package:caracess/features/products/presentation/widgets/product_carousel.dart';
 import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/features/wishlist/controller/wishlist_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +21,10 @@ class ProductDetailsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(productDetailsProvider);
     final controller = ref.read(productDetailsProvider.notifier);
+    final wishlistState = ref.watch(wishlistControllerProvider);
+    final wishlistController = ref.read(wishlistControllerProvider.notifier);
+    final isInWishlist = wishlistController.isInWishlist(product);
+
     SizeConfig.init(context);
     return Scaffold(
       body: SafeArea(
@@ -51,17 +56,23 @@ class ProductDetailsScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      height: SizeConfig.width(40),
-                      width: SizeConfig.width(40),
-                      child: Icon(
-                        Icons.favorite_border_outlined,
-                        size: 20,
-                        color: Colors.black,
+                    GestureDetector(
+                      onTap: () => wishlistController.toggleWishlist(product),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        height: SizeConfig.width(40),
+                        width: SizeConfig.width(40),
+                        child: Icon(
+                          isInWishlist
+                              ? Icons.favorite
+                              : Icons.favorite_border_outlined,
+                          color:
+                              isInWishlist ? AppColors.primary : Colors.black,
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
