@@ -80,7 +80,10 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 30),
-                      ProfileTile(title: 'Address'),
+                      ProfileTile(
+                        title: 'Address',
+                        onClick: () => context.push('/address'),
+                      ),
                       const SizedBox(height: 5),
                       ProfileTile(title: 'Wishlist'),
                       const SizedBox(height: 5),

@@ -6,6 +6,8 @@ import 'package:caracess/features/checkout/presentation/checkout_screen.dart';
 import 'package:caracess/features/common/presentation/splash_screen.dart';
 import 'package:caracess/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
+import 'package:caracess/features/profile/presentation/screens/add_adrress_screen.dart';
+import 'package:caracess/features/profile/presentation/screens/address_screen.dart';
 import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:caracess/features/wishlist/presentation/wishlist_screen.dart';
@@ -49,6 +51,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final product = state.extra as Product;
           return ProductDetailsScreen(product: product);
+        },
+      ),
+      GoRoute(
+        path: '/address',
+        builder: (context, state) {
+          return AddressScreen();
+        },
+      ),
+      GoRoute(
+        path: '/add-address',
+        builder: (context, state) {
+          return AddAdrressScreen();
         },
       ),
 

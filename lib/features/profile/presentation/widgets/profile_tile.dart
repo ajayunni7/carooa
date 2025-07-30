@@ -17,12 +17,15 @@ class ProfileTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(10.0),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(title, style: AppTextStyles.csubblack),
-            Icon(Icons.arrow_forward_ios, color: AppColors.grey),
+            IconButton(
+              onPressed: onClick,
+              icon: Icon(Icons.arrow_forward_ios, color: AppColors.grey),
+            ),
           ],
         ),
       ),
