@@ -76,7 +76,7 @@ class HomeScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           GestureDetector(
-                            onTap: () {},
+                            onTap: () => context.push('/profile-screen'),
                             child: Icon(
                               color: AppColors.primary,
                               PhosphorIcons.user(),

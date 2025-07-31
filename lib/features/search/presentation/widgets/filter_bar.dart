@@ -1,4 +1,5 @@
 import 'package:caracess/features/search/controller/search_controller.dart';
+import 'package:caracess/features/search/presentation/widgets/bottomsheets.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -17,48 +18,130 @@ class FilterBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       child: Row(
         children: [
+          // ✅ Car Filter
           FilterChip(
             label: Row(
-              children: const [
-                Text("Choose Your Car", style: AppTextStyles.blackbody),
-                Icon(Icons.keyboard_arrow_down, color: AppColors.black),
+              children: [
+                Text(
+                  "Choose Your Car",
+                  style: TextStyle(
+                    color:
+                        state.selectedCar.isNotEmpty
+                            ? Colors.white
+                            : Colors.black,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color:
+                      state.selectedCar.isNotEmpty
+                          ? Colors.white
+                          : Colors.black,
+                ),
               ],
             ),
-            onSelected: (_) => controller.toggleCarFilter(context),
+            onSelected: (_) async {
+              final selectedCar = await FilterBottomSheets.toggleCarFilter(
+                context,
+                initialCar: state.selectedCar,
+              );
+              if (selectedCar != null) controller.selectCar(selectedCar);
+            },
             selected: state.selectedCar.isNotEmpty,
             selectedColor: AppColors.primary,
             backgroundColor: AppColors.white,
             side: BorderSide.none,
           ),
+
           const SizedBox(width: 8),
+
+          // ✅ On Sale
           FilterChip(
-            label: const Text("On Sale", style: AppTextStyles.blackbody),
+            label: Text(
+              "On Sale",
+              style: TextStyle(
+                color: state.onSale ? Colors.white : Colors.black,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
             onSelected: (_) => controller.toggleOnSale(),
             selected: state.onSale,
             selectedColor: AppColors.primary,
             backgroundColor: AppColors.white,
             side: BorderSide.none,
           ),
+
           const SizedBox(width: 8),
+
+          // ✅ Price Filter
           FilterChip(
             label: Row(
-              children: const [Text("Price"), Icon(Icons.keyboard_arrow_down)],
+              children: [
+                Text(
+                  "Price",
+                  style: TextStyle(
+                    color:
+                        state.priceRange != const RangeValues(0, 10000)
+                            ? Colors.white
+                            : Colors.black,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color:
+                      state.priceRange != const RangeValues(0, 10000)
+                          ? Colors.white
+                          : Colors.black,
+                ),
+              ],
             ),
-            onSelected: (_) => controller.openPriceFilter(context),
-            selected: true,
+            onSelected: (_) async {
+              final priceRange = await FilterBottomSheets.openPriceFilter(
+                context,
+                initialRange: state.priceRange,
+              );
+              if (priceRange != null) controller.updatePriceRange(priceRange);
+            },
+            selected: state.priceRange != const RangeValues(0, 10000),
             selectedColor: AppColors.primary,
             backgroundColor: AppColors.white,
             side: BorderSide.none,
           ),
+
           const SizedBox(width: 8),
+
+          // ✅ Sort By
           FilterChip(
             label: Row(
-              children: const [
-                Text("Sort by", style: AppTextStyles.blackbody),
-                Icon(Icons.keyboard_arrow_down),
+              children: [
+                Text(
+                  "Sort by",
+                  style: TextStyle(
+                    color:
+                        state.sortBy != 'Recommended'
+                            ? Colors.white
+                            : Colors.black,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Icon(
+                  Icons.keyboard_arrow_down,
+                  color:
+                      state.sortBy != 'Recommended'
+                          ? Colors.white
+                          : Colors.black,
+                ),
               ],
             ),
-            onSelected: (_) => controller.openSortBy(context),
+            onSelected: (_) async {
+              final sort = await FilterBottomSheets.openSortBy(
+                context,
+                initialSort: state.sortBy,
+              );
+              if (sort != null) controller.updateSort(sort);
+            },
             selected: state.sortBy != 'Recommended',
             selectedColor: AppColors.primary,
             backgroundColor: AppColors.white,
