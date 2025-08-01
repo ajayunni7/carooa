@@ -6,6 +6,7 @@ import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/checkout/controller/checkout_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
+import 'package:go_router/go_router.dart';
 
 class CheckoutScreen extends ConsumerWidget {
   const CheckoutScreen({super.key});
@@ -135,13 +136,10 @@ class CheckoutScreen extends ConsumerWidget {
                           state.shippingAddress.isNotEmpty &&
                                   state.paymentMethod.isNotEmpty
                               ? () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Order placed!'),
-                                  ),
-                                );
+                                // Navigate to PlaceOrderScreen using GoRouter
+                                context.push('/placeOrder');
                               }
-                              : () {}, // Disabled when null
+                              : null, // Disabled when null
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(vertical: 16),

@@ -1,11 +1,17 @@
+import 'package:caracess/features/Orders/presentation/screens/order_details_with_orderNumber.dart';
+import 'package:caracess/features/Orders/presentation/screens/orders_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/forgotpass_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/login_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/otp_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/signup_screen.dart';
 import 'package:caracess/features/checkout/presentation/checkout_screen.dart';
+import 'package:caracess/features/checkout/presentation/PlaceOrderScreen.dart';
+import 'package:caracess/features/checkout/presentation/widgets/successpopup.dart';
 import 'package:caracess/features/common/presentation/splash_screen.dart';
 import 'package:caracess/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
+import 'package:caracess/features/profile/presentation/screens/add_adrress_screen.dart';
+import 'package:caracess/features/profile/presentation/screens/address_screen.dart';
 import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:caracess/features/wishlist/presentation/wishlist_screen.dart';
@@ -51,6 +57,30 @@ final routerProvider = Provider<GoRouter>((ref) {
           return ProductDetailsScreen(product: product);
         },
       ),
+      GoRoute(
+        path: '/address',
+        builder: (context, state) {
+          return AddressScreen();
+        },
+      ),
+      GoRoute(
+        path: '/add-address',
+        builder: (context, state) {
+          return AddAdrressScreen();
+        },
+      ),
+      GoRoute(
+        path: '/placeOrder',
+        builder: (context, state) => const PlaceOrderScreen(),
+      ),
+      GoRoute(
+        path: '/profile-screen',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/order-with-orderNumber',
+        builder: (context, state) => const OrdersScreenWithOrderNumber(),
+      ),
 
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
@@ -70,8 +100,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const ProductListScreen(),
           ),
           GoRoute(
-            path: '/profile',
-            builder: (context, state) => const ProfileScreen(),
+            path: '/orders',
+            builder: (context, state) => const OrdersScreen(),
           ),
         ],
       ),

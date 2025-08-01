@@ -13,7 +13,7 @@ class MainNavigationScreen extends StatelessWidget {
     '/cart',
     '/search',
     '/products',
-    '/profile',
+    '/orders',
   ];
 
   @override
@@ -45,7 +45,7 @@ class MainNavigationScreen extends StatelessWidget {
               GButton(icon: Icons.shopping_cart_outlined, text: 'Cart'),
               GButton(icon: Icons.search_outlined),
               GButton(icon: Icons.store, text: 'Products'),
-              GButton(icon: Icons.person_2_rounded, text: 'Profile'),
+              GButton(icon: Icons.list, text: 'orders'),
             ],
           ),
         ),
