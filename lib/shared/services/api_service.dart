@@ -13,7 +13,7 @@ class ApiService {
     try {
       final response = await _dio.post(
         'http://10.0.2.2:8000/api/auth/user/login/',
-        data: {'email': email, 'password': password},
+        data: {'email_or_username': email, 'password': password},
       );
 
       // Assuming the API response looks like:
