@@ -108,7 +108,7 @@ class ProfileScreen extends ConsumerWidget {
                 : Center(
                   child: TextButton(
                     onPressed: () => context.push('/login'),
-                    child: Text('Sign Out'),
+                    child: Text('Login', style: AppTextStyles.csubblack),
                   ),
                 ),
       ),

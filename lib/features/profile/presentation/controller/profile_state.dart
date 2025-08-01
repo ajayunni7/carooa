@@ -4,7 +4,7 @@ class ProfileState {
   final String email;
 
   const ProfileState({
-    this.isLoggedIn = true,
+    this.isLoggedIn = false,
     this.name = 'Vishnu',
     this.email = 'vishnu@gmail.com',
   });
