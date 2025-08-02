@@ -1,5 +1,7 @@
 import 'package:caracess/core/utils/size_config.dart';
+import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
+import 'package:caracess/features/profile/presentation/controller/profile_state.dart';
 import 'package:caracess/features/profile/presentation/widgets/profile_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,13 +15,26 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileControllerProvider);
-    final controller = ref.read(profileControllerProvider.notifier);
+    final auth = ref.watch(authProvider);
+
+    // 🔍 DEBUG: Add this to see what profile state contains
+    debugPrint('🖥️ ProfileScreen build - Profile state:');
+    debugPrint('  - name: "${profile.name}"');
+    debugPrint('  - email: "${profile.email}"');
+    debugPrint('  - phone: "${profile.phone}"');
+
+    void handleLogout() async {
+      await ref.read(authProvider.notifier).logout();
+      if (context.mounted) {
+        context.go('/login');
+      }
+    }
 
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(20),
         child:
-            profile.isLoggedIn
+            auth.isAuthenticated
                 ? SafeArea(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,7 +49,7 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                           height: SizeConfig.width(40),
                           width: SizeConfig.width(40),
-                          child: Icon(
+                          child: const Icon(
                             Icons.arrow_back_ios_new,
                             size: 20,
                             color: Colors.black,
@@ -46,7 +61,9 @@ class ProfileScreen extends ConsumerWidget {
                         child: Container(
                           height: SizeConfig.width(80),
                           width: SizeConfig.width(80),
-                          decoration: BoxDecoration(shape: BoxShape.circle),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                          ),
                           child: Image.asset('assets/images/interior.png'),
                         ),
                       ),
@@ -62,19 +79,51 @@ class ProfileScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(profile.name, style: AppTextStyles.headingp),
+                              // Display Username/Name
+                              Text(
+                                profile.name.isNotEmpty
+                                    ? profile.name
+                                    : "Guest",
+                                style: AppTextStyles.headingp,
+                              ),
                               Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    profile.email,
-                                    style: AppTextStyles.heading,
+                                  // Display Email
+                                  Expanded(
+                                    child: Text(
+                                      profile.email.isNotEmpty
+                                          ? profile.email
+                                          : "No email",
+                                      style: AppTextStyles.heading,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                   Text('Edit', style: AppTextStyles.headingp),
                                 ],
                               ),
-                              Text('8796256321'),
+                              const SizedBox(height: 8),
+                              // 🔧 FIXED: Proper phone number display logic
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.phone,
+                                    size: 16,
+                                    color: Colors.grey[600],
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      profile.phone.isNotEmpty
+                                          ? profile.phone
+                                          : "No phone number",
+                                      style: AppTextStyles.heading,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -90,12 +139,11 @@ class ProfileScreen extends ConsumerWidget {
                       ProfileTile(title: 'Payment'),
                       const SizedBox(height: 5),
                       ProfileTile(title: 'Help'),
-
                       const SizedBox(height: 20),
                       Center(
                         child: TextButton(
-                          onPressed: () => context.push('/login'),
-                          child: Text(
+                          onPressed: handleLogout,
+                          child: const Text(
                             'Sign Out',
                             style: TextStyle(
                               color: Colors.red,
@@ -108,12 +156,84 @@ class ProfileScreen extends ConsumerWidget {
                     ],
                   ),
                 )
-                : Center(
-                  child: TextButton(
-                    onPressed: () => context.push('/login'),
-                    child: Text('Login', style: AppTextStyles.csubblack),
-                  ),
-                ),
+                : _buildGuestUI(context),
+      ),
+    );
+  }
+
+  Widget _buildGuestUI(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.blue[100],
+                border: Border.all(color: Colors.blue, width: 3),
+              ),
+              child: Icon(Icons.person, size: 60, color: Colors.blue[700]),
+            ),
+            const SizedBox(height: 40),
+            _buildButton(
+              context,
+              'Login',
+              Colors.blue,
+              Icons.login,
+              () => context.push('/login'),
+            ),
+            const SizedBox(height: 16),
+            _buildButton(
+              context,
+              'Sign Up',
+              Colors.red,
+              Icons.person_add,
+              () => context.push('/signup'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildButton(
+    BuildContext context,
+    String label,
+    Color color,
+    IconData icon,
+    VoidCallback onPressed,
+  ) {
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: ElevatedButton(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          elevation: 2,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
