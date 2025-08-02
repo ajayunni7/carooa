@@ -6,15 +6,80 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class LoginScreen extends ConsumerWidget {
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  LoginScreen({super.key});
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  Future<void> _handleLogin() async {
+    if (emailController.text.trim().isEmpty ||
+        passwordController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please fill in all fields'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      return;
+    }
+
+    // Basic email validation
+    final email = emailController.text.trim();
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (!emailRegex.hasMatch(email) && !RegExp(r'^\d{10}$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email or phone number'),
+          backgroundColor: AppColors.primary,
+        ),
+      );
+      return;
+    }
+
+    // Clear any previous errors
+    ref.read(authProvider.notifier).clearError();
+
+    await ref
+        .read(authProvider.notifier)
+        .login(emailController.text.trim(), passwordController.text.trim());
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
+
+    // Handle navigation and error display
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (auth.isAuthenticated) {
+        // Navigate to home screen on successful login
+        context.go('/home');
+      } else if (auth.error != null &&
+          auth.error!.isNotEmpty &&
+          !auth.isLoading) {
+        // Show error message only when not loading
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(auth.error!),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        // Clear the error after showing it
+        ref.read(authProvider.notifier).clearError();
+      }
+    });
+
     return Scaffold(
       body: Center(
         child: Padding(
@@ -56,15 +121,20 @@ class LoginScreen extends ConsumerWidget {
                   SizedBox(
                     width: SizeConfig.screenWidth,
                     child: ElevatedButton(
-                      onPressed: () {
-                        ref
-                            .read(authProvider.notifier)
-                            .login(
-                              emailController.text.trim(),
-                              passwordController.text.trim(),
-                            );
-                      },
-                      child: Text('Continue', style: AppTextStyles.csub),
+                      onPressed: auth.isLoading ? null : _handleLogin,
+                      child:
+                          auth.isLoading
+                              ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                              : Text('Continue', style: AppTextStyles.csub),
                     ),
                   ),
                   Row(
@@ -138,13 +208,6 @@ class LoginScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  if (auth.error != null)
-                    Text(auth.error!, style: TextStyle(color: Colors.red)),
-                  if (auth.isAuthenticated)
-                    Text(
-                      'Login successful!',
-                      style: TextStyle(color: Colors.green),
-                    ),
                 ],
               ),
             ),
@@ -152,5 +215,12 @@ class LoginScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
   }
 }

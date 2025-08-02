@@ -1,5 +1,6 @@
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 Widget buildOrderItemsCard() {
   return Container(
@@ -25,10 +26,11 @@ Widget buildOrderItemsCard() {
             color: const Color(0xFFF8F9FA),
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(
-            Icons.shopping_basket_outlined,
-            color: Color(0xFF6B7280),
-            size: 24,
+          child: SvgPicture.asset(
+            'assets/icons/basket.svg',
+            height: 24, // optional
+            width: 24, // optional
+            color: Colors.black, // optional, to apply color tint
           ),
         ),
 

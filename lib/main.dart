@@ -1,3 +1,4 @@
+import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/routing/app_router.dart';
 import 'package:caracess/shared/themes/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,11 @@ class CarAccessoriesApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) {
+        // Initialize SizeConfig here where we have access to MediaQuery
+        SizeConfig.init(context);
+        return child!;
+      },
     );
   }
 }
