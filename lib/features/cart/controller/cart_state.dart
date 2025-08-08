@@ -1,6 +1,6 @@
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 
 enum CartStatus { initial, loading, loaded, error }
 

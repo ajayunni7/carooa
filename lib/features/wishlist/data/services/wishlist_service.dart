@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'dart:convert';
 import 'package:caracess/features/wishlist/data/models/wishlist_model.dart';
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 
 class WishlistService {

@@ -1,4 +1,4 @@
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 
 enum WishlistStatus { initial, loading, loaded, error }
 

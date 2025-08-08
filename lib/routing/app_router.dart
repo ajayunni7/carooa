@@ -14,7 +14,7 @@ import 'package:caracess/features/notifications/presentation/screens/notificatio
 import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
 import 'package:caracess/features/profile/presentation/screens/add_adrress_screen.dart';
 import 'package:caracess/features/profile/presentation/screens/address_screen.dart';
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:caracess/features/wishlist/presentation/wishlist_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

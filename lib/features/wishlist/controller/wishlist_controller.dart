@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:dio/dio.dart';
 import 'wishlist_state.dart';
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/wishlist/data/services/wishlist_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 

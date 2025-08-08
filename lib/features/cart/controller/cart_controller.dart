@@ -1,5 +1,5 @@
 import 'package:caracess/features/cart/data/model/services/cart_service.dart';
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/cart/data/model/cart_item_model.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 import 'package:dio/dio.dart';
