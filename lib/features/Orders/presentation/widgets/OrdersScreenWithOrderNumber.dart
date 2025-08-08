@@ -17,7 +17,7 @@ class OrdersScreenWithOrderNumber extends ConsumerWidget {
     final bool isOrderPlaced = true;
     final bool isOrderConfirmed = true;
     final bool isShipped = true;
-    final bool isDelivered = false;
+    final bool isDelivered = true;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),

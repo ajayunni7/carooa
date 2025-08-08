@@ -1,4 +1,5 @@
 import 'package:caracess/features/Orders/presentation/screens/order_details_with_orderNumber.dart';
+import 'package:caracess/test_token_screen.dart';
 import 'package:caracess/features/Orders/presentation/screens/orders_screen.dart';
 import 'package:caracess/features/Orders/presentation/widgets/OrdersScreenWithOrderNumber.dart';
 import 'package:caracess/features/auth/presentation/screens/forgotpass_screen.dart';
@@ -83,6 +84,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OrdersScreenWithOrderNumber(),
       ),
 
+      // GoRoute(
+      //   path: '/test-token',
+      //   builder: (context, state) => const TestTokenScreen(),
+      // ),
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [

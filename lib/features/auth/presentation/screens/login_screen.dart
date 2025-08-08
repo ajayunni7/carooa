@@ -27,7 +27,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         passwordController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please fill in all fields'),
+          content: Text(
+            'Please fill in all fields',
+            style: TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -40,7 +43,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!emailRegex.hasMatch(email) && !RegExp(r'^\d{10}$').hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please enter a valid email or phone number'),
+          content: Text(
+            'Please enter a valid email or phone number',
+            style: TextStyle(color: Colors.white),
+          ),
           backgroundColor: AppColors.primary,
         ),
       );
@@ -67,20 +73,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       } else if (auth.error != null &&
           auth.error!.isNotEmpty &&
           !auth.isLoading) {
-        // Show error message only when not loading
-        ScaffoldMessenger.of(context).showSnackBar(
+        // Prevent multiple SnackBars
+        final messenger = ScaffoldMessenger.of(context);
+        // messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
-            content: Text(auth.error!),
-            backgroundColor: Colors.red,
+            content: Text(
+              "Invalid username or passwrd",
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppColors.primary,
             duration: const Duration(seconds: 3),
           ),
         );
-        // Clear the error after showing it
-        ref.read(authProvider.notifier).clearError();
+        // ref.read(authProvider.notifier).clearError();
       }
     });
 
     return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            context.go('/home');
+          },
+        ),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.black,
+      ),
       body: Center(
         child: Padding(
           padding: EdgeInsets.only(
@@ -153,6 +174,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ],
                   ),
                   SizedBox(height: SizeConfig.width(30)),
+
+                  SizedBox(height: SizeConfig.width(10)),
                   Container(
                     width: SizeConfig.screenWidth,
                     height: SizeConfig.width(40),

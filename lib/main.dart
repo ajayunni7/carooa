@@ -4,6 +4,9 @@ import 'package:caracess/shared/themes/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 void main() {
   runApp(const ProviderScope(child: CarAccessoriesApp()));
 }
@@ -17,6 +20,7 @@ class CarAccessoriesApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: ref.watch(routerProvider),
+      scaffoldMessengerKey: scaffoldMessengerKey, // ✅ Attach global key here
       builder: (context, child) {
         // Initialize SizeConfig here where we have access to MediaQuery
         SizeConfig.init(context);
@@ -25,4 +29,3 @@ class CarAccessoriesApp extends ConsumerWidget {
     );
   }
 }
-//salman bhai
