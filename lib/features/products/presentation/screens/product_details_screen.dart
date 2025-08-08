@@ -112,9 +112,9 @@ class ProductDetailsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ProductImageCarousel(imageUrls: [product.thumbnail]),
+                      ProductImageCarousel(imageUrls: [product.image!]),
                       SizedBox(height: SizeConfig.width(10)),
-                      Text(product.title, style: AppTextStyles.heading),
+                      Text(product.name, style: AppTextStyles.heading),
                       Text(
                         'Price: ₹${product.price}',
                         style: AppTextStyles.headingp,

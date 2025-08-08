@@ -36,7 +36,7 @@ class ProductTile extends ConsumerWidget {
                       top: Radius.circular(12),
                     ),
                     child: Image.network(
-                      product.thumbnail,
+                      product.image!,
                       fit: BoxFit.cover,
                       width: double.infinity,
                       errorBuilder: (context, error, stackTrace) {
@@ -54,7 +54,7 @@ class ProductTile extends ConsumerWidget {
                     vertical: 6,
                   ),
                   child: Text(
-                    product.title,
+                    product.name,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

@@ -179,7 +179,7 @@ class CartService {
         try {
           final product = Product.fromJson(productJson);
           if (product.id == productId) {
-            print('✅ Found product: ${product.title}');
+            print('✅ Found product: ${product.name}');
             return product;
           }
         } catch (e) {

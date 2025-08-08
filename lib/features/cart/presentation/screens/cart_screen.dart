@@ -120,7 +120,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       ClipRRect(
                                         borderRadius: BorderRadius.circular(8),
                                         child: Image.network(
-                                          item.product.thumbnail,
+                                          item.product.image ?? '',
                                           width: 70,
                                           height: 70,
                                           fit: BoxFit.cover,
@@ -147,7 +147,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              item.product.title,
+                                              item.product.name,
                                               style: AppTextStyles.blackbody,
                                             ),
                                             const SizedBox(height: 4),

@@ -115,12 +115,12 @@ class WishlistController extends StateNotifier<WishlistState> {
       await fetchWishlistData();
 
       if (!state.items.any((item) => item.id == product.id)) {
-        showSnack('${product.title} removed from wishlist');
+        showSnack('${product.name} removed from wishlist');
       } else {
         showSnack('Product removed, refreshing...');
       }
     } catch (e) {
-      showSnack('Failed to remove ${product.title}: $e', isError: true);
+      showSnack('Failed to remove ${product.name}: $e', isError: true);
     } finally {
       state = state.copyWith(isLoading: false);
     }

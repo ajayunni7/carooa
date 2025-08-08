@@ -255,7 +255,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
                                   child: Image.network(
-                                    product.thumbnail,
+                                    product.image!,
                                     width: 80,
                                     height: 80,
                                     fit: BoxFit.cover,
@@ -284,7 +284,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        product.title,
+                                        product.name,
                                         style: AppTextStyles.csubblack,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
@@ -307,7 +307,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                               'Remove from Wishlist',
                                             ),
                                             content: Text(
-                                              'Remove "${product.title}" from your wishlist?',
+                                              'Remove "${product.name}" from your wishlist?',
                                             ),
                                             actions: [
                                               TextButton(

@@ -1,24 +1,24 @@
 class Product {
   final int id;
-  final String title; // Will map from backend's "name"
+  final String name; // Will map from backend's "name"
   final String description;
   final double price;
-  final String thumbnail; // Will map from backend's "image_list"
+  final String? image; // Will map from backend's "image_list"
   final int stock;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime manufacturingDate;
   final String tag;
   final String? size;
-  final Category category;
+  final Category? category;
   final List<ProductImage> imageList;
 
   Product({
     required this.id,
-    required this.title,
+    required this.name,
     required this.description,
     required this.price,
-    required this.thumbnail,
+    this.image,
     required this.stock,
     required this.createdAt,
     required this.updatedAt,
@@ -45,10 +45,10 @@ class Product {
 
       return Product(
         id: json['id'] as int,
-        title: json['name'] as String, // Map "name" to "title"
+        name: json['name'] as String, // Map "name" to "title"
         description: json['description'] as String,
         price: double.parse(json['price'].toString()),
-        thumbnail: thumbnailUrl, // Map from image_list
+        image: thumbnailUrl, // Map from image_list
         stock: json['stock'] as int,
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),

@@ -125,7 +125,7 @@ class CartController extends StateNotifier<CartState> {
   // Remove individual item from cart
   Future<void> removeFromCart(CartItemState item) async {
     try {
-      print('🗑️ Removing item: ${item.product.title}');
+      print('🗑️ Removing item: ${item.product.name}');
 
       state = state.copyWith(isLoading: true);
 
