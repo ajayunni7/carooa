@@ -1,18 +1,68 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/cart/controller/cart_controller.dart';
+import 'package:caracess/features/cart/controller/cart_state.dart';
+import 'package:caracess/features/cart/presentation/widget/coopen_code.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class CartScreen extends ConsumerWidget {
+class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends ConsumerState<CartScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Fetch cart data when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(cartControllerProvider.notifier).fetchCartData();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final cartState = ref.watch(cartControllerProvider);
     final cartItems = cartState.items;
+
+    // Show loading indicator while fetching data
+    if (cartState.isLoading) {
+      return Scaffold(
+        backgroundColor: AppColors.bgColor,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // Show error message if there's an error
+    if (cartState.status == CartStatus.error) {
+      return Scaffold(
+        backgroundColor: AppColors.bgColor,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Error: ${cartState.errorMessage}',
+                style: AppTextStyles.cheading,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () {
+                  ref.read(cartControllerProvider.notifier).fetchCartData();
+                },
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     double subtotal = cartItems.fold(
       0,
@@ -74,6 +124,20 @@ class CartScreen extends ConsumerWidget {
                                           width: 70,
                                           height: 70,
                                           fit: BoxFit.cover,
+                                          errorBuilder: (
+                                            context,
+                                            error,
+                                            stackTrace,
+                                          ) {
+                                            return Container(
+                                              width: 70,
+                                              height: 70,
+                                              color: Colors.grey[300],
+                                              child: const Icon(
+                                                Icons.image_not_supported,
+                                              ),
+                                            );
+                                          },
                                         ),
                                       ),
                                       const SizedBox(width: 10),
@@ -104,36 +168,70 @@ class CartScreen extends ConsumerWidget {
 
                                   // Quantity Control
                                   Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment
+                                            .center, // ⬅️ vertical alignment
                                     children: [
-                                      const Spacer(),
-                                      IconButton(
-                                        onPressed:
-                                            () => ref
-                                                .read(
-                                                  cartControllerProvider
-                                                      .notifier,
-                                                )
-                                                .increaseQuantity(item),
-                                        icon: const Icon(
-                                          Icons.add_rounded,
-                                          color: AppColors.primary,
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: BoxDecoration(
+                                          color: Colors.deepPurple,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Center(
+                                          child: IconButton(
+                                            onPressed: () {
+                                              ref
+                                                  .read(
+                                                    cartControllerProvider
+                                                        .notifier,
+                                                  )
+                                                  .decreaseQuantity(item);
+                                            },
+                                            icon: const Icon(
+                                              Icons.remove_rounded,
+                                            ),
+                                            color: Colors.white,
+                                            iconSize: 18,
+                                            padding:
+                                                EdgeInsets
+                                                    .zero, // ⬅️ removes extra space
+                                            constraints:
+                                                const BoxConstraints(), // ⬅️ removes internal margin
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 10),
                                       Text(
                                         '${item.quantity}',
                                         style: AppTextStyles.csubblack,
                                       ),
-                                      IconButton(
-                                        onPressed:
-                                            () => ref
-                                                .read(
-                                                  cartControllerProvider
-                                                      .notifier,
-                                                )
-                                                .decreaseQuantity(item),
-                                        icon: const Icon(
-                                          Icons.remove,
-                                          color: AppColors.primary,
+                                      const SizedBox(width: 10),
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: BoxDecoration(
+                                          color: Colors.deepPurple,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Center(
+                                          child: IconButton(
+                                            onPressed: () {
+                                              ref
+                                                  .read(
+                                                    cartControllerProvider
+                                                        .notifier,
+                                                  )
+                                                  .increaseQuantity(item);
+                                            },
+                                            icon: const Icon(Icons.add_rounded),
+                                            color: Colors.white,
+                                            iconSize: 18,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -160,27 +258,49 @@ class CartScreen extends ConsumerWidget {
                       const SizedBox(height: 20),
 
                       // Coupon Code Button
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 16,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Image.asset('assets/icons/discountshape.png'),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Enter Coupon Code',
-                                style: AppTextStyles.greybody,
+                      // Coupon Code Selector (Tappable Row)
+                      GestureDetector(
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(24),
                               ),
                             ),
-                            Icon(Icons.chevron_right, color: AppColors.grey),
-                          ],
+                            builder: (context) => const CouponCodeBottomSheet(),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 15,
+                            horizontal: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            children: [
+                              Image.asset(
+                                'assets/icons/discountshape.png',
+                                width: 24,
+                                height: 24,
+                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text(
+                                  'Enter Coupon Code',
+                                  style: AppTextStyles.greybody,
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right,
+                                color: AppColors.grey,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -218,13 +338,16 @@ class CartScreen extends ConsumerWidget {
                   children: [
                     Image.asset('assets/images/cartbag.png'),
                     SizedBox(height: SizeConfig.width(10)),
-                    Text('Your Cart is empty', style: AppTextStyles.cheading),
+                    const Text(
+                      'Your Cart is empty',
+                      style: AppTextStyles.cheading,
+                    ),
                     SizedBox(height: SizeConfig.width(10)),
                     SizedBox(
                       width: SizeConfig.width(300),
                       child: ElevatedButton(
                         onPressed: () {},
-                        child: Text(
+                        child: const Text(
                           'Explore Categories',
                           style: AppTextStyles.csub,
                         ),

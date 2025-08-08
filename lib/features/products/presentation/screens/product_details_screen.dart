@@ -6,6 +6,7 @@ import 'package:caracess/features/products/presentation/widgets/product_carousel
 import 'package:caracess/features/products/presentation/widgets/review_tile.dart';
 import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:caracess/features/wishlist/controller/wishlist_controller.dart';
+import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -58,7 +59,31 @@ class ProductDetailsScreen extends ConsumerWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => wishlistController.toggleWishlist(product),
+                      onTap: () {
+                        if (!ref.read(authProvider).isAuthenticated) {
+                          // Show login prompt
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Please login to add items to wishlist',
+                              ),
+                              action: SnackBarAction(
+                                label: 'Login',
+                                onPressed: () {
+                                  Navigator.pushNamed(context, '/login');
+                                },
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+
+                        if (isInWishlist) {
+                          wishlistController.removeFromWishlist(product);
+                        } else {
+                          wishlistController.addToWishlist(product);
+                        }
+                      },
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.white,
@@ -273,7 +298,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                     ref
                         .read(cartControllerProvider.notifier)
                         .addToCart(
-                          CartItem(
+                          CartItemState(
                             product: product,
                             selectedSize: state.selectedSize,
                             selectedWidth: state.selectedWidth,
