@@ -1,11 +1,31 @@
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
+
+enum WishlistStatus { initial, loading, loaded, error }
 
 class WishlistState {
   final List<Product> items;
+  final WishlistStatus status;
+  final String? errorMessage;
+  final bool isLoading;
 
-  const WishlistState({this.items = const []});
+  const WishlistState({
+    this.items = const [],
+    this.status = WishlistStatus.initial,
+    this.errorMessage,
+    this.isLoading = false,
+  });
 
-  WishlistState copyWith({List<Product>? items}) {
-    return WishlistState(items: items ?? this.items);
+  WishlistState copyWith({
+    List<Product>? items,
+    WishlistStatus? status,
+    String? errorMessage,
+    bool? isLoading,
+  }) {
+    return WishlistState(
+      items: items ?? this.items,
+      status: status ?? this.status,
+      errorMessage: errorMessage ?? this.errorMessage,
+      isLoading: isLoading ?? this.isLoading,
+    );
   }
 }

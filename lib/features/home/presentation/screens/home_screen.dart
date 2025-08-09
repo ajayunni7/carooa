@@ -1,5 +1,6 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/home/presentation/widgets/category_items.dart';
+import 'package:caracess/features/home/presentation/widgets/deal_product_card.dart';
 import 'package:caracess/features/home/presentation/widgets/deals_for_you_list.dart';
 import 'package:caracess/features/home/presentation/widgets/h_product_list.dart';
 import 'package:caracess/features/home/presentation/widgets/home_carousel.dart';
@@ -9,8 +10,10 @@ import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends ConsumerWidget {
   HomeScreen({super.key});
   final List<Map<String, String>> categories = const [
     {'label': 'Interior', 'image': 'assets/images/interior.png'},
@@ -52,9 +55,11 @@ class HomeScreen extends StatelessWidget {
     },
     // Add more...
   ];
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     SizeConfig.init(context);
+    final auth = ref.watch(authProvider);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -76,7 +81,13 @@ class HomeScreen extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           GestureDetector(
-                            onTap: () => context.push('/profile-screen'),
+                            onTap: () {
+                              if (auth.isAuthenticated) {
+                                context.push('/profile-screen');
+                              } else {
+                                context.push('/login');
+                              }
+                            },
                             child: Icon(
                               color: AppColors.primary,
                               PhosphorIcons.user(),
@@ -151,16 +162,30 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              Padding(
-                //DealsForYouList
-                padding: EdgeInsets.only(left: SizeConfig.width(14)),
-                child: Container(
-                  height: SizeConfig.width(220),
-                  color: AppColors.bgColor,
-                  child: SizedBox(
-                    height: SizeConfig.width(100),
-                    child: DealsForYouList(),
-                  ),
+              // ✅ FIXED: Deals For You section
+              Container(
+                height: SizeConfig.width(220),
+                padding: EdgeInsets.symmetric(vertical: 8),
+                color: AppColors.bgColor,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(left: 14, right: 14),
+                  itemCount: 3,
+                  itemBuilder: (context, index) {
+                    return Container(
+                      margin: EdgeInsets.only(right: index == 2 ? 0 : 12),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: DealProductCard(
+                          imagePath: 'assets/images/steering.png',
+                          title: 'ABC Steering wheel',
+                          subtitle: 'ABC Steering wheel',
+                          offerText: "50% off",
+                          onAdd: () {},
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
@@ -226,13 +251,30 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              Padding(
-                padding: EdgeInsets.only(left: SizeConfig.width(14)),
-                child: Container(
-                  //BigSavingsList
-                  height: SizeConfig.width(250),
-                  color: AppColors.bgColor,
-                  child: DealsForYouList(),
+              // ✅ FIXED: Big Savings section
+              Container(
+                height: SizeConfig.width(250),
+                padding: EdgeInsets.symmetric(vertical: 8),
+                color: AppColors.bgColor,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: EdgeInsets.only(left: 14, right: 14),
+                  itemCount: 3,
+                  itemBuilder: (context, index) {
+                    return Container(
+                      margin: EdgeInsets.only(right: index == 2 ? 0 : 12),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: DealProductCard(
+                          imagePath: 'assets/images/steering.png',
+                          title: 'ABC Steering wheel',
+                          subtitle: 'ABC Steering wheel',
+                          offerText: "50% off",
+                          onAdd: () {},
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
               SizedBox(height: SizeConfig.width(20)),

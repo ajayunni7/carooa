@@ -1,4 +1,4 @@
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -27,7 +27,7 @@ class ProductTile extends StatelessWidget {
                   top: Radius.circular(12),
                 ),
                 child: Image.network(
-                  product.thumbnail,
+                  product.image ?? 'https://via.placeholder.com/150',
                   fit: BoxFit.cover,
                   width: double.infinity,
                 ),
@@ -36,7 +36,7 @@ class ProductTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Text(
-                product.title,
+                product.name,
                 style: const TextStyle(fontWeight: FontWeight.w600),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

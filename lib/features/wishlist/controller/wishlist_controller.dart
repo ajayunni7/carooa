@@ -1,27 +1,147 @@
+import 'package:caracess/main.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:dio/dio.dart';
 import 'wishlist_state.dart';
-import 'package:caracess/features/search/data/models/product_model.dart';
+import 'package:caracess/data/models/product_model.dart';
+import 'package:caracess/features/wishlist/data/services/wishlist_service.dart';
+import 'package:caracess/shared/services/storage_service.dart';
+
+final wishlistServiceProvider = Provider<WishlistService>((ref) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: 'http://127.0.0.1:8000',
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 15),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+    ),
+  );
+  return WishlistService(dio);
+});
 
 final wishlistControllerProvider =
     StateNotifierProvider<WishlistController, WishlistState>((ref) {
-      return WishlistController();
+      final wishlistService = ref.watch(wishlistServiceProvider);
+      return WishlistController(wishlistService);
     });
 
 class WishlistController extends StateNotifier<WishlistState> {
-  WishlistController() : super(const WishlistState());
+  final WishlistService _wishlistService;
 
-  void toggleWishlist(Product product) {
-    final isInWishlist = state.items.contains(product);
-    if (isInWishlist) {
+  WishlistController(this._wishlistService) : super(const WishlistState());
+
+  /// Fetch wishlist data from API and match with products
+  Future<void> fetchWishlistData() async {
+    try {
+      final token = await StorageService.getToken();
+
+      if (token == null) {
+        state = state.copyWith(
+          status: WishlistStatus.error,
+          errorMessage: 'No authentication token found. Please login first.',
+          isLoading: false,
+        );
+        return;
+      }
+
       state = state.copyWith(
-        items: state.items.where((item) => item.id != product.id).toList(),
+        status: WishlistStatus.loading,
+        isLoading: true,
+        errorMessage: null,
       );
-    } else {
-      state = state.copyWith(items: [...state.items, product]);
+
+      final wishlistItems = await _wishlistService.fetchWishlist();
+
+      if (wishlistItems.isEmpty) {
+        state = state.copyWith(
+          items: [],
+          status: WishlistStatus.loaded,
+          isLoading: false,
+        );
+        return;
+      }
+
+      final Set<int> wishlistProductIds = {
+        for (var item in wishlistItems) ...item.products,
+      };
+
+      if (wishlistProductIds.isEmpty) {
+        state = state.copyWith(
+          items: [],
+          status: WishlistStatus.loaded,
+          isLoading: false,
+        );
+        return;
+      }
+
+      final List<Product> wishlistProducts = [];
+      for (final id in wishlistProductIds) {
+        final product = await _wishlistService.fetchProductById(id);
+        if (product != null) {
+          wishlistProducts.add(product);
+        }
+      }
+
+      state = state.copyWith(
+        items: wishlistProducts,
+        status: WishlistStatus.loaded,
+        isLoading: false,
+      );
+    } catch (e) {
+      state = state.copyWith(
+        status: WishlistStatus.error,
+        errorMessage: e.toString(),
+        isLoading: false,
+      );
     }
   }
 
-  bool isInWishlist(Product product) {
-    return state.items.any((item) => item.id == product.id);
+  void showSnack(String message, {bool isError = false}) {
+    scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? Colors.red : null,
+      ),
+    );
   }
+
+  Future<void> removeFromWishlist(Product product) async {
+    try {
+      state = state.copyWith(isLoading: true);
+      await _wishlistService.removeFromWishlist(product.id);
+      await fetchWishlistData();
+
+      if (!state.items.any((item) => item.id == product.id)) {
+        showSnack('${product.name} removed from wishlist');
+      } else {
+        showSnack('Product removed, refreshing...');
+      }
+    } catch (e) {
+      showSnack('Failed to remove ${product.name}: $e', isError: true);
+    } finally {
+      state = state.copyWith(isLoading: false);
+    }
+  }
+
+  Future<void> addToWishlist(Product product) async {
+    try {
+      state = state.copyWith(isLoading: true);
+      await _wishlistService.addToWishlist(product.id);
+      await fetchWishlistData();
+    } catch (e) {
+      state = state.copyWith(errorMessage: e.toString());
+    } finally {
+      state = state.copyWith(isLoading: false);
+    }
+  }
+
+  bool isInWishlist(Product product) =>
+      state.items.any((item) => item.id == product.id);
+
+  void clearError() => state = state.copyWith(errorMessage: null);
+
+  void clearWishlist() => state = const WishlistState();
 }

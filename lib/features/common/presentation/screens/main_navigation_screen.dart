@@ -45,7 +45,7 @@ class MainNavigationScreen extends StatelessWidget {
               GButton(icon: Icons.shopping_cart_outlined, text: 'Cart'),
               GButton(icon: Icons.search_outlined),
               GButton(icon: Icons.store, text: 'Products'),
-              GButton(icon: Icons.list, text: 'orders'),
+              GButton(icon: Icons.list, text: 'Orders'),
             ],
           ),
         ),

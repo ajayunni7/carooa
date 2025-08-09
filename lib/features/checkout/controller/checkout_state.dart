@@ -1,7 +1,7 @@
 import 'package:caracess/features/cart/controller/cart_state.dart';
 
 class CheckoutState {
-  final List<CartItem> items;
+  final List<CartItemState> items;
   final String shippingAddress;
   final String paymentMethod;
 
@@ -12,7 +12,7 @@ class CheckoutState {
   });
 
   CheckoutState copyWith({
-    List<CartItem>? items,
+    List<CartItemState>? items,
     String? shippingAddress,
     String? paymentMethod,
   }) {
