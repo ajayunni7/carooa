@@ -31,7 +31,7 @@ class WishlistService {
     final updatedProducts = List<int>.from(targetWishlistItem.products)
       ..remove(productId);
 
-    final url = '/api/wishlist/$wishlistItemId/';
+    final url = 'http://10.0.2.2:8000/api/wishlist/$wishlistItemId/';
     try {
       final response = await _dio.patch(
         url,
@@ -62,7 +62,7 @@ class WishlistService {
       throw Exception('Token is expired. Please login again.');
 
     final response = await _dio.get(
-      '/api/wishlist/',
+      'http://10.0.2.2:8000/api/wishlist/',
       options: Options(
         headers: {'Authorization': 'JWT $token'},
         validateStatus: (status) => true,
@@ -116,7 +116,7 @@ class WishlistService {
       throw Exception('Token is expired. Please login again.');
 
     final response = await _dio.post(
-      '/api/wishlist/',
+      'http://10.0.2.2:8000/api/wishlist/',
       data: {
         'products': [productId],
       },
@@ -135,7 +135,7 @@ class WishlistService {
     print('🔍 Fetching product with ID: $productId');
 
     final listResponse = await _dio.get(
-      '/api/products/products/',
+      'http://10.0.2.2:8000/api/products/products/',
       options: Options(
         headers: {'Authorization': 'JWT $token'},
         validateStatus: (status) => true,

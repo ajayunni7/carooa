@@ -12,24 +12,27 @@ class CartService {
 
   Future<List<CartItemModel>> fetchCartItems() async {
     final token = await StorageService.getToken();
-    if (token == null || token.isEmpty)
+    if (token == null || token.isEmpty) {
       throw Exception('No authentication token found. Please login first.');
+    }
     if (await _isTokenExpired(token)) {
       throw Exception('Token is expired. Please login again.');
     }
 
     final response = await _dio.get(
-      '/api/cart-item/',
+      'http://10.0.2.2:8000/api/cart-item/',
       options: Options(
         headers: {'Authorization': 'JWT $token'},
         validateStatus: (status) => true,
       ),
     );
 
-    if (response.statusCode == 401)
+    if (response.statusCode == 401) {
       throw Exception('Authentication failed. Please login again.');
-    if (response.statusCode != 200)
+    }
+    if (response.statusCode != 200) {
       throw Exception('Failed to fetch cart: ${response.statusCode}');
+    }
 
     final List<dynamic> responseData = response.data as List<dynamic>;
     return responseData
@@ -72,7 +75,7 @@ class CartService {
       // Use the correct endpoint - try individual product endpoint first
       try {
         final response = await _dio.get(
-          '/api/products/products/$productId/', // Try individual product endpoint
+          'http://10.0.2.2:8000/api/products/products/$productId/', // Try individual product endpoint
           options: Options(
             headers: {'Authorization': 'JWT $token'},
             validateStatus: (status) => true,
@@ -93,7 +96,7 @@ class CartService {
       // Try alternative individual endpoint
       try {
         final response = await _dio.get(
-          '/api/products/$productId/', // Alternative individual product endpoint
+          'http://10.0.2.2:8000/api/products/$productId/', // Alternative individual product endpoint
           options: Options(
             headers: {'Authorization': 'JWT $token'},
             validateStatus: (status) => true,
@@ -113,7 +116,7 @@ class CartService {
 
       // Fallback to list endpoint
       final listResponse = await _dio.get(
-        '/api/products/', // Simplified endpoint path
+        'http://10.0.2.2:8000/api/products/', // Simplified endpoint path
         options: Options(
           headers: {'Authorization': 'JWT $token'},
           validateStatus: (status) => true,
@@ -213,7 +216,7 @@ class CartService {
 
       for (var item in cartItems) {
         await _dio.delete(
-          '/api/cart-item/${item.id}/',
+          'http://10.0.2.2:8000/api/cart-item/${item.id}/',
           options: Options(
             headers: {'Authorization': 'JWT $token'},
             validateStatus: (status) => true,
@@ -245,7 +248,7 @@ class CartService {
       );
 
       final response = await _dio.delete(
-        '/api/cart-item/${itemToRemove.id}/',
+        'http://10.0.2.2:8000/api/cart-item/${itemToRemove.id}/',
         options: Options(
           headers: {'Authorization': 'JWT $token'},
           validateStatus: (status) => true,
@@ -286,7 +289,7 @@ class CartService {
       );
 
       final response = await _dio.patch(
-        '/api/cart-item/${itemToUpdate.id}/',
+        'http://10.0.2.2:8000/api/cart-item/${itemToUpdate.id}/',
         data: {'quantity': newQuantity},
         options: Options(
           headers: {'Authorization': 'JWT $token'},
