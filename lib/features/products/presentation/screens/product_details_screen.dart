@@ -1,10 +1,11 @@
 import 'package:caracess/core/utils/size_config.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/cart/controller/cart_controller.dart';
 import 'package:caracess/features/cart/controller/cart_state.dart';
 import 'package:caracess/features/products/controller/product_details_controller.dart';
+import 'package:caracess/features/products/controller/review_controllder.dart';
 import 'package:caracess/features/products/presentation/widgets/product_carousel.dart';
 import 'package:caracess/features/products/presentation/widgets/review_tile.dart';
-import 'package:caracess/features/search/data/models/product_model.dart';
 import 'package:caracess/features/wishlist/controller/wishlist_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
@@ -23,6 +24,7 @@ class ProductDetailsScreen extends ConsumerWidget {
     final state = ref.watch(productDetailsProvider);
     final controller = ref.read(productDetailsProvider.notifier);
     final wishlistState = ref.watch(wishlistControllerProvider);
+    final reviewState = ref.watch(reviewControllerProvider(product.id));
     final wishlistController = ref.read(wishlistControllerProvider.notifier);
     final isInWishlist = wishlistController.isInWishlist(product);
 
@@ -58,7 +60,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () => wishlistController.toggleWishlist(product),
+                      // onTap: () => wishlistController.toggleWishlist(product),
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.white,
@@ -87,9 +89,13 @@ class ProductDetailsScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ProductImageCarousel(imageUrls: [product.thumbnail]),
+                      ProductImageCarousel(
+                        imageUrls: [
+                          product.image ?? 'https://via.placeholder.com/150',
+                        ],
+                      ),
                       SizedBox(height: SizeConfig.width(10)),
-                      Text(product.title, style: AppTextStyles.heading),
+                      Text(product.name, style: AppTextStyles.heading),
                       Text(
                         'Price: ₹${product.price}',
                         style: AppTextStyles.headingp,
@@ -187,63 +193,80 @@ class ProductDetailsScreen extends ConsumerWidget {
                 ),
               ),
               SizedBox(height: SizeConfig.width(20)),
-              Padding(
-                padding: EdgeInsets.only(
-                  left: SizeConfig.width(14),
-                  right: SizeConfig.width(14),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Elevate your ride with the aggressive styling and performance of the XXR Model 575 wheels. Designed for both street and track use, these lightweight alloy wheels feature a deep concave profile and a multi-spoke design that enhances both aesthetics and aerodynamics. Available in multiple sizes and finishes, the Model 575 ensures a perfect fit for a wide range of vehicles.',
-                      style: AppTextStyles.greybody,
+              reviewState.when(
+                data:
+                    (reviews) => Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: SizeConfig.width(14),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.description,
+                            style: AppTextStyles.greybody,
+                          ),
+                          SizedBox(height: SizeConfig.width(20)),
+
+                          Text(
+                            'Shipping & Returns',
+                            style: AppTextStyles.csubblack,
+                          ),
+                          SizedBox(height: SizeConfig.width(10)),
+                          Text(
+                            'Free standard shipping and free 60-day returns',
+                          ),
+                          SizedBox(height: SizeConfig.width(20)),
+
+                          Text('Reviews', style: AppTextStyles.csubblack),
+                          SizedBox(height: SizeConfig.width(10)),
+
+                          // You can customize average rating and total count dynamically:
+                          if (reviews.isNotEmpty) ...[
+                            Text('4.5 Ratings', style: AppTextStyles.medium),
+                            SizedBox(height: SizeConfig.width(10)),
+                            Text('${reviews.length} Reviews'),
+                            SizedBox(height: SizeConfig.width(10)),
+                          ],
+
+                          // Render each review
+                          ...reviews.map(
+                            (review) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ReviewTile(
+                                  name: review.user,
+                                  avatarAssetPath:
+                                      'assets/icons/profile.png', // Placeholder avatar
+                                  rating: review.rating,
+                                ),
+                                SizedBox(height: SizeConfig.width(10)),
+                                Text(
+                                  review.comment.length > 25
+                                      ? review.comment.substring(0, 25)
+                                      : review.comment,
+                                  style: AppTextStyles.csubblack,
+                                ),
+                                Text(
+                                  review.comment,
+                                  style: AppTextStyles.greybody,
+                                ),
+                                SizedBox(height: SizeConfig.width(20)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    SizedBox(height: SizeConfig.width(20)),
-                    Text('Shipping & Returns', style: AppTextStyles.csubblack),
-                    SizedBox(height: SizeConfig.width(10)),
-                    Text('Free standard shipping and free 60-day returns'),
-                    SizedBox(height: SizeConfig.width(20)),
-                    Text('Reviews', style: AppTextStyles.csubblack),
-                    SizedBox(height: SizeConfig.width(10)),
-                    Text('4.5 Ratings', style: AppTextStyles.medium),
-                    SizedBox(height: SizeConfig.width(10)),
-                    Text('213 Reviews'),
-                    SizedBox(height: SizeConfig.width(10)),
-                    ReviewTile(
-                      name: "Alex Morgan",
-                      avatarAssetPath:
-                          'assets/icons/profile.png', // or use AssetImage if needed
-                      rating: 3,
+                loading: () => Center(child: CircularProgressIndicator()),
+                error:
+                    (e, _) => Padding(
+                      padding: EdgeInsets.all(SizeConfig.width(14)),
+                      child: Text(
+                        'Failed to load reviews',
+                        style: TextStyle(color: Colors.red),
+                      ),
                     ),
-                    SizedBox(height: SizeConfig.width(10)),
-                    Text(
-                      'Perfect fit and killer looks',
-                      style: AppTextStyles.csubblack,
-                    ),
-                    Text(
-                      "Stylish and Lightweight, but Packaging Could Be Better The wheels look amazing and are surprisingly lightweight. Handling feels more responsive now. Only reason I'm giving 4 stars is that one box was slightly damaged during shipping—but thankfully, the wheel was fine.",
-                      style: AppTextStyles.greybody,
-                    ),
-                    SizedBox(height: SizeConfig.width(20)),
-                    ReviewTile(
-                      name: "joe Rogan",
-                      avatarAssetPath:
-                          'assets/icons/profile.png', // or use AssetImage if needed
-                      rating: 5,
-                    ),
-                    SizedBox(height: SizeConfig.width(10)),
-                    Text(
-                      'Stylish and Lightweight',
-                      style: AppTextStyles.csubblack,
-                    ),
-                    Text(
-                      "The wheels look amazing and are surprisingly lightweight. Handling feels more responsive now. Only reason I'm giving 4 stars is that one box was slightly damaged during shipping—but thankfully, the wheel was fine.",
-                      style: AppTextStyles.greybody,
-                    ),
-                    SizedBox(height: SizeConfig.width(10)),
-                  ],
-                ),
               ),
 
               Container(
@@ -270,19 +293,19 @@ class ProductDetailsScreen extends ConsumerWidget {
                     ),
                   ),
                   onPressed: () {
-                    ref
-                        .read(cartControllerProvider.notifier)
-                        .addToCart(
-                          CartItem(
-                            product: product,
-                            selectedSize: state.selectedSize,
-                            selectedWidth: state.selectedWidth,
-                            quantity: state.quantity,
-                          ),
-                        );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Added to cart')),
-                    );
+                    // ref
+                    //     .read(cartControllerProvider.notifier)
+                    //     .addToCart(
+                    //       CartItem(
+                    //         product: product,
+                    //         selectedSize: state.selectedSize,
+                    //         selectedWidth: state.selectedWidth,
+                    //         quantity: state.quantity,
+                    //       ),
+                    //     );
+                    // ScaffoldMessenger.of(context).showSnackBar(
+                    //   const SnackBar(content: Text('Added to cart')),
+                    // );
                   },
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

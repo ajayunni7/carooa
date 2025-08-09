@@ -12,7 +12,7 @@ final checkoutControllerProvider =
 class CheckoutController extends StateNotifier<CheckoutState> {
   final Ref ref;
 
-  CheckoutController(this.ref, List<CartItem> cartItems)
+  CheckoutController(this.ref, List<CartItemState> cartItems)
     : super(CheckoutState(items: cartItems));
 
   void setShippingAddress(String address) {
