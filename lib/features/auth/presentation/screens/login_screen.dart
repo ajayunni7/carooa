@@ -196,25 +196,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   SizedBox(height: SizeConfig.width(10)),
-                  Container(
-                    width: SizeConfig.screenWidth,
-                    height: SizeConfig.width(40),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(width: SizeConfig.width(20)),
-                        Image.asset('assets/icons/google.png'),
-                        SizedBox(width: SizeConfig.width(50)),
-                        Text(
-                          'Continue With Google',
-                          style: AppTextStyles.csubblack,
-                        ),
-                      ],
+                  GestureDetector(
+                    onTap: () async {
+                      // Clear old error state
+                      ref.read(authProvider.notifier).clearError();
+
+                      // Start Google Sign-In
+                      await ref.read(authProvider.notifier).loginWithGoogle();
+
+                      final authState = ref.read(authProvider);
+
+                      if (authState.isAuthenticated) {
+                        // Navigate to home after successful sign-in
+                        context.go('/home');
+                      } else if (authState.error != null &&
+                          authState.error!.isNotEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(authState.error!),
+                            backgroundColor: AppColors.primary,
+                          ),
+                        );
+                      }
+                    },
+                    child: Container(
+                      width: SizeConfig.screenWidth,
+                      height: SizeConfig.width(40),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(width: SizeConfig.width(20)),
+                          Image.asset('assets/icons/google.png'),
+                          SizedBox(width: SizeConfig.width(50)),
+                          Text(
+                            'Continue With Google',
+                            style: AppTextStyles.csubblack,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+
                   SizedBox(height: SizeConfig.width(30)),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
