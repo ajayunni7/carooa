@@ -1,3 +1,5 @@
+import 'package:caracess/features/auth/data/services/google_auth_service.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:caracess/features/auth/data/models/user_model.dart';
@@ -57,6 +59,49 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void clearError() {
     state = state.copyWith(error: null);
+  }
+
+  /// ---------------- GOOGLE SIGN-IN ----------------
+  Future<void> loginWithGoogle() async {
+    try {
+      state = state.copyWith(isLoading: true, error: null);
+
+      final googleAuthService = GoogleAuthService(_apiService.dio);
+      final tokens = await googleAuthService.signInWithGoogle();
+
+      final accessToken = tokens['access']!;
+      final refreshToken = tokens['refresh'] ?? '';
+
+      // Save tokens
+      await StorageService.saveToken(accessToken);
+      await StorageService.saveRefreshToken(refreshToken);
+
+      // Fetch user data from backend
+      final userData = await _apiService.getCurrentUserFromMeEndpoint(
+        accessToken,
+      );
+      final user = UserModel.fromJson(userData);
+
+      await StorageService.saveUser(user);
+
+      state = state.copyWith(
+        isAuthenticated: true,
+        token: accessToken,
+        user: user,
+        isLoading: false,
+      );
+
+      // Update profile UI state
+      ref
+          .read(profileControllerProvider.notifier)
+          .setProfile(user.username, user.email, user.phone);
+    } catch (e) {
+      state = state.copyWith(
+        isAuthenticated: false,
+        error: e.toString(),
+        isLoading: false,
+      );
+    }
   }
 
   Future<void> _checkExistingToken() async {

@@ -1,13 +1,16 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/routing/app_router.dart';
 import 'package:caracess/shared/themes/app_theme.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const ProviderScope(child: CarAccessoriesApp()));
 }
 

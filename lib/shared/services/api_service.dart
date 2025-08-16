@@ -8,7 +8,7 @@ import 'package:caracess/shared/services/storage_service.dart';
 
 class ApiService {
   late final Dio _dio;
-
+  Dio get dio => _dio;
   ApiService() {
     final String baseUrl;
     if (Platform.isIOS) {
