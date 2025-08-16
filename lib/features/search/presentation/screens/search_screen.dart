@@ -5,8 +5,11 @@ import 'package:caracess/features/search/presentation/widgets/product_tile.dart'
 import 'package:caracess/features/search/presentation/widgets/search_bar.dart';
 import 'package:caracess/features/search/presentation/widgets/vertical_category_item.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
+import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:caracess/features/home/controller/categories_controller.dart';
+import 'package:go_router/go_router.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
@@ -19,18 +22,22 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController queryController = TextEditingController();
   bool hasSearched = false;
 
-  final List<Map<String, String>> categories = const [
-    {'label': 'Interior', 'image': 'assets/images/interior.png'},
-    {'label': 'Exterior', 'image': 'assets/images/exterior.png'},
-    {'label': 'Electronics', 'image': 'assets/images/electronics.png'},
-    {'label': 'Cleaning', 'image': 'assets/images/cleaning.png'},
-    {'label': 'Performance', 'image': 'assets/images/perfomance.png'},
-  ];
+  @override
+  void initState() {
+    super.initState();
+    // Load categories when search screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(categoriesControllerProvider).categories.isEmpty) {
+        ref.read(categoriesControllerProvider.notifier).getCategories();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(searchControllerProvider);
-    final controller = ref.read(searchControllerProvider.notifier);
+    final searchState = ref.watch(searchControllerProvider);
+    final searchController = ref.read(searchControllerProvider.notifier);
+    final categoriesState = ref.watch(categoriesControllerProvider);
 
     return Scaffold(
       body: Padding(
@@ -42,13 +49,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             SearchBarWidget(
               controller: queryController,
               onSearch: (query) {
-                controller.search(query);
+                searchController.search(query);
                 setState(() {
                   hasSearched = true;
                 });
               },
               onChanged: (_) {
-                // This is only needed if you show a "clear" button in the search bar
                 setState(() {});
               },
             ),
@@ -60,15 +66,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             Expanded(
               child: Builder(
                 builder: (context) {
-                  if (state.isLoading) {
+                  // Show search results when user has searched
+                  if (searchState.isLoading) {
                     return const Center(child: CircularProgressIndicator());
-                  } else if (state.results.isNotEmpty) {
+                  } else if (searchState.results.isNotEmpty) {
                     return Column(
                       children: [
                         const FilterBar(),
                         Expanded(
                           child: GridView.builder(
-                            itemCount: state.results.length,
+                            itemCount: searchState.results.length,
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: 2,
@@ -77,16 +84,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   childAspectRatio: 0.75,
                                 ),
                             itemBuilder: (context, index) {
-                              final product = state.results[index];
+                              final product = searchState.results[index];
                               return ProductTile(product: product);
                             },
                           ),
                         ),
                       ],
                     );
-                  } else if (state.error != null) {
-                    return Center(child: Text(state.error!));
-                  } else if (state.results.isEmpty && hasSearched) {
+                  } else if (searchState.error != null) {
+                    return Center(child: Text(searchState.error!));
+                  } else if (searchState.results.isEmpty && hasSearched) {
                     return Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -105,7 +112,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               ref
                                   .read(searchControllerProvider.notifier)
                                   .clearResults();
-                              setState(() {});
+                              setState(() {
+                                hasSearched = false;
+                              });
                             },
                             child: const Text('Explore Categories'),
                           ),
@@ -113,19 +122,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       ),
                     );
                   } else {
-                    // Default view with categories
-                    return ListView.separated(
-                      itemCount: categories.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) {
-                        final category = categories[index];
-                        return VerticalCategoryItem(
-                          label: category['label']!,
-                          imagePath: category['image']!,
-                          onTap: () => print('Tapped ${category['label']}'),
-                        );
-                      },
-                    );
+                    // Default view with dynamic categories
+                    return _buildCategoriesView(categoriesState);
                   }
                 },
               ),
@@ -134,5 +132,147 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildCategoriesView(CategoriesState categoriesState) {
+    // Show loading indicator
+    if (categoriesState.isLoading) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: AppColors.primary),
+            SizedBox(height: SizeConfig.width(16)),
+            Text(
+              'Loading categories...',
+              style: TextStyle(color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Show error state
+    if (categoriesState.error != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 48, color: Colors.red),
+            SizedBox(height: SizeConfig.width(16)),
+            Text(
+              'Failed to load categories',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.red,
+              ),
+            ),
+            SizedBox(height: SizeConfig.width(8)),
+            Text(
+              categoriesState.error!,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey[600]),
+            ),
+            SizedBox(height: SizeConfig.width(16)),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: () {
+                ref.read(categoriesControllerProvider.notifier).getCategories();
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Show categories from API
+    final availableCategories =
+        categoriesState.categories
+            .where((category) => category.available)
+            .toList();
+
+    if (availableCategories.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.category_outlined, size: 48, color: Colors.grey),
+            SizedBox(height: SizeConfig.width(16)),
+            Text(
+              'No categories available',
+              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: () async {
+        await ref
+            .read(categoriesControllerProvider.notifier)
+            .refreshCategories();
+      },
+      child: ListView.separated(
+        itemCount: availableCategories.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) {
+          final category = availableCategories[index];
+          return VerticalCategoryItem(
+            label: category.name,
+            imagePath:
+                category.image ?? _getDefaultCategoryImage(category.name),
+            onTap: () {
+              print('Tapped ${category.name} (ID: ${category.id})');
+              // Navigate to category products screen
+              context.push('/category-products/${category.id}');
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  String _getDefaultCategoryImage(String categoryName) {
+    // Map category names to default images based on common category names
+    final Map<String, String> categoryImageMap = {
+      'interior': 'assets/images/interior.png',
+      'exterior': 'assets/images/exterior.png',
+      'electronics': 'assets/images/electronics.png',
+      'cleaning': 'assets/images/cleaning.png',
+      'performance': 'assets/images/perfomance.png',
+      'brake': 'assets/images/fbp.png',
+      'lighting': 'assets/images/ledhead.png',
+      'filter': 'assets/images/af.png',
+      'screen': 'assets/images/ts.png',
+      'mirror': 'assets/images/mi.png',
+      'floor': 'assets/images/awf.png',
+    };
+
+    final lowerCaseName = categoryName.toLowerCase();
+    for (final entry in categoryImageMap.entries) {
+      if (lowerCaseName.contains(entry.key)) {
+        return entry.value;
+      }
+    }
+
+    // Default fallback image
+    return 'assets/images/interior.png';
+  }
+
+  @override
+  void dispose() {
+    queryController.dispose();
+    super.dispose();
   }
 }

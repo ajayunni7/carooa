@@ -25,6 +25,34 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     });
   }
 
+  void _showDeleteConfirmation(BuildContext context, CartItemState item) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Remove Item'),
+          content: Text(
+            'Are you sure you want to remove "${item.product.name}" from your cart?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                ref.read(cartControllerProvider.notifier).removeFromCart(item);
+              },
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Remove'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartControllerProvider);
@@ -158,9 +186,37 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                           ],
                                         ),
                                       ),
-                                      Text(
-                                        '₹${item.product.price}',
-                                        style: AppTextStyles.csubblack,
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          // Delete button
+                                          GestureDetector(
+                                            onTap: () {
+                                              _showDeleteConfirmation(
+                                                context,
+                                                item,
+                                              );
+                                            },
+                                            child: Container(
+                                              padding: const EdgeInsets.all(4),
+                                              decoration: BoxDecoration(
+                                                color: Colors.red[50],
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.delete_outline,
+                                                color: Colors.red[600],
+                                                size: 18,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            '₹${item.product.price}',
+                                            style: AppTextStyles.csubblack,
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),

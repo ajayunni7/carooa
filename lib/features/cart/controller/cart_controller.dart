@@ -10,8 +10,15 @@ final cartServiceProvider = Provider<CartService>((ref) {
   final dio = Dio(
     BaseOptions(
       baseUrl: 'http://127.0.0.1:8000',
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
+      connectTimeout: const Duration(
+        seconds: 120,
+      ), // Increased timeout for slow backend
+      receiveTimeout: const Duration(
+        seconds: 120,
+      ), // Increased timeout for slow backend
+      sendTimeout: const Duration(
+        seconds: 120,
+      ), // Increased timeout for slow backend
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -88,6 +95,39 @@ class CartController extends StateNotifier<CartState> {
 
   void addToCart(CartItemState item) {
     state = state.copyWith(items: [...state.items, item]);
+  }
+
+  Future<void> addProductToCart(
+    Product product,
+    int quantity,
+    String selectedSize,
+    String selectedWidth,
+  ) async {
+    try {
+      print(
+        '🛒 Adding product ${product.name} to cart with quantity $quantity, size: $selectedSize, width: $selectedWidth',
+      );
+
+      // Add to backend first
+      await _cartService.addCartItem(product.id, quantity);
+
+      // Create cart item state with size and width
+      final cartItem = CartItemState(
+        product: product,
+        quantity: quantity,
+        selectedSize: selectedSize,
+        selectedWidth: selectedWidth,
+      );
+
+      // Add to local state
+      addToCart(cartItem);
+
+      print('✅ Product added to cart successfully');
+    } catch (e) {
+      print('❌ Error adding product to cart: $e');
+      // You might want to show an error message to the user here
+      rethrow;
+    }
   }
 
   // Updated clearCart method to clear both backend and local state

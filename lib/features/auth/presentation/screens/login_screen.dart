@@ -203,16 +203,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       color: AppColors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Row(
-                      children: [
-                        SizedBox(width: SizeConfig.width(20)),
-                        Image.asset('assets/icons/google.png'),
-                        SizedBox(width: SizeConfig.width(50)),
-                        Text(
-                          'Continue With Google',
-                          style: AppTextStyles.csubblack,
-                        ),
-                      ],
+                    child: GestureDetector(
+                      onTap: () {},
+                      child: Row(
+                        children: [
+                          SizedBox(width: SizeConfig.width(20)),
+                          Image.asset('assets/icons/google.png'),
+                          SizedBox(width: SizeConfig.width(50)),
+                          Text(
+                            'Continue With Google',
+                            style: AppTextStyles.csubblack,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   SizedBox(height: SizeConfig.width(30)),

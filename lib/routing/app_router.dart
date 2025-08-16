@@ -1,4 +1,5 @@
 import 'package:caracess/features/Orders/presentation/screens/order_details_with_orderNumber.dart';
+import 'package:caracess/features/home/presentation/screens/category_Product_List_Screen.dart';
 import 'package:caracess/test_token_screen.dart';
 import 'package:caracess/features/Orders/presentation/screens/orders_screen.dart';
 import 'package:caracess/features/Orders/presentation/widgets/OrdersScreenWithOrderNumber.dart';
@@ -17,6 +18,7 @@ import 'package:caracess/features/profile/presentation/screens/address_screen.da
 import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/search/presentation/screens/search_screen.dart';
 import 'package:caracess/features/wishlist/presentation/wishlist_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../features/common/presentation/screens/main_navigation_screen.dart';
@@ -24,6 +26,7 @@ import '../features/home/presentation/screens/home_screen.dart';
 import '../features/cart/presentation/screens/cart_screen.dart';
 import '../features/products/presentation/screens/product_list_screen.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
+import '../features/profile/presentation/screens/vehicles.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
@@ -72,6 +75,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/vehicles',
+        builder: (context, state) {
+          return const Vehicles();
+        },
+      ),
+      GoRoute(
+        path: '/payment',
+        builder:
+            (context, state) => Scaffold(
+              appBar: AppBar(title: const Text('Payment')),
+              body: const Center(child: Text('Payment screen coming soon...')),
+            ),
+      ),
+      GoRoute(
+        path: '/help',
+        builder:
+            (context, state) => Scaffold(
+              appBar: AppBar(title: const Text('Help')),
+              body: const Center(child: Text('Help screen coming soon...')),
+            ),
+      ),
+      GoRoute(
         path: '/placeOrder',
         builder: (context, state) => const PlaceOrderScreen(),
       ),
@@ -83,7 +108,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/order-with-orderNumber',
         builder: (context, state) => const OrdersScreenWithOrderNumber(),
       ),
-
+      GoRoute(
+        path: '/category-products/:categoryId',
+        name: 'category-products',
+        builder: (context, state) {
+          final categoryId = state.pathParameters['categoryId']!;
+          return CategoryProductsScreen(categoryId: categoryId);
+        },
+      ),
       // GoRoute(
       //   path: '/test-token',
       //   builder: (context, state) => const TestTokenScreen(),

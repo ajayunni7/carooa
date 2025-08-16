@@ -8,7 +8,7 @@ class Product {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime manufacturingDate;
-  final String tag;
+  final List<String> tags;
   final String? size;
   final Category? category;
   final List<ProductImage> imageList;
@@ -23,7 +23,7 @@ class Product {
     required this.createdAt,
     required this.updatedAt,
     required this.manufacturingDate,
-    required this.tag,
+    required this.tags,
     this.size,
     required this.category,
     required this.imageList,
@@ -32,7 +32,7 @@ class Product {
   factory Product.fromJson(Map<String, dynamic> json) {
     try {
       // Handle image_list to get thumbnail
-      String thumbnailUrl = '';
+      String? thumbnailUrl;
       final imageList = json['image_list'] as List<dynamic>? ?? [];
       if (imageList.isNotEmpty) {
         // Try to find main image first, otherwise use first image
@@ -40,24 +40,42 @@ class Product {
           (img) => img['is_main'] == true,
           orElse: () => imageList.first,
         );
-        thumbnailUrl = mainImage['image'] as String? ?? '';
+        thumbnailUrl = mainImage['image'] as String?;
       }
+
+      // Handle tag field accepting list/string/null
+      final dynamic rawTag = json['tag'];
+      final List<String> tags =
+          rawTag is List
+              ? rawTag.map((e) => e.toString()).toList()
+              : rawTag == null
+              ? <String>[]
+              : <String>[rawTag.toString()];
 
       return Product(
         id: json['id'] as int,
-        name: json['name'] as String, // Map "name" to "title"
-        description: json['description'] as String,
-        price: double.parse(json['price'].toString()),
+        name: json['name']?.toString() ?? 'No Name', // Handle potential null
+        description:
+            json['description']?.toString() ??
+            'No Description', // Handle potential null
+        price: double.parse((json['price'] ?? 0).toString()),
         image: thumbnailUrl, // Map from image_list
-        stock: json['stock'] as int,
-        createdAt: DateTime.parse(json['created_at'] as String),
-        updatedAt: DateTime.parse(json['updated_at'] as String),
-        manufacturingDate: DateTime.parse(json['manufacturing_date'] as String),
-        tag: json['tag'] as String,
-        size: json['size'] as String?,
+        stock: json['stock'] as int? ?? 0,
+        createdAt: DateTime.parse(
+          (json['created_at'] ?? DateTime.now().toIso8601String()) as String,
+        ),
+        updatedAt: DateTime.parse(
+          (json['updated_at'] ?? DateTime.now().toIso8601String()) as String,
+        ),
+        manufacturingDate: DateTime.parse(
+          (json['manufacturing_date'] ?? DateTime.now().toIso8601String())
+              as String,
+        ),
+        tags: tags,
+        size: json['size']?.toString(),
         category: Category.fromJson(json['category'] as Map<String, dynamic>),
         imageList:
-            (json['image_list'] as List<dynamic>)
+            (json['image_list'] as List<dynamic>? ?? [])
                 .map(
                   (img) => ProductImage.fromJson(img as Map<String, dynamic>),
                 )
@@ -92,14 +110,20 @@ class Category {
 
   factory Category.fromJson(Map<String, dynamic> json) {
     return Category(
-      id: json['id'] as int,
-      name: json['name'] as String,
+      id: json['id'] as int? ?? 0,
+      name: json['name']?.toString() ?? 'Unknown Category',
       description:
-          json['discription'] as String, // Note: backend has typo "discription"
-      image: json['image'] as String?,
-      available: json['available'] as bool,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+          (json['discription'] ?? json['description'] ?? 'No description')
+              ?.toString() ??
+          'No description', // Handle typo
+      image: json['image']?.toString(),
+      available: json['available'] as bool? ?? true,
+      createdAt: DateTime.parse(
+        (json['created_at'] ?? DateTime.now().toIso8601String()) as String,
+      ),
+      updatedAt: DateTime.parse(
+        (json['updated_at'] ?? DateTime.now().toIso8601String()) as String,
+      ),
       parent: json['parent'] as int?,
     );
   }
@@ -114,9 +138,9 @@ class ProductImage {
 
   factory ProductImage.fromJson(Map<String, dynamic> json) {
     return ProductImage(
-      id: json['id'] as int,
-      image: json['image'] as String,
-      isMain: json['is_main'] as bool,
+      id: json['id'] as int? ?? 0,
+      image: json['image']?.toString() ?? '',
+      isMain: json['is_main'] as bool? ?? false,
     );
   }
 }
@@ -176,5 +200,15 @@ class ProductResponse {
       // Fallback - treat as single product list
       return ProductResponse(products: [], total: 0, skip: 0, limit: 0);
     }
+  }
+
+  /// ✅ New method so your controller's `fromArray` calls work
+  factory ProductResponse.fromArray(List<dynamic> array) {
+    return ProductResponse(
+      products: array.map((item) => Product.fromJson(item)).toList(),
+      total: array.length,
+      skip: 0,
+      limit: array.length,
+    );
   }
 }
