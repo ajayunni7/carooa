@@ -3,21 +3,23 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>551561636603-p3n0iai5eua794mdmec5p3t5vopigikk.apps.googleusercontent.com</string>
+	<string>802370708206-2vqr54dlcbe4gbohnpqak3hbj4i550jo.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.551561636603-p3n0iai5eua794mdmec5p3t5vopigikk</string>
+	<string>com.googleusercontent.apps.802370708206-2vqr54dlcbe4gbohnpqak3hbj4i550jo</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>802370708206-42gs1fc878ein3cvo8b3ibdtavns1e1j.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
-	<string>AIzaSyAqKErkYlrBg5anRZWL94CSJoQ497G8PZY</string>
+	<string>AIzaSyA5wwYzFJ1imZMiLencwXfxuC6AjpWJYGU</string>
 	<key>GCM_SENDER_ID</key>
-	<string>551561636603</string>
+	<string>802370708206</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.caffely</string>
+	<string>com.example.caracess</string>
 	<key>PROJECT_ID</key>
-	<string>caffely-flutter-project</string>
+	<string>carooa-e981b</string>
 	<key>STORAGE_BUCKET</key>
-	<string>caffely-flutter-project.firebasestorage.app</string>
+	<string>carooa-e981b.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -29,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:551561636603:ios:1897e7b4f9d503b9091e5e</string>
+	<string>1:802370708206:ios:2b15857dc2d396a44609ff</string>
 </dict>
 </plist>
