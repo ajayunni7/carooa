@@ -113,9 +113,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      Text(
-                                        'Edit',
-                                        style: AppTextStyles.headingp,
+                                      GestureDetector(
+                                        onTap: () {
+                                          context.push('/edit-profile');
+                                        },
+                                        child: Text(
+                                          'Edit',
+                                          style: AppTextStyles.headingp,
+                                        ),
                                       ),
                                     ],
                                   ),

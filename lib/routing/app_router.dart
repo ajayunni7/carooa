@@ -1,5 +1,8 @@
 import 'package:caracess/features/Orders/presentation/screens/order_details_with_orderNumber.dart';
 import 'package:caracess/features/home/presentation/screens/category_Product_List_Screen.dart';
+import 'package:caracess/features/profile/data/model/adress_model.dart';
+import 'package:caracess/features/profile/presentation/screens/edit_adress_screen.dart';
+import 'package:caracess/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:caracess/test_token_screen.dart';
 import 'package:caracess/features/Orders/presentation/screens/orders_screen.dart';
 import 'package:caracess/features/Orders/presentation/widgets/OrdersScreenWithOrderNumber.dart';
@@ -81,6 +84,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/edit-profile',
+        builder: (context, state) {
+          return const EditProfilePage();
+        },
+      ),
+      GoRoute(
         path: '/payment',
         builder:
             (context, state) => Scaffold(
@@ -116,6 +125,29 @@ final routerProvider = Provider<GoRouter>((ref) {
           return CategoryProductsScreen(categoryId: categoryId);
         },
       ),
+
+      // Add this route to your GoRouter configuration
+      GoRoute(
+        path: '/edit-address',
+        name: 'edit-address',
+        builder: (context, state) {
+          final address = state.extra as AdressModel;
+          return EditAddressScreen(address: address);
+        },
+      ),
+
+      // If you prefer using named routes with parameters, you can also do:
+      // GoRoute(
+      //   path: '/edit-address/:id',
+      //   name: 'edit-address',
+      //   builder: (context, state) {
+      //     final address = state.extra as AdressModel;
+      //     return EditAddressScreen(address: address);
+      //   },
+      // ),
+
+      // And then navigate like this:
+      // context.pushNamed('edit-address', extra: address);
       // GoRoute(
       //   path: '/test-token',
       //   builder: (context, state) => const TestTokenScreen(),
