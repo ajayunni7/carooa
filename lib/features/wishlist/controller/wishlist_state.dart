@@ -1,3 +1,4 @@
+// wishlist_state.dart
 import 'package:caracess/data/models/product_model.dart';
 
 enum WishlistStatus { initial, loading, loaded, error }
@@ -24,8 +25,13 @@ class WishlistState {
     return WishlistState(
       items: items ?? this.items,
       status: status ?? this.status,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: errorMessage,
       isLoading: isLoading ?? this.isLoading,
     );
+  }
+
+  @override
+  String toString() {
+    return 'WishlistState(items: ${items.length}, status: $status, isLoading: $isLoading, errorMessage: $errorMessage)';
   }
 }

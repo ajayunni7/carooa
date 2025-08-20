@@ -33,6 +33,78 @@ class WishlistController extends StateNotifier<WishlistState> {
 
   WishlistController(this._wishlistService) : super(const WishlistState());
 
+  /// Toggle product in wishlist (add if not present, remove if present)
+  Future<void> toggleWishlist(Product product) async {
+    final isCurrentlyInWishlist = isInWishlist(product);
+
+    if (isCurrentlyInWishlist) {
+      await removeFromWishlist(product);
+    } else {
+      await addToWishlist(product);
+    }
+  }
+
+  /// Add product to wishlist
+  Future<void> addToWishlist(Product product) async {
+    try {
+      state = state.copyWith(isLoading: true);
+
+      await _wishlistService.addToWishlist(product.id);
+
+      // Update local state immediately for better UX
+      final updatedItems = [...state.items, product];
+      state = state.copyWith(
+        items: updatedItems,
+        status: WishlistStatus.loaded,
+        isLoading: false,
+        errorMessage: null,
+      );
+
+      showSnack('${product.name} added to wishlist');
+
+      // Refresh from server to ensure consistency
+      await fetchWishlistData();
+    } catch (e) {
+      state = state.copyWith(
+        status: WishlistStatus.error,
+        errorMessage: e.toString(),
+        isLoading: false,
+      );
+      showSnack('Failed to add ${product.name}: $e', isError: true);
+    }
+  }
+
+  /// Remove product from wishlist
+  Future<void> removeFromWishlist(Product product) async {
+    try {
+      state = state.copyWith(isLoading: true);
+
+      await _wishlistService.removeFromWishlist(product.id);
+
+      // Update local state immediately for better UX
+      final updatedItems =
+          state.items.where((item) => item.id != product.id).toList();
+      state = state.copyWith(
+        items: updatedItems,
+        status: WishlistStatus.loaded,
+        isLoading: false,
+        errorMessage: null,
+      );
+
+      showSnack('${product.name} removed from wishlist');
+
+      // Refresh from server to ensure consistency
+      await fetchWishlistData();
+    } catch (e) {
+      state = state.copyWith(
+        status: WishlistStatus.error,
+        errorMessage: e.toString(),
+        isLoading: false,
+      );
+      showSnack('Failed to remove ${product.name}: $e', isError: true);
+    }
+  }
+
   /// Fetch wishlist data from API and match with products
   Future<void> fetchWishlistData() async {
     try {
@@ -103,39 +175,10 @@ class WishlistController extends StateNotifier<WishlistState> {
     scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.red : null,
+        backgroundColor: isError ? Colors.red : Colors.green,
+        duration: const Duration(seconds: 2),
       ),
     );
-  }
-
-  Future<void> removeFromWishlist(Product product) async {
-    try {
-      state = state.copyWith(isLoading: true);
-      await _wishlistService.removeFromWishlist(product.id);
-      await fetchWishlistData();
-
-      if (!state.items.any((item) => item.id == product.id)) {
-        showSnack('${product.name} removed from wishlist');
-      } else {
-        showSnack('Product removed, refreshing...');
-      }
-    } catch (e) {
-      showSnack('Failed to remove ${product.name}: $e', isError: true);
-    } finally {
-      state = state.copyWith(isLoading: false);
-    }
-  }
-
-  Future<void> addToWishlist(Product product) async {
-    try {
-      state = state.copyWith(isLoading: true);
-      await _wishlistService.addToWishlist(product.id);
-      await fetchWishlistData();
-    } catch (e) {
-      state = state.copyWith(errorMessage: e.toString());
-    } finally {
-      state = state.copyWith(isLoading: false);
-    }
   }
 
   bool isInWishlist(Product product) =>

@@ -1,18 +1,63 @@
+import 'package:caracess/features/checkout/controller/payment%20controller.dart';
+import 'package:caracess/features/checkout/controller/user_service_provider.dart';
+
+import 'package:caracess/features/checkout/data/model/payment_models.dart';
+import 'package:caracess/features/checkout/data/service/payment_service.dart';
+import 'package:caracess/features/checkout/data/service/razorpay_manager.dart';
 import 'package:caracess/features/checkout/presentation/widgets/address_bottom_sheet.dart';
 import 'package:caracess/features/checkout/presentation/widgets/payment_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/checkout/controller/checkout_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:go_router/go_router.dart';
 
-class CheckoutScreen extends ConsumerWidget {
+class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
+  PaymentService? _paymentService;
+  RazorpayManager? _razorpayManager;
+
+  bool _isProcessingPayment = false;
+  CheckoutResponse? _currentCheckoutResponse;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Initialize Razorpay manager immediately
+    _razorpayManager = RazorpayManager();
+
+    // Set up Razorpay callbacks
+    _razorpayManager!.onPaymentSuccess = _handlePaymentSuccess;
+    _razorpayManager!.onPaymentError = _handlePaymentError;
+    _razorpayManager!.onExternalWallet = _handleExternalWallet;
+
+    print('🔧 CheckoutScreen initialized with Razorpay');
+
+    // Initialize payment service after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _paymentService = ref.read(paymentServiceProvider);
+    });
+  }
+
+  @override
+  void dispose() {
+    _razorpayManager?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(checkoutControllerProvider);
     final controller = ref.read(checkoutControllerProvider.notifier);
 
@@ -25,6 +70,7 @@ class CheckoutScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
@@ -37,7 +83,7 @@ class CheckoutScreen extends ConsumerWidget {
                       ),
                       height: SizeConfig.width(40),
                       width: SizeConfig.width(40),
-                      child: Icon(
+                      child: const Icon(
                         Icons.arrow_back_ios_new,
                         size: 20,
                         color: Colors.black,
@@ -49,6 +95,7 @@ class CheckoutScreen extends ConsumerWidget {
                 ],
               ),
               SizedBox(height: SizeConfig.width(25)),
+
               // Shipping Address
               GestureDetector(
                 onTap: () {
@@ -81,6 +128,7 @@ class CheckoutScreen extends ConsumerWidget {
                 onTap: () async {
                   await showModalBottomSheet(
                     context: context,
+                    backgroundColor: Colors.transparent,
                     builder:
                         (_) => PaymentBottomSheet(
                           onSelected: (method) {
@@ -97,58 +145,144 @@ class CheckoutScreen extends ConsumerWidget {
                       state.paymentMethod.isEmpty
                           ? 'Select Method'
                           : state.paymentMethod,
+                  showPaymentIcon: state.paymentMethod.isNotEmpty,
+                  paymentMethod: state.paymentMethod,
                 ),
               ),
               SizedBox(height: SizeConfig.width(20)),
 
-              // Cost Breakdown
-
-              // Place Order Button
-              Column(
-                children: [
-                  _buildCostRow(
-                    'Subtotal',
-                    '₹${state.subtotal.toStringAsFixed(2)}',
-                  ),
-                  _buildCostRow(
-                    'Tax (18%)',
-                    '₹${state.tax.toStringAsFixed(2)}',
-                  ),
-                  _buildCostRow(
-                    'Shipping',
-                    '₹${state.shipping.toStringAsFixed(2)}',
-                  ),
-                  const Divider(),
-                  _buildCostRow(
-                    'Total',
-                    '₹${state.total.toStringAsFixed(2)}',
-                    bold: true,
-                  ),
-                  SizedBox(height: SizeConfig.width(25)),
-                  Opacity(
-                    opacity:
-                        state.shippingAddress.isNotEmpty &&
-                                state.paymentMethod.isNotEmpty
-                            ? 1.0
-                            : 0.5,
-                    child: ElevatedButton(
-                      onPressed:
-                          state.shippingAddress.isNotEmpty &&
-                                  state.paymentMethod.isNotEmpty
-                              ? () {
-                                // Navigate to PlaceOrderScreen using GoRouter
-                                context.push('/placeOrder');
-                              }
-                              : null, // Disabled when null
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        minimumSize: const Size.fromHeight(50),
-                      ),
-                      child: const Text('Place Order'),
+              // Cost Breakdown and Place Order
+              Expanded(
+                child: Column(
+                  children: [
+                    // Cost breakdown
+                    _buildCostRow(
+                      'Subtotal',
+                      '₹${state.subtotal.toStringAsFixed(2)}',
                     ),
-                  ),
-                ],
+                    _buildCostRow(
+                      'Tax (18%)',
+                      '₹${state.tax.toStringAsFixed(2)}',
+                    ),
+                    _buildCostRow(
+                      'Shipping',
+                      '₹${state.shipping.toStringAsFixed(2)}',
+                    ),
+                    const Divider(thickness: 1),
+                    _buildCostRow(
+                      'Total',
+                      '₹${state.total.toStringAsFixed(2)}',
+                      bold: true,
+                    ),
+                    SizedBox(height: SizeConfig.width(25)),
+
+                    const Spacer(),
+
+                    // Loading indicator for payment processing
+                    if (_isProcessingPayment) ...[
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              'Processing Payment...',
+                              style: AppTextStyles.csubblack.copyWith(
+                                color: Colors.blue[700],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    // Place Order Button
+                    Opacity(
+                      opacity:
+                          state.shippingAddress.isNotEmpty &&
+                                  state.paymentMethod.isNotEmpty &&
+                                  !_isProcessingPayment
+                              ? 1.0
+                              : 0.5,
+                      child: ElevatedButton(
+                        onPressed:
+                            state.shippingAddress.isNotEmpty &&
+                                    state.paymentMethod.isNotEmpty &&
+                                    !_isProcessingPayment
+                                ? () => _handlePlaceOrder(state)
+                                : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          minimumSize: const Size.fromHeight(50),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 2,
+                        ),
+                        child:
+                            _isProcessingPayment
+                                ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Processing...',
+                                      style: AppTextStyles.medium.copyWith(
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                                : Text(
+                                  'Place Order - ₹${state.total.toStringAsFixed(2)}',
+                                  style: AppTextStyles.medium.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                      ),
+                    ),
+                    SizedBox(height: SizeConfig.width(10)),
+
+                    // Security info
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.security,
+                          color: Colors.grey,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Secured by 256-bit SSL encryption',
+                          style: AppTextStyles.greybody.copyWith(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -157,16 +291,303 @@ class CheckoutScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildFieldTile({required String title, required String value}) {
+  Future<void> _handlePlaceOrder(dynamic state) async {
+    print('🚀 Place order button pressed');
+    print('💳 Payment method: ${state.paymentMethod}');
+
+    if (state.paymentMethod == 'RazorPay') {
+      await _initiateRazorpayPayment(state);
+    } else if (state.paymentMethod == 'Stripe') {
+      _showToast('Stripe payment coming soon!', Colors.orange);
+    } else if (state.paymentMethod == 'PayPal') {
+      _showToast('PayPal payment coming soon!', Colors.orange);
+    } else {
+      // For other payment methods or direct navigation
+      context.push('/placeOrder');
+    }
+  }
+
+  Future<void> _initiateRazorpayPayment(dynamic state) async {
+    if (_isProcessingPayment) return;
+
+    // Ensure payment service is initialized
+    _paymentService ??= ref.read(paymentServiceProvider);
+
+    if (_paymentService == null || _razorpayManager == null) {
+      _showToast('Payment services not initialized', Colors.red);
+      return;
+    }
+
+    setState(() {
+      _isProcessingPayment = true;
+    });
+
+    try {
+      print('🛒 Initiating Razorpay payment');
+
+      // Get cart items from your checkout controller/state
+      final cartItems = _getCartItemsFromState(state);
+      final shippingAddressId = _getShippingAddressId(state);
+
+      if (cartItems.isEmpty) {
+        throw Exception('No items in cart');
+      }
+
+      // Create Razorpay order
+      final checkoutResponse = await _paymentService!.createRazorpayOrder(
+        items: cartItems,
+        shippingAddressId: shippingAddressId,
+      );
+
+      _currentCheckoutResponse = checkoutResponse;
+
+      // Get user info
+      final userInfo = await _getUserInfo();
+
+      // Open Razorpay checkout
+      _razorpayManager!.openCheckout(
+        orderId: checkoutResponse.paymentGatewayResponse.orderId,
+        amount: checkoutResponse.amount,
+        keyId: checkoutResponse.paymentGatewayResponse.keyId,
+        currency: checkoutResponse.paymentGatewayResponse.currency,
+        name: userInfo['name'] ?? 'Customer',
+        email: userInfo['email'] ?? '',
+        contact: userInfo['phone'] ?? '',
+        description: 'Order #${checkoutResponse.orderId}',
+      );
+    } catch (e) {
+      print('❌ Error initiating payment: $e');
+      _showToast('Error initiating payment: $e', Colors.red);
+    } finally {
+      setState(() {
+        _isProcessingPayment = false;
+      });
+    }
+  }
+
+  void _handlePaymentSuccess(PaymentSuccessResponse response) async {
+    print('🎉 Payment success callback');
+
+    // Debug print all response fields to identify null values
+    print('💳 PaymentID: ${response.paymentId}');
+    print('📦 Internal Order ID: ${response.internal_order_id}');
+    print('🔐 Signature: ${response.signature}');
+    print('💸 Payment Method: ${response.payment_method}');
+    print('📋 Full Data: ${response.data}');
+
+    if (_currentCheckoutResponse == null) {
+      _showToast('Error: Missing order information', Colors.red);
+      return;
+    }
+
+    // Ensure payment service is initialized
+    _paymentService ??= ref.read(paymentServiceProvider);
+
+    if (_paymentService == null) {
+      _showToast('Payment service not initialized', Colors.red);
+      return;
+    }
+
+    // Validate required fields before making the API call
+    if (response.paymentId == null || response.paymentId!.isEmpty) {
+      print('❌ Payment ID is null or empty');
+      _showToast('Error: Payment ID is missing', Colors.red);
+      return;
+    }
+
+    if (response.internal_order_id == null ||
+        response.internal_order_id!.isEmpty) {
+      print('❌ Order ID is null or empty');
+      _showToast('Error: Order ID is missing', Colors.red);
+      return;
+    }
+
+    if (response.signature == null || response.signature!.isEmpty) {
+      print('❌ Signature is null or empty');
+      _showToast('Error: Payment signature is missing', Colors.red);
+      return;
+    }
+
+    _showLoadingDialog('Verifying payment...');
+
+    try {
+      // Use null-aware operators and provide fallbacks
+      final verificationResponse = await _paymentService!.verifyPayment(
+        razorpayPaymentId: response.paymentId!,
+        razorpayOrderId: response.internal_order_id!,
+        razorpaySignature: response.signature!,
+        internal_order_id: _currentCheckoutResponse!.orderId,
+        payment_method:
+            response.payment_method ?? 'razorpay', // Provide fallback
+      );
+
+      Navigator.pop(context); // Close loading dialog
+
+      if (verificationResponse.success) {
+        print('✅ Payment verified successfully');
+        _showToast('Payment Successful!', Colors.green);
+
+        // Navigate to success page or place order screen
+        context.pushReplacement(
+          '/placeOrder',
+          extra: {
+            'paymentId': response.paymentId,
+            'orderId': _currentCheckoutResponse!.orderId,
+            'amount': _currentCheckoutResponse!.amount,
+          },
+        );
+      } else {
+        _showToast(
+          'Payment verification failed: ${verificationResponse.message}',
+          Colors.red,
+        );
+      }
+    } catch (e) {
+      Navigator.pop(context); // Close loading dialog
+      print('❌ Payment verification error: $e');
+      _showToast('Payment verification error: $e', Colors.red);
+    }
+  }
+
+  void _handlePaymentError(PaymentFailureResponse response) {
+    print('❌ Payment failed: ${response.code} - ${response.message}');
+
+    // Check if user cancelled the payment
+    if (response.code == Razorpay.PAYMENT_CANCELLED) {
+      _showToast('Payment cancelled', Colors.orange);
+    } else {
+      _showToast('Payment Failed: ${response.message}', Colors.red);
+    }
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    print('💳 External wallet: ${response.walletName}');
+    _showToast('External Wallet: ${response.walletName}', Colors.blue);
+  }
+
+  void _showLoadingDialog(String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder:
+          (context) => AlertDialog(
+            content: Row(
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: 20),
+                Text(message),
+              ],
+            ),
+          ),
+    );
+  }
+
+  void _showToast(String message, Color backgroundColor) {
+    Fluttertoast.showToast(
+      msg: message,
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: backgroundColor,
+      textColor: Colors.white,
+      fontSize: 16.0,
+    );
+  }
+
+  // Helper methods - adapt these based on your data structure
+  List<CheckoutItem> _getCartItemsFromState(dynamic state) {
+    // Convert your cart items to CheckoutItem format
+    // This assumes state has items property with product and quantity
+    if (state.items != null && state.items.isNotEmpty) {
+      return state.items.map<CheckoutItem>((item) {
+        return CheckoutItem(
+          product: item.product.id, // Assuming product has an id field
+          quantity: item.quantity,
+        );
+      }).toList();
+    }
+
+    // Fallback for testing - remove this in production
+    return [
+      CheckoutItem(product: 13, quantity: 2),
+      CheckoutItem(product: 7, quantity: 1),
+    ];
+  }
+
+  int _getShippingAddressId(dynamic state) {
+    // TODO: Implement based on your address structure
+    // You might need to parse the address ID from the selected address
+    // or maintain a separate addressId field in your state
+
+    // For now, returning a default value - update this based on your implementation
+    return 1;
+  }
+
+  Future<Map<String, String>> _getUserInfo() async {
+    try {
+      final userService = ref.read(userServiceProvider);
+      final userInfo = await userService.getCurrentUserInfo();
+
+      // Debug the phone number
+      print('🔍 Raw user phone: "${userInfo['phone']}"');
+
+      // If phone is empty, you might want to prompt user or use a default
+      String phone = userInfo['phone'] ?? '';
+      if (phone.isEmpty) {
+        print('⚠️ Phone number is empty');
+        // Option 1: Use a placeholder (not recommended for production)
+        // phone = '9999999999';
+
+        // Option 2: Leave empty (Razorpay will ask user to enter)
+        phone = '';
+      }
+
+      return {
+        'name': userInfo['name'] ?? 'Customer',
+        'email': userInfo['email'] ?? '',
+        'phone': phone,
+      };
+    } catch (e) {
+      print('❌ Error getting user info: $e');
+      _showToast('Please login to continue with payment', Colors.red);
+      context.pushReplacement('/login');
+      return {'name': '', 'email': '', 'phone': ''};
+    }
+  }
+
+  Widget _buildFieldTile({
+    required String title,
+    required String value,
+    bool showPaymentIcon = false,
+    String paymentMethod = '',
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
+        border:
+            showPaymentIcon && paymentMethod == 'RazorPay'
+                ? Border.all(color: Colors.blue, width: 1)
+                : null,
       ),
       child: Row(
         children: [
+          if (showPaymentIcon) ...[
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: _getPaymentMethodColor(paymentMethod).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Icon(
+                _getPaymentMethodIcon(paymentMethod),
+                size: 20,
+                color: _getPaymentMethodColor(paymentMethod),
+              ),
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,10 +608,40 @@ class CheckoutScreen extends ConsumerWidget {
     );
   }
 
+  IconData _getPaymentMethodIcon(String method) {
+    switch (method) {
+      case 'RazorPay':
+        return Icons.payment;
+      case 'Stripe':
+        return Icons.credit_card;
+      case 'PayPal':
+        return Icons.account_balance_wallet;
+      default:
+        return Icons.payment;
+    }
+  }
+
+  Color _getPaymentMethodColor(String method) {
+    switch (method) {
+      case 'RazorPay':
+        return Colors.blue;
+      case 'Stripe':
+        return Colors.purple;
+      case 'PayPal':
+        return Colors.orange;
+      default:
+        return Colors.grey;
+    }
+  }
+
   Widget _buildCostRow(String label, String value, {bool bold = false}) {
-    final style = bold ? AppTextStyles.csubblack : AppTextStyles.csubblack;
+    final style =
+        bold
+            ? AppTextStyles.csubblack.copyWith(fontWeight: FontWeight.w600)
+            : AppTextStyles.csubblack;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [Text(label, style: style), Text(value, style: style)],

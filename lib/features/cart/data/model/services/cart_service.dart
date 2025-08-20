@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:caracess/features/cart/controller/cart_state.dart';
 import 'package:caracess/features/cart/data/model/cart_item_model.dart';
@@ -8,36 +9,78 @@ import 'package:dio/dio.dart';
 
 class CartService {
   final Dio _dio;
-  CartService(this._dio);
+  late final String baseUrl;
+
+  CartService(this._dio) {
+    baseUrl = _getBaseUrl();
+    print('🔧 CartService initialized with baseUrl: $baseUrl');
+  }
+
+  String _getBaseUrl() {
+    if (Platform.isAndroid) {
+      // For Android emulator - use 10.0.2.2 instead of 127.0.0.1
+      return 'http://10.0.2.2:8000/api';
+      // For physical Android device, replace with your computer's IP address:
+      // return 'http://YOUR_COMPUTER_IP:8000/api';
+    } else {
+      // For iOS simulator/device
+      return 'http://127.0.0.1:8000/api';
+    }
+  }
 
   Future<List<CartItemModel>> fetchCartItems() async {
-    final token = await StorageService.getToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('No authentication token found. Please login first.');
-    }
-    if (await _isTokenExpired(token)) {
-      throw Exception('Token is expired. Please login again.');
-    }
+    try {
+      final token = await StorageService.getToken();
+      if (token == null || token.isEmpty) {
+        throw Exception('No authentication token found. Please login first.');
+      }
+      if (await _isTokenExpired(token)) {
+        throw Exception('Token is expired. Please login again.');
+      }
 
-    final response = await _dio.get(
-      'http://10.0.2.2:8000/api/cart-item/',
-      options: Options(
-        headers: {'Authorization': 'JWT $token'},
-        validateStatus: (status) => true,
-      ),
-    );
+      print('🔍 Platform: ${Platform.operatingSystem}');
+      print('🔍 Fetching cart items from: $baseUrl/cart-item/');
 
-    if (response.statusCode == 401) {
-      throw Exception('Authentication failed. Please login again.');
-    }
-    if (response.statusCode != 200) {
-      throw Exception('Failed to fetch cart: ${response.statusCode}');
-    }
+      final response = await _dio.get(
+        '$baseUrl/cart-item/',
+        options: Options(
+          headers: {'Authorization': 'JWT $token'},
+          validateStatus: (status) => true,
+          // connectTimeout: Duration(seconds: 10),
+          receiveTimeout: Duration(seconds: 10),
+        ),
+      );
 
-    final List<dynamic> responseData = response.data as List<dynamic>;
-    return responseData
-        .map((rawItem) => CartItemModel.fromJson(rawItem))
-        .toList();
+      print('📡 Response status: ${response.statusCode}');
+
+      if (response.statusCode == 401) {
+        throw Exception('Authentication failed. Please login again.');
+      }
+      if (response.statusCode != 200) {
+        throw Exception('Failed to fetch cart: ${response.statusCode}');
+      }
+
+      final List<dynamic> responseData = response.data as List<dynamic>;
+      return responseData
+          .map((rawItem) => CartItemModel.fromJson(rawItem))
+          .toList();
+    } on DioException catch (e) {
+      print('❌ DioException type: ${e.type}');
+      print('❌ DioException message: ${e.message}');
+      if (e.type == DioExceptionType.connectionTimeout) {
+        throw Exception(
+          'Connection timeout. Please check your network connection.',
+        );
+      } else if (e.type == DioExceptionType.connectionError) {
+        throw Exception(
+          'Connection error. Please check if your server is running and accessible.',
+        );
+      }
+      throw Exception('Network error: ${e.message}');
+    } catch (e) {
+      print('❌ General exception: $e');
+      rethrow;
+    }
   }
 
   Future<bool> _isTokenExpired(String token) async {
@@ -70,69 +113,30 @@ class CartService {
       final token = await StorageService.getToken();
       if (token == null) return null;
 
-      print('🔍 Fetching product with ID: $productId');
+      print(
+        '🔍 Fetching product with ID: $productId from: $baseUrl/products/products/',
+      );
 
-      // Use the correct endpoint - try individual product endpoint first
-      try {
-        final response = await _dio.get(
-          'http://10.0.2.2:8000/api/products/products/$productId/', // Try individual product endpoint
-          options: Options(
-            headers: {'Authorization': 'JWT $token'},
-            validateStatus: (status) => true,
-          ),
-        );
-
-        print('📡 Individual product response status: ${response.statusCode}');
-
-        if (response.statusCode == 200) {
-          print('✅ Found product via individual endpoint');
-          print('📋 Product data: ${response.data}');
-          return Product.fromJson(response.data);
-        }
-      } catch (e) {
-        print('⚠️ Individual product endpoint failed: $e');
-      }
-
-      // Try alternative individual endpoint
-      try {
-        final response = await _dio.get(
-          'http://10.0.2.2:8000/api/products/$productId/', // Alternative individual product endpoint
-          options: Options(
-            headers: {'Authorization': 'JWT $token'},
-            validateStatus: (status) => true,
-          ),
-        );
-
-        print('📡 Alternative product response status: ${response.statusCode}');
-
-        if (response.statusCode == 200) {
-          print('✅ Found product via alternative endpoint');
-          print('📋 Product data: ${response.data}');
-          return Product.fromJson(response.data);
-        }
-      } catch (e) {
-        print('⚠️ Alternative product endpoint failed: $e');
-      }
-
-      // Fallback to list endpoint
-      final listResponse = await _dio.get(
-        'http://10.0.2.2:8000/api/products/', // Simplified endpoint path
+      final response = await _dio.get(
+        '$baseUrl/products/products/',
         options: Options(
           headers: {'Authorization': 'JWT $token'},
           validateStatus: (status) => true,
+          //connectTimeout: Duration(seconds: 10),
+          receiveTimeout: Duration(seconds: 10),
         ),
       );
 
-      if (listResponse.statusCode == 401) {
+      if (response.statusCode == 401) {
         throw Exception('Authentication failed. Please login again.');
       }
 
-      if (listResponse.statusCode != 200) {
-        throw Exception('Failed to fetch products: ${listResponse.statusCode}');
+      if (response.statusCode != 200) {
+        throw Exception('Failed to fetch products: ${response.statusCode}');
       }
 
       // Handle both array and object responses
-      dynamic responseData = listResponse.data;
+      dynamic responseData = response.data;
       List<dynamic> productsData;
 
       print('📋 Response type: ${responseData.runtimeType}');
@@ -195,12 +199,16 @@ class CartService {
         '❌ Product with ID $productId not found in ${productsData.length} products',
       );
       return null;
+    } on DioException catch (e) {
+      print(
+        '❌ DioException fetching product $productId: ${e.type} - ${e.message}',
+      );
+      return null;
     } catch (e) {
       print('❌ Error fetching product $productId: $e');
       return null;
     }
   }
-  // Add these methods to your existing CartService class
 
   Future<void> clearAllCartItems() async {
     try {
@@ -216,7 +224,7 @@ class CartService {
 
       for (var item in cartItems) {
         await _dio.delete(
-          'http://10.0.2.2:8000/api/cart-item/${item.id}/',
+          '$baseUrl/cart-item/${item.id}/',
           options: Options(
             headers: {'Authorization': 'JWT $token'},
             validateStatus: (status) => true,
@@ -248,7 +256,7 @@ class CartService {
       );
 
       final response = await _dio.delete(
-        'http://10.0.2.2:8000/api/cart-item/${itemToRemove.id}/',
+        '$baseUrl/cart-item/${itemToRemove.id}/',
         options: Options(
           headers: {'Authorization': 'JWT $token'},
           validateStatus: (status) => true,
@@ -283,19 +291,33 @@ class CartService {
 
       // First, find the cart item with this product ID
       final cartItems = await fetchCartItems();
+      print(
+        '🔍 Found ${cartItems.length} cart items, looking for product $productId',
+      );
+
       final itemToUpdate = cartItems.firstWhere(
         (item) => item.product == productId,
         orElse: () => throw Exception('Cart item not found'),
       );
 
+      print('✅ Found cart item ID: ${itemToUpdate.id} for product: $productId');
+
+      print(
+        '📡 Sending PATCH request to: $baseUrl/cart-item/${itemToUpdate.id}/',
+      );
+      print('📋 Request data: {"quantity": $newQuantity}');
+
       final response = await _dio.patch(
-        'http://10.0.2.2:8000/api/cart-item/${itemToUpdate.id}/',
+        '$baseUrl/cart-item/${itemToUpdate.id}/',
         data: {'quantity': newQuantity},
         options: Options(
           headers: {'Authorization': 'JWT $token'},
           validateStatus: (status) => true,
         ),
       );
+
+      print('📡 Response status: ${response.statusCode}');
+      print('📋 Response data: ${response.data}');
 
       if (response.statusCode == 401) {
         throw Exception('Authentication failed. Please login again.');
@@ -309,6 +331,43 @@ class CartService {
     } catch (e) {
       print('❌ Error updating cart item quantity: $e');
       throw Exception('Failed to update cart item quantity: $e');
+    }
+  }
+
+  Future<void> addCartItem(int productId, int quantity) async {
+    try {
+      final token = await StorageService.getToken();
+      if (token == null || token.isEmpty) {
+        throw Exception('No authentication token found. Please login again.');
+      }
+
+      print('🛒 Adding product $productId to cart with quantity $quantity');
+      print('📡 POST request to: $baseUrl/cart-item/');
+
+      final response = await _dio.post(
+        '$baseUrl/cart-item/',
+        data: {'product': productId, 'quantity': quantity},
+        options: Options(
+          headers: {'Authorization': 'JWT $token'},
+          validateStatus: (status) => true,
+        ),
+      );
+
+      print('📡 Add to cart response status: ${response.statusCode}');
+      print('📋 Add to cart response data: ${response.data}');
+
+      if (response.statusCode == 401) {
+        throw Exception('Authentication failed. Please login again.');
+      }
+
+      if (response.statusCode != 201 && response.statusCode != 200) {
+        throw Exception('Failed to add item to cart: ${response.statusCode}');
+      }
+
+      print('✅ Product added to cart successfully');
+    } catch (e) {
+      print('❌ Error adding product to cart: $e');
+      throw Exception('Failed to add product to cart: $e');
     }
   }
 }

@@ -12,16 +12,16 @@ import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
+import 'package:caracess/features/home/controller/categories_controller.dart';
 
-class HomeScreen extends ConsumerWidget {
-  HomeScreen({super.key});
-  final List<Map<String, String>> categories = const [
-    {'label': 'Interior', 'image': 'assets/images/interior.png'},
-    {'label': 'Exterior', 'image': 'assets/images/exterior.png'},
-    {'label': 'Electronics', 'image': 'assets/images/electronics.png'},
-    {'label': 'Cleaning', 'image': 'assets/images/cleaning.png'},
-    {'label': 'Performance', 'image': 'assets/images/perfomance.png'},
-  ];
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final List<Map<String, String>> products = [
     {
       "image": "assets/images/fbp.png",
@@ -53,13 +53,23 @@ class HomeScreen extends ConsumerWidget {
       "title": "All-Weather Floor",
       "subtitle": "Creta's floor profile",
     },
-    // Add more...
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void initState() {
+    super.initState();
+    // Load categories when the screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(categoriesControllerProvider.notifier).getCategories();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     SizeConfig.init(context);
     final auth = ref.watch(authProvider);
+    final categoriesState = ref.watch(categoriesControllerProvider);
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -119,28 +129,20 @@ class HomeScreen extends ConsumerWidget {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text('Categories', style: AppTextStyles.heading),
-                          Text('See All', style: AppTextStyles.headingp),
+                          GestureDetector(
+                            onTap: () {
+                              // Navigate to categories screen or show all categories
+                              context.push('/categories');
+                            },
+                            child: Text(
+                              'See All',
+                              style: AppTextStyles.headingp,
+                            ),
+                          ),
                         ],
                       ),
                       SizedBox(height: SizeConfig.width(10)),
-                      SizedBox(
-                        height: SizeConfig.width(90),
-                        child: ListView.builder(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: categories.length,
-                          itemBuilder: (context, index) {
-                            final category = categories[index];
-                            return CategoryItem(
-                              label: category['label']!,
-                              imagePath: category['image']!,
-                              onTap: () {
-                                // Handle tap on category (filter, navigate, etc.)
-                                print('Tapped on ${category['label']}');
-                              },
-                            );
-                          },
-                        ),
-                      ),
+                      _buildCategoriesSection(categoriesState),
                       SizedBox(height: SizeConfig.width(10)),
                       const HomeCarousel(),
                     ],
@@ -283,5 +285,158 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildCategoriesSection(CategoriesState categoriesState) {
+    // Show loading indicator
+    if (categoriesState.isLoading) {
+      return SizedBox(
+        height: SizeConfig.width(90),
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: 5,
+          itemBuilder: (context, index) {
+            return Container(
+              margin: EdgeInsets.only(right: SizeConfig.width(12)),
+              child: Column(
+                children: [
+                  Container(
+                    width: SizeConfig.width(60),
+                    height: SizeConfig.width(60),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: SizeConfig.width(8)),
+                  Container(
+                    width: SizeConfig.width(60),
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[300],
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    }
+
+    // Show error state
+    if (categoriesState.error != null) {
+      return SizedBox(
+        height: SizeConfig.width(90),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 24, color: Colors.red),
+              SizedBox(height: 4),
+              Text(
+                'Failed to load categories',
+                style: TextStyle(fontSize: 12, color: Colors.red),
+              ),
+              SizedBox(width: 8),
+              GestureDetector(
+                onTap: () {
+                  ref
+                      .read(categoriesControllerProvider.notifier)
+                      .getCategories();
+                },
+                child: Text(
+                  'Retry',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.primary,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // Show categories from API
+    final availableCategories =
+        categoriesState.categories
+            .where((category) => category.available)
+            .toList();
+
+    if (availableCategories.isEmpty) {
+      return SizedBox(
+        height: SizeConfig.width(90),
+        child: Center(
+          child: Text(
+            'No categories available',
+            style: TextStyle(color: Colors.grey[600], fontSize: 14),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: SizeConfig.width(90),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: availableCategories.length,
+        itemBuilder: (context, index) {
+          final category = availableCategories[index];
+          return CategoryItem(
+            label: category.name,
+            imagePath:
+                category.image ?? _getDefaultCategoryImage(category.name),
+            onTap: () {
+              print(
+                'Tapped on category: ${category.name} (ID: ${category.id})',
+              );
+              // Navigate to category products screen
+              context.push('/category-products/${category.id}');
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  String _getDefaultCategoryImage(String categoryName) {
+    // Map category names to default images based on common category names
+    final Map<String, String> categoryImageMap = {
+      'interior': 'assets/images/interior.png',
+      'exterior': 'assets/images/exterior.png',
+      'electronics': 'assets/images/electronics.png',
+      'cleaning': 'assets/images/cleaning.png',
+      'performance': 'assets/images/perfomance.png',
+      'brake': 'assets/images/fbp.png',
+      'lighting': 'assets/images/ledhead.png',
+      'filter': 'assets/images/af.png',
+      'screen': 'assets/images/ts.png',
+      'mirror': 'assets/images/mi.png',
+      'floor': 'assets/images/awf.png',
+    };
+
+    final lowerCaseName = categoryName.toLowerCase();
+    for (final entry in categoryImageMap.entries) {
+      if (lowerCaseName.contains(entry.key)) {
+        return entry.value;
+      }
+    }
+
+    // Default fallback image
+    return 'assets/images/interior.png';
   }
 }

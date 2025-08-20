@@ -1,7 +1,7 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/cart/controller/cart_controller.dart';
-import 'package:caracess/features/cart/controller/cart_state.dart';
+
 import 'package:caracess/features/products/controller/product_details_controller.dart';
 import 'package:caracess/features/products/controller/review_controllder.dart';
 import 'package:caracess/features/products/presentation/widgets/product_carousel.dart';
@@ -12,7 +12,7 @@ import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ProductDetailsScreen extends ConsumerWidget {
+class ProductDetailsScreen extends ConsumerStatefulWidget {
   final Product product;
   final List<String> sizes = const ['15"', '16"', '17"'];
   final List<String> widths = const ['6.5J', '7J', '7.5J'];
@@ -20,13 +20,28 @@ class ProductDetailsScreen extends ConsumerWidget {
   const ProductDetailsScreen({super.key, required this.product});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductDetailsScreen> createState() =>
+      _ProductDetailsScreenState();
+}
+
+class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Reset the product details state when screen initializes
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(productDetailsProvider.notifier).resetState();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(productDetailsProvider);
     final controller = ref.read(productDetailsProvider.notifier);
     final wishlistState = ref.watch(wishlistControllerProvider);
-    final reviewState = ref.watch(reviewControllerProvider(product.id));
+    final reviewState = ref.watch(reviewControllerProvider(widget.product.id));
     final wishlistController = ref.read(wishlistControllerProvider.notifier);
-    final isInWishlist = wishlistController.isInWishlist(product);
+    final isInWishlist = wishlistController.isInWishlist(widget.product);
 
     SizeConfig.init(context);
     return Scaffold(
@@ -60,7 +75,15 @@ class ProductDetailsScreen extends ConsumerWidget {
                       ),
                     ),
                     GestureDetector(
-                      // onTap: () => wishlistController.toggleWishlist(product),
+                      onTap: () async {
+                        try {
+                          await wishlistController.toggleWishlist(
+                            widget.product,
+                          );
+                        } catch (e) {
+                          // Error handling with snackbar
+                        }
+                      },
                       child: Container(
                         decoration: BoxDecoration(
                           color: AppColors.white,
@@ -91,13 +114,14 @@ class ProductDetailsScreen extends ConsumerWidget {
                     children: [
                       ProductImageCarousel(
                         imageUrls: [
-                          product.image ?? 'https://via.placeholder.com/150',
+                          widget.product.image ??
+                              'https://via.placeholder.com/150',
                         ],
                       ),
                       SizedBox(height: SizeConfig.width(10)),
-                      Text(product.name, style: AppTextStyles.heading),
+                      Text(widget.product.name, style: AppTextStyles.heading),
                       Text(
-                        'Price: ₹${product.price}',
+                        'Price: ₹${widget.product.price}',
                         style: AppTextStyles.headingp,
                       ),
                     ],
@@ -121,7 +145,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                       Wrap(
                         spacing: 10,
                         children:
-                            sizes.map((size) {
+                            widget.sizes.map((size) {
                               final isSelected = state.selectedSize == size;
                               return ChoiceChip(
                                 label: Text(size),
@@ -144,7 +168,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                       Wrap(
                         spacing: 10,
                         children:
-                            widths.map((width) {
+                            widget.widths.map((width) {
                               final isSelected = state.selectedWidth == width;
                               return ChoiceChip(
                                 label: Text(width),
@@ -203,7 +227,7 @@ class ProductDetailsScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            product.description,
+                            widget.product.description,
                             style: AppTextStyles.greybody,
                           ),
                           SizedBox(height: SizeConfig.width(20)),
@@ -292,26 +316,72 @@ class ProductDetailsScreen extends ConsumerWidget {
                       horizontal: 24,
                     ),
                   ),
-                  onPressed: () {
-                    // ref
-                    //     .read(cartControllerProvider.notifier)
-                    //     .addToCart(
-                    //       CartItem(
-                    //         product: product,
-                    //         selectedSize: state.selectedSize,
-                    //         selectedWidth: state.selectedWidth,
-                    //         quantity: state.quantity,
-                    //       ),
-                    //     );
-                    // ScaffoldMessenger.of(context).showSnackBar(
-                    //   const SnackBar(content: Text('Added to cart')),
-                    // );
+                  onPressed: () async {
+                    // Validate size and width selection
+                    if (state.selectedSize.isEmpty ||
+                        state.selectedWidth.isEmpty) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Please select both size and width'),
+                            backgroundColor: Colors.orange,
+                          ),
+                        );
+                      }
+                      return;
+                    }
+
+                    try {
+                      // Show loading state
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Adding to cart...'),
+                            backgroundColor: Colors.blue,
+                          ),
+                        );
+                      }
+
+                      // Add to cart
+                      await ref
+                          .read(cartControllerProvider.notifier)
+                          .addProductToCart(
+                            widget.product,
+                            state.quantity,
+                            state.selectedSize,
+                            state.selectedWidth,
+                          );
+
+                      // Show success message
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${widget.product.name} added to cart!',
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      // Show error message
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Failed to add to cart: ${e.toString()}',
+                            ),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    }
                   },
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '₹${product.price}',
+                        '₹${widget.product.price}',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,

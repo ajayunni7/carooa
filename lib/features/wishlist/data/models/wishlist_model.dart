@@ -1,51 +1,46 @@
+// wishlist_model.dart
 class WishlistItem {
   final int id;
-  final int user;
   final List<int> products;
-  final String createdAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   WishlistItem({
     required this.id,
-    required this.user,
     required this.products,
-    required this.createdAt,
+    this.createdAt,
+    this.updatedAt,
   });
 
   factory WishlistItem.fromJson(Map<String, dynamic> json) {
-    try {
-      print('🔍 WishlistItem.fromJson called with: $json');
-
-      final id = json['id'] as int;
-      final user = json['user'] as int;
-      final products = List<int>.from(json['products']);
-      final createdAt = json['created_at'].toString();
-
-      print(
-        '✅ Parsed successfully: id=$id, user=$user, products=$products, createdAt=$createdAt',
-      );
-
-      return WishlistItem(
-        id: id,
-        user: user,
-        products: products,
-        createdAt: createdAt,
-      );
-    } catch (e) {
-      print('❌ Error parsing WishlistItem: $e');
-      print('❌ JSON data: $json');
-      rethrow;
-    }
-  }
-}
-
-class WishlistResponse {
-  final List<WishlistItem> items;
-
-  WishlistResponse({required this.items});
-
-  factory WishlistResponse.fromJson(List<dynamic> json) {
-    return WishlistResponse(
-      items: json.map((item) => WishlistItem.fromJson(item)).toList(),
+    return WishlistItem(
+      id: json['id'] as int,
+      products:
+          (json['products'] as List<dynamic>)
+              .map((item) => item as int)
+              .toList(),
+      createdAt:
+          json['created_at'] != null
+              ? DateTime.parse(json['created_at'] as String)
+              : null,
+      updatedAt:
+          json['updated_at'] != null
+              ? DateTime.parse(json['updated_at'] as String)
+              : null,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'products': products,
+      'created_at': createdAt?.toIso8601String(),
+      'updated_at': updatedAt?.toIso8601String(),
+    };
+  }
+
+  @override
+  String toString() {
+    return 'WishlistItem(id: $id, products: $products)';
   }
 }

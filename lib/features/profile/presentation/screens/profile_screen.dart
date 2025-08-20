@@ -30,6 +30,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profile = ref.watch(profileControllerProvider);
     final auth = ref.watch(authProvider);
 
+
     void handleLogout() async {
       await ref.read(authProvider.notifier).logout();
       if (context.mounted) {
@@ -113,9 +114,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
-                                      Text(
-                                        'Edit',
-                                        style: AppTextStyles.headingp,
+                                      GestureDetector(
+                                        onTap: () {
+                                          context.push('/edit-profile');
+                                        },
+                                        child: Text(
+                                          'Edit',
+                                          style: AppTextStyles.headingp,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -145,11 +151,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             onClick: () => context.push('/address'),
                           ),
                           const SizedBox(height: 5),
-                          ProfileTile(title: 'Wishlist'),
+                          ProfileTile(
+                            title: 'Wishlist',
+                            onClick: () => context.push('/wishlist'),
+                          ),
                           const SizedBox(height: 5),
-                          ProfileTile(title: 'Payment'),
+                          ProfileTile(
+                            title: 'My Vehicle',
+                            onClick: () => context.push('/vehicles'),
+                          ),
                           const SizedBox(height: 5),
-                          ProfileTile(title: 'Help'),
+                          ProfileTile(
+                            title: 'Payment',
+                            onClick: () => context.push('/payment'),
+                          ),
+                          const SizedBox(height: 5),
+                          ProfileTile(
+                            title: 'Help',
+                            onClick: () => context.push('/help'),
+                          ),
                           const SizedBox(height: 20),
                           Center(
                             child: TextButton(
