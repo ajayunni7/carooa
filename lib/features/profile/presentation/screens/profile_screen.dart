@@ -30,6 +30,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profile = ref.watch(profileControllerProvider);
     final auth = ref.watch(authProvider);
 
+
     void handleLogout() async {
       await ref.read(authProvider.notifier).logout();
       if (context.mounted) {
