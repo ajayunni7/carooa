@@ -14,3 +14,5 @@ final paymentServiceProvider = Provider<PaymentService>((ref) {
 final razorpayManagerProvider = Provider<RazorpayManager>((ref) {
   return RazorpayManager();
 });
+//payment
+//Razorpay added

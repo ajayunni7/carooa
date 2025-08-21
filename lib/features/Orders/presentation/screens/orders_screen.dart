@@ -35,18 +35,6 @@ class OrdersScreen extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: IconButton(
-                              icon: const Icon(Icons.arrow_back_ios, size: 18),
-                              onPressed: () => Navigator.pop(context),
-                            ),
-                          ),
                           const Spacer(),
                           const Text(
                             'Orders',
@@ -57,7 +45,6 @@ class OrdersScreen extends ConsumerWidget {
                             ),
                           ),
                           const Spacer(),
-                          const SizedBox(width: 40), // Balance the back button
                         ],
                       ),
                     ),

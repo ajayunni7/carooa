@@ -1,7 +1,8 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/cart/controller/cart_controller.dart';
 import 'package:caracess/features/cart/controller/cart_state.dart';
-import 'package:caracess/features/cart/presentation/widget/coopen_code.dart';
+import 'package:caracess/features/cart/presentation/widget/coupon_code.dart';
+import 'package:caracess/features/cart/controller/coupon_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -53,10 +54,48 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     );
   }
 
+  // Standardized calculation methods - matching checkout screen
+  double _getStandardizedTax() => 230.0;
+  double _getStandardizedShipping() => 1143.0;
+
+  // Calculate discount amount based on coupon
+  double _calculateDiscount(double subtotal, selectedCoupon) {
+    if (selectedCoupon == null) return 0.0;
+
+    // Assuming discount_value < 100 is percentage, otherwise flat amount
+    if (selectedCoupon.discountValue < 100) {
+      return subtotal * (selectedCoupon.discountValue / 100);
+    } else {
+      return selectedCoupon.discountValue;
+    }
+  }
+
+  // Get product IDs from cart items
+  List<int> _getProductIds(List<CartItemState> cartItems) {
+    return cartItems.map((item) => item.product.id).toList();
+  }
+
+  // Format currency in Indian standard
+  String _formatCurrency(double amount) {
+    return '₹${amount.toStringAsFixed(0)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartControllerProvider);
+    final couponState = ref.watch(couponControllerProvider);
     final cartItems = cartState.items;
+    final selectedCoupon = couponState.selectedCoupon;
+
+    // Listen to coupon changes for better state management
+    ref.listen<CouponState>(couponControllerProvider, (previous, next) {
+      if (previous?.selectedCoupon != null && next.selectedCoupon == null) {
+        // Coupon was removed, force rebuild
+        if (mounted) {
+          setState(() {});
+        }
+      }
+    });
 
     // Show loading indicator while fetching data
     if (cartState.isLoading) {
@@ -92,13 +131,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
     }
 
+    // Standardized calculations matching checkout screen
     double subtotal = cartItems.fold(
       0,
       (sum, item) => sum + (item.product.price * item.quantity),
     );
-    double shipping = 1143;
-    double tax = 230;
-    double total = subtotal + shipping + tax;
+    double shipping = _getStandardizedShipping(); // ₹1143
+    double tax = _getStandardizedTax(); // ₹230
+
+    // Calculate discount
+    double discount = _calculateDiscount(subtotal, selectedCoupon);
+    double total = subtotal + shipping + tax - discount;
 
     SizeConfig.init(context);
 
@@ -213,7 +256,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                           ),
                                           const SizedBox(height: 8),
                                           Text(
-                                            '₹${item.product.price}',
+                                            _formatCurrency(item.product.price),
                                             style: AppTextStyles.csubblack,
                                           ),
                                         ],
@@ -226,8 +269,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                   Row(
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     crossAxisAlignment:
-                                        CrossAxisAlignment
-                                            .center, // ⬅️ vertical alignment
+                                        CrossAxisAlignment.center,
                                     children: [
                                       Container(
                                         width: 30,
@@ -251,11 +293,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                             ),
                                             color: Colors.white,
                                             iconSize: 18,
-                                            padding:
-                                                EdgeInsets
-                                                    .zero, // ⬅️ removes extra space
-                                            constraints:
-                                                const BoxConstraints(), // ⬅️ removes internal margin
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(),
                                           ),
                                         ),
                                       ),
@@ -301,31 +340,56 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
                       const SizedBox(height: 20),
 
-                      // Price Summary
+                      // Price Summary - Updated with standardized values
                       Column(
                         children: [
-                          _buildPriceRow('Subtotal', subtotal),
-                          _buildPriceRow('Shipping Cost', shipping),
-                          _buildPriceRow('Tax', tax),
+                          _buildPriceRow('Subtotal', _formatCurrency(subtotal)),
+                          _buildPriceRow(
+                            'Shipping Cost',
+                            _formatCurrency(shipping),
+                          ),
+                          _buildPriceRow('Tax', _formatCurrency(tax)),
+                          // Show discount if coupon is applied
+                          if (selectedCoupon != null && discount > 0)
+                            _buildPriceRow(
+                              'Discount (${selectedCoupon.name})',
+                              '-${_formatCurrency(discount)}',
+                              isDiscount: true,
+                            ),
                           const Divider(height: 24),
-                          _buildPriceRow('Total', total, isBold: true),
+                          _buildPriceRow(
+                            'Total',
+                            _formatCurrency(total),
+                            isBold: true,
+                          ),
                         ],
                       ),
                       const SizedBox(height: 20),
 
-                      // Coupon Code Button
-                      // Coupon Code Selector (Tappable Row)
+                      // Coupon Code Button - UPDATED WITH FIX
                       GestureDetector(
                         onTap: () {
                           showModalBottomSheet(
                             context: context,
                             isScrollControlled: true,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(24),
-                              ),
-                            ),
-                            builder: (context) => const CouponCodeBottomSheet(),
+                            backgroundColor: Colors.transparent,
+                            builder:
+                                (context) => CouponCodeBottomSheet(
+                                  productIds: _getProductIds(cartItems),
+                                  orderAmount: subtotal,
+                                  onCouponSelected: (coupon) {
+                                    // Show success message
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Applied coupon: ${coupon.name}',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                        behavior: SnackBarBehavior.floating,
+                                      ),
+                                    );
+                                  },
+                                ),
                           );
                         },
                         child: Container(
@@ -334,8 +398,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             horizontal: 16,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.white,
+                            color:
+                                selectedCoupon != null
+                                    ? Colors.green.shade50
+                                    : AppColors.white,
                             borderRadius: BorderRadius.circular(12),
+                            border:
+                                selectedCoupon != null
+                                    ? Border.all(color: Colors.green.shade300)
+                                    : null,
                           ),
                           child: Row(
                             children: [
@@ -345,23 +416,124 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 height: 24,
                               ),
                               const SizedBox(width: 10),
-                              const Expanded(
-                                child: Text(
-                                  'Enter Coupon Code',
-                                  style: AppTextStyles.greybody,
+                              Expanded(
+                                child:
+                                    selectedCoupon != null
+                                        ? Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Coupon Applied: ${selectedCoupon.name}',
+                                              style: AppTextStyles.blackbody
+                                                  .copyWith(
+                                                    color: Colors.green,
+                                                  ),
+                                            ),
+                                            Text(
+                                              'You saved ${_formatCurrency(discount)}!',
+                                              style: AppTextStyles.greybody
+                                                  .copyWith(fontSize: 12),
+                                            ),
+                                          ],
+                                        )
+                                        : const Text(
+                                          'Enter Coupon Code',
+                                          style: AppTextStyles.greybody,
+                                        ),
+                              ),
+                              if (selectedCoupon != null)
+                                GestureDetector(
+                                  onTap: () async {
+                                    // Clear the coupon first
+                                    ref
+                                        .read(couponControllerProvider.notifier)
+                                        .clearSelectedCoupon();
+
+                                    // Force a rebuild by updating the state
+                                    if (mounted) {
+                                      setState(() {});
+                                    }
+
+                                    // Show confirmation after state is updated
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Coupon removed'),
+                                        backgroundColor: Colors.orange,
+                                        behavior: SnackBarBehavior.floating,
+                                        duration: Duration(seconds: 2),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.shade50,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: Colors.red.shade600,
+                                    ),
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: AppColors.grey,
                                 ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right,
-                                color: AppColors.grey,
-                              ),
                             ],
                           ),
                         ),
                       ),
+
+                      // Show coupon error if any
+                      if (couponState.error != null)
+                        Container(
+                          margin: const EdgeInsets.only(top: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.red.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                color: Colors.red.shade600,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  couponState.error!,
+                                  style: TextStyle(
+                                    color: Colors.red.shade700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () {
+                                  ref
+                                      .read(couponControllerProvider.notifier)
+                                      .clearError();
+                                },
+                                child: Icon(
+                                  Icons.close,
+                                  color: Colors.red.shade600,
+                                  size: 16,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
                       const SizedBox(height: 20),
 
-                      // Checkout Button
+                      // Checkout Button - Updated with consistent total
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -375,11 +547,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               borderRadius: BorderRadius.circular(32),
                             ),
                           ),
-                          child: const Text(
-                            'Checkout',
-                            style: TextStyle(
+                          child: Text(
+                            'Checkout (${_formatCurrency(total)})',
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
                           ),
                         ),
@@ -415,7 +588,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     );
   }
 
-  Widget _buildPriceRow(String label, double value, {bool isBold = false}) {
+  Widget _buildPriceRow(
+    String label,
+    String value, {
+    bool isBold = false,
+    bool isDiscount = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -423,11 +601,25 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         children: [
           Text(
             label,
-            style: isBold ? AppTextStyles.csubblack : AppTextStyles.csubblack,
+            style:
+                isBold
+                    ? AppTextStyles.csubblack.copyWith(
+                      fontWeight: FontWeight.w600,
+                    )
+                    : isDiscount
+                    ? AppTextStyles.csubblack.copyWith(color: Colors.green)
+                    : AppTextStyles.csubblack,
           ),
           Text(
-            '₹${value.toStringAsFixed(0)}',
-            style: isBold ? AppTextStyles.csubblack : AppTextStyles.csubblack,
+            value,
+            style:
+                isBold
+                    ? AppTextStyles.csubblack.copyWith(
+                      fontWeight: FontWeight.w600,
+                    )
+                    : isDiscount
+                    ? AppTextStyles.csubblack.copyWith(color: Colors.green)
+                    : AppTextStyles.csubblack,
           ),
         ],
       ),

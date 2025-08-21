@@ -1,5 +1,6 @@
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class PlaceOrderScreen extends StatelessWidget {
   const PlaceOrderScreen({super.key});
@@ -64,8 +65,20 @@ class PlaceOrderScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () {
-                        // Handle button action
+                        try {
+                          // Option 1: Use go() to replace current route (RECOMMENDED)
+                          context.go('/orders');
+                        } catch (e) {
+                          // Fallback: Clear stack and navigate
+                          print('Navigation error: $e');
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            '/orders',
+                            (route) => false,
+                          );
+                        }
                       },
+
                       child: const Text(
                         'See Order Details',
                         style: TextStyle(fontSize: 16, color: Colors.white),

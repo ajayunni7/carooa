@@ -1,6 +1,5 @@
 import 'package:caracess/features/checkout/controller/payment%20controller.dart';
 import 'package:caracess/features/checkout/controller/user_service_provider.dart';
-
 import 'package:caracess/features/checkout/data/model/payment_models.dart';
 import 'package:caracess/features/checkout/data/service/payment_service.dart';
 import 'package:caracess/features/checkout/data/service/razorpay_manager.dart';
@@ -155,25 +154,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               Expanded(
                 child: Column(
                   children: [
-                    // Cost breakdown
-                    _buildCostRow(
-                      'Subtotal',
-                      '₹${state.subtotal.toStringAsFixed(2)}',
-                    ),
-                    _buildCostRow(
-                      'Tax (18%)',
-                      '₹${state.tax.toStringAsFixed(2)}',
-                    ),
-                    _buildCostRow(
-                      'Shipping',
-                      '₹${state.shipping.toStringAsFixed(2)}',
-                    ),
+                    // Cost breakdown with discount support
+                    _buildCostRow('Subtotal', state.formattedSubtotal),
+                    _buildCostRow('Shipping Cost', state.formattedShipping),
+                    _buildCostRow('Tax', state.formattedTax),
+
+                    // Show discount if coupon is applied
+                    if (state.hasCoupon)
+                      _buildCostRow(
+                        'Discount (${state.selectedCouponName})',
+                        '-${state.formattedDiscount}',
+                        isDiscount: true,
+                      ),
+
                     const Divider(thickness: 1),
-                    _buildCostRow(
-                      'Total',
-                      '₹${state.total.toStringAsFixed(2)}',
-                      bold: true,
-                    ),
+                    _buildCostRow('Total', state.formattedTotal, bold: true),
                     SizedBox(height: SizeConfig.width(25)),
 
                     const Spacer(),
@@ -634,10 +629,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     }
   }
 
-  Widget _buildCostRow(String label, String value, {bool bold = false}) {
+  // Updated _buildCostRow method with discount styling
+  Widget _buildCostRow(
+    String label,
+    String value, {
+    bool bold = false,
+    bool isDiscount = false,
+  }) {
     final style =
         bold
             ? AppTextStyles.csubblack.copyWith(fontWeight: FontWeight.w600)
+            : isDiscount
+            ? AppTextStyles.csubblack.copyWith(color: Colors.green)
             : AppTextStyles.csubblack;
 
     return Padding(

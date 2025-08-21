@@ -30,7 +30,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final profile = ref.watch(profileControllerProvider);
     final auth = ref.watch(authProvider);
 
-
     void handleLogout() async {
       await ref.read(authProvider.notifier).logout();
       if (context.mounted) {
@@ -160,11 +159,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             title: 'My Vehicle',
                             onClick: () => context.push('/vehicles'),
                           ),
-                          const SizedBox(height: 5),
-                          ProfileTile(
-                            title: 'Payment',
-                            onClick: () => context.push('/payment'),
-                          ),
+
                           const SizedBox(height: 5),
                           ProfileTile(
                             title: 'Help',

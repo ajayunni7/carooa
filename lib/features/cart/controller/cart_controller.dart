@@ -1,10 +1,10 @@
-import 'package:caracess/features/cart/data/model/services/cart_service.dart';
 import 'package:caracess/data/models/product_model.dart';
-import 'package:caracess/features/cart/data/model/cart_item_model.dart';
-import 'package:caracess/shared/services/storage_service.dart';
-import 'package:dio/dio.dart';
+import 'package:caracess/features/cart/controller/cart_state.dart';
+import 'package:caracess/features/cart/data/services/cart_service.dart';
+import 'package:caracess/shared/services/storage_service.dart'
+    show StorageService;
+import 'package:dio/dio.dart' show Dio, BaseOptions;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'cart_state.dart';
 
 final cartServiceProvider = Provider<CartService>((ref) {
   final dio = Dio(
