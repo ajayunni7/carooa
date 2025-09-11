@@ -38,7 +38,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(productDetailsProvider);
     final controller = ref.read(productDetailsProvider.notifier);
-    final wishlistState = ref.watch(wishlistControllerProvider);
     final reviewState = ref.watch(reviewControllerProvider(widget.product.id));
     final wishlistController = ref.read(wishlistControllerProvider.notifier);
     final isInWishlist = wishlistController.isInWishlist(widget.product);

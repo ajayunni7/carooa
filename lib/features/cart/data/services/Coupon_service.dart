@@ -46,9 +46,7 @@ class CouponService {
 
       print('📡 Coupons response status: ${res.statusCode}');
 
-      if (res.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      // Remove 401 handling - let interceptor handle it
 
       if (res.statusCode != 200) {
         throw Exception('Failed to fetch coupons: ${res.statusCode}');
@@ -101,9 +99,7 @@ class CouponService {
 
       print('📡 Coupon by ID response status: ${res.statusCode}');
 
-      if (res.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      // Remove 401 handling - let interceptor handle it
 
       if (res.statusCode == 404) {
         return null; // Coupon not found
@@ -156,9 +152,7 @@ class CouponService {
       print('📡 Apply coupon response status: ${res.statusCode}');
       print('📋 Apply coupon response: ${res.data}');
 
-      if (res.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      // Remove 401 handling - let interceptor handle it
 
       if (res.statusCode != 200 && res.statusCode != 201) {
         throw Exception('Failed to apply coupon: ${res.statusCode}');
@@ -212,9 +206,7 @@ class CouponService {
 
       print('📡 Validate coupon response status: ${res.statusCode}');
 
-      if (res.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      // Remove 401 handling - let interceptor handle it
 
       if (res.statusCode == 200) {
         print('✅ Coupon is valid (server validation)');

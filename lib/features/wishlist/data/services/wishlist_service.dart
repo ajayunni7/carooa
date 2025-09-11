@@ -10,60 +10,33 @@ class WishlistService {
   late final String baseUrl;
 
   WishlistService(this._dio) {
-    baseUrl = _getBaseUrl();
+    // Use the base URL from the Dio instance (which has the interceptor)
+    baseUrl = _dio.options.baseUrl;
     print('🔧 WishlistService initialized with baseUrl: $baseUrl');
-  }
-
-  String _getBaseUrl() {
-    if (Platform.isAndroid) {
-      // For Android emulator - use 10.0.2.2 instead of 127.0.0.1
-      // This is the special IP that Android emulator uses to access host machine
-      return 'http://10.0.2.2:8000';
-    } else {
-      // For iOS simulator/device
-      return 'http://127.0.0.1:8000';
-    }
   }
 
   Future<void> addToWishlist(int productId) async {
     try {
-      final token = await StorageService.getToken();
-      if (token == null || token.isEmpty) {
-        throw Exception('No authentication token found. Please login first.');
-      }
-
-      if (await _isTokenExpired(token)) {
-        throw Exception('Token is expired. Please login again.');
-      }
-
       print('🔍 Platform: ${Platform.operatingSystem}');
       print(
         '🔍 Adding product $productId to wishlist at: $baseUrl/api/wishlist/',
       );
 
       final response = await _dio.post(
-        '$baseUrl/api/wishlist/',
+        '/api/wishlist/',
         data: {
           'products': [productId],
         },
         options: Options(
-          headers: {
-            'Authorization': 'JWT $token',
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          },
           validateStatus: (status) => true,
           receiveTimeout: const Duration(seconds: 30),
-          // connectTimeout: const Duration(seconds: 10),
         ),
       );
 
       print('🔍 Add to wishlist response status: ${response.statusCode}');
       print('🔍 Add to wishlist response data: ${response.data}');
 
-      if (response.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      // Remove 401 handling - let interceptor handle it
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw Exception(
@@ -179,9 +152,7 @@ class WishlistService {
 
       print('🔍 Wishlist API response status: ${response.statusCode}');
 
-      if (response.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      // Remove 401 handling - let interceptor handle it
       if (response.statusCode != 200) {
         throw Exception('Failed to fetch wishlist: ${response.statusCode}');
       }

@@ -1,11 +1,13 @@
 import 'package:caracess/features/profile/data/Service/vehicle_service.dart';
 import 'package:caracess/features/profile/data/model/Vehicle_Model.dart';
 import 'package:caracess/features/profile/data/model/saved_vehicles.dart';
+import 'package:caracess/shared/services/api_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Service provider
 final vehicleServiceProvider = Provider<VehicleService>((ref) {
-  return VehicleService();
+  final apiService = ref.read(apiServiceProvider);
+  return VehicleService(apiService.dio);
 });
 
 // Compatible vehicles provider

@@ -1,10 +1,16 @@
 import 'package:caracess/features/profile/data/Service/adress_services.dart';
+import 'package:caracess/shared/services/api_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:caracess/features/profile/data/model/adress_model.dart';
 
 // Provider for the AddressApiService
 final addressApiServiceProvider = Provider<AddressApiService>((ref) {
-  return AddressApiService();
+  final apiService = ref.watch(apiServiceProvider);
+  print(
+    '🔧 Creating AddressApiService with Dio instance: ${apiService.dio.hashCode}',
+  );
+  print('🔧 Dio interceptors: ${apiService.dio.interceptors.length}');
+  return AddressApiService(apiService.dio);
 });
 
 // State class for address management

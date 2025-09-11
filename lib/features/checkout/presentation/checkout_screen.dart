@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:caracess/features/checkout/controller/payment%20controller.dart';
 import 'package:caracess/features/checkout/controller/user_service_provider.dart';
 import 'package:caracess/features/checkout/data/model/payment_models.dart';
@@ -5,6 +6,7 @@ import 'package:caracess/features/checkout/data/service/payment_service.dart';
 import 'package:caracess/features/checkout/data/service/razorpay_manager.dart';
 import 'package:caracess/features/checkout/presentation/widgets/address_bottom_sheet.dart';
 import 'package:caracess/features/checkout/presentation/widgets/payment_bottom_sheet.dart';
+import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -28,6 +30,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   bool _isProcessingPayment = false;
   CheckoutResponse? _currentCheckoutResponse;
+  Timer? _paymentTimeoutTimer;
 
   @override
   void initState() {
@@ -51,6 +54,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   void dispose() {
+    _paymentTimeoutTimer?.cancel();
     _razorpayManager?.dispose();
     super.dispose();
   }
@@ -58,7 +62,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(checkoutControllerProvider);
-    final controller = ref.read(checkoutControllerProvider.notifier);
 
     SizeConfig.init(context);
 
@@ -305,19 +308,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _initiateRazorpayPayment(dynamic state) async {
     if (_isProcessingPayment) return;
 
-    // Ensure payment service is initialized
-    _paymentService ??= ref.read(paymentServiceProvider);
-
-    if (_paymentService == null || _razorpayManager == null) {
-      _showToast('Payment services not initialized', Colors.red);
-      return;
-    }
-
-    setState(() {
-      _isProcessingPayment = true;
-    });
-
     try {
+      // Ensure payment service is initialized
+      _paymentService ??= ref.read(paymentServiceProvider);
+
+      if (_paymentService == null || _razorpayManager == null) {
+        _showToast('Payment services not initialized', Colors.red);
+        return;
+      }
+
+      setState(() {
+        _isProcessingPayment = true;
+      });
+
+      // Add timeout to prevent infinite loading on Android
+      _paymentTimeoutTimer?.cancel();
+      _paymentTimeoutTimer = Timer(const Duration(seconds: 30), () {
+        if (mounted && _isProcessingPayment) {
+          print('⏰ Payment timeout - resetting processing state');
+          setState(() {
+            _isProcessingPayment = false;
+          });
+          _showToast('Payment timeout. Please try again.', Colors.orange);
+        }
+      });
+
       print('🛒 Initiating Razorpay payment');
 
       // Get cart items from your checkout controller/state
@@ -336,24 +351,78 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
       _currentCheckoutResponse = checkoutResponse;
 
+      // Debug the checkout response
+      print('🔍 Checkout Response Debug:');
+      print('  - Amount: ${checkoutResponse.amount}');
+      print('  - Order ID: ${checkoutResponse.orderId}');
+      print('  - Payment Gateway Response:');
+      print(
+        '    - Razorpay Order ID: ${checkoutResponse.paymentGatewayResponse.orderId}',
+      );
+      print('    - Key ID: ${checkoutResponse.paymentGatewayResponse.keyId}');
+      print(
+        '    - Currency: ${checkoutResponse.paymentGatewayResponse.currency}',
+      );
+      print('    - Amount: ${checkoutResponse.paymentGatewayResponse.amount}');
+
+      // Validate required fields
+      if (checkoutResponse.paymentGatewayResponse.orderId.isEmpty) {
+        throw Exception('Razorpay order ID is empty');
+      }
+
+      // Get the key ID, use test key if empty
+      String keyId = checkoutResponse.paymentGatewayResponse.keyId;
+      if (keyId.isEmpty) {
+        print('⚠️ Warning: Razorpay key ID is empty, using test key');
+        keyId = 'rzp_test_1DP5mmOlF5G5ag'; // Test key for development
+      }
+
+      // Validate key ID format
+      if (!keyId.startsWith('rzp_test_') && !keyId.startsWith('rzp_live_')) {
+        print('⚠️ Warning: Invalid Razorpay key ID format: $keyId');
+        keyId = 'rzp_test_1DP5mmOlF5G5ag'; // Fallback to test key
+      }
+
+      print('🔑 Using Razorpay Key ID: $keyId');
+
+      if (checkoutResponse.amount <= 0) {
+        throw Exception('Invalid amount: ${checkoutResponse.amount}');
+      }
+
       // Get user info
       final userInfo = await _getUserInfo();
+
+      // Use the amount from payment gateway response to ensure consistency
+      final razorpayAmount =
+          checkoutResponse.paymentGatewayResponse.amount /
+          100.0; // Convert from paise to rupees
+
+      print('🔍 Amount consistency check:');
+      print('  - CheckoutResponse amount: ${checkoutResponse.amount}');
+      print(
+        '  - PaymentGateway amount (paise): ${checkoutResponse.paymentGatewayResponse.amount}',
+      );
+      print('  - Razorpay amount (rupees): $razorpayAmount');
 
       // Open Razorpay checkout
       _razorpayManager!.openCheckout(
         orderId: checkoutResponse.paymentGatewayResponse.orderId,
-        amount: checkoutResponse.amount,
-        keyId: checkoutResponse.paymentGatewayResponse.keyId,
+        amount: razorpayAmount, // Use the amount from payment gateway response
+        keyId: keyId,
         currency: checkoutResponse.paymentGatewayResponse.currency,
         name: userInfo['name'] ?? 'Customer',
-        email: userInfo['email'] ?? '',
+        email: userInfo['email'] ?? 'customer@example.com',
         contact: userInfo['phone'] ?? '',
         description: 'Order #${checkoutResponse.orderId}',
       );
     } catch (e) {
       print('❌ Error initiating payment: $e');
+      print('❌ Error type: ${e.runtimeType}');
+      print('❌ Stack trace: ${StackTrace.current}');
+
       _showToast('Error initiating payment: $e', Colors.red);
     } finally {
+      _paymentTimeoutTimer?.cancel();
       setState(() {
         _isProcessingPayment = false;
       });
@@ -363,12 +432,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   void _handlePaymentSuccess(PaymentSuccessResponse response) async {
     print('🎉 Payment success callback');
 
+    // Reset processing state immediately
+    if (mounted) {
+      setState(() {
+        _isProcessingPayment = false;
+      });
+    }
+
+    // Cancel timeout timer
+    _paymentTimeoutTimer?.cancel();
+
     // Debug print all response fields to identify null values
     print('💳 PaymentID: ${response.paymentId}');
-    print('📦 Internal Order ID: ${response.internal_order_id}');
+    print('📦 Order ID: ${response.orderId}');
     print('🔐 Signature: ${response.signature}');
-    print('💸 Payment Method: ${response.payment_method}');
-    print('📋 Full Data: ${response.data}');
 
     if (_currentCheckoutResponse == null) {
       _showToast('Error: Missing order information', Colors.red);
@@ -390,8 +467,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return;
     }
 
-    if (response.internal_order_id == null ||
-        response.internal_order_id!.isEmpty) {
+    if (response.orderId == null || response.orderId!.isEmpty) {
       print('❌ Order ID is null or empty');
       _showToast('Error: Order ID is missing', Colors.red);
       return;
@@ -409,11 +485,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Use null-aware operators and provide fallbacks
       final verificationResponse = await _paymentService!.verifyPayment(
         razorpayPaymentId: response.paymentId!,
-        razorpayOrderId: response.internal_order_id!,
+        razorpayOrderId: response.orderId!,
         razorpaySignature: response.signature!,
         internal_order_id: _currentCheckoutResponse!.orderId,
-        payment_method:
-            response.payment_method ?? 'razorpay', // Provide fallback
+        payment_method: 'razorpay', // Provide fallback
       );
 
       Navigator.pop(context); // Close loading dialog
@@ -447,9 +522,31 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   void _handlePaymentError(PaymentFailureResponse response) {
     print('❌ Payment failed: ${response.code} - ${response.message}');
 
+    // Reset processing state immediately
+    if (mounted) {
+      setState(() {
+        _isProcessingPayment = false;
+      });
+    }
+
+    // Cancel timeout timer
+    _paymentTimeoutTimer?.cancel();
+
     // Check if user cancelled the payment
     if (response.code == Razorpay.PAYMENT_CANCELLED) {
       _showToast('Payment cancelled', Colors.orange);
+    } else if (response.code == 0 &&
+        (response.message?.contains('NSURLErrorDomain error -999') ?? false)) {
+      // iOS Simulator webview error
+      print(
+        '💡 This is a known iOS Simulator issue. Try testing on a real device.',
+      );
+      _showToast(
+        'iOS Simulator webview error. Try on a real device.',
+        Colors.orange,
+      );
+    } else if (response.message?.contains('Webview error') ?? false) {
+      _showToast('Webview error occurred. Please try again.', Colors.red);
     } else {
       _showToast('Payment Failed: ${response.message}', Colors.red);
     }
@@ -519,21 +616,37 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   Future<Map<String, String>> _getUserInfo() async {
     try {
+      // First try to get user info from basic user service
       final userService = ref.read(userServiceProvider);
       final userInfo = await userService.getCurrentUserInfo();
 
       // Debug the phone number
-      print('🔍 Raw user phone: "${userInfo['phone']}"');
+      print('🔍 Raw user phone from basic service: "${userInfo['phone']}"');
 
-      // If phone is empty, you might want to prompt user or use a default
       String phone = userInfo['phone'] ?? '';
-      if (phone.isEmpty) {
-        print('⚠️ Phone number is empty');
-        // Option 1: Use a placeholder (not recommended for production)
-        // phone = '9999999999';
 
-        // Option 2: Leave empty (Razorpay will ask user to enter)
-        phone = '';
+      // If phone is empty, try to get it from the profile service
+      if (phone.isEmpty) {
+        print('⚠️ Phone number is empty, trying profile service...');
+        try {
+          final editProfileService = ref.read(editProfileServiceProvider);
+          final profile = await editProfileService.getCurrentProfile();
+          if (profile != null &&
+              profile.phoneNumber != null &&
+              profile.phoneNumber!.isNotEmpty) {
+            phone = profile.phoneNumber!;
+            print('✅ Got phone from profile service: $phone');
+          } else {
+            print('⚠️ Profile service also has empty phone');
+          }
+        } catch (profileError) {
+          print('❌ Error getting profile: $profileError');
+        }
+      }
+
+      // If still empty, leave it empty (Razorpay will ask user to enter)
+      if (phone.isEmpty) {
+        print('⚠️ Phone number is still empty, Razorpay will prompt user');
       }
 
       return {

@@ -1,6 +1,6 @@
+// lib/features/auth/presentation/providers/auth_provider.dart - Enhanced with interceptor integration
 import 'package:caracess/features/auth/data/services/google_auth_service.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:caracess/features/auth/data/models/user_model.dart';
 import 'package:caracess/shared/services/api_service.dart';
@@ -54,6 +54,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final ApiService _apiService;
 
   AuthNotifier(this._apiService, this.ref) : super(AuthState.initial()) {
+    // Check for existing token on app startup
     _checkExistingToken();
   }
 
@@ -61,7 +62,93 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(error: null);
   }
 
-  /// ---------------- GOOGLE SIGN-IN ----------------
+  /// Enhanced login method with better token handling
+  Future<void> login(String email, String password) async {
+    try {
+      state = state.copyWith(isLoading: true, error: null);
+
+      final Map<String, dynamic> response = await _apiService.login(
+        email,
+        password,
+      );
+
+      if (kDebugMode) {
+        print('🔍 Login response keys: ${response.keys.toList()}');
+      }
+
+      // Extract tokens from response
+      final tokens = _extractTokensFromResponse(response);
+
+      if (tokens['access'] == null) {
+        throw Exception("No access token found in response");
+      }
+
+      // Save tokens
+      await StorageService.saveToken(tokens['access']!);
+
+      if (tokens['refresh'] != null) {
+        await StorageService.saveRefreshToken(tokens['refresh']!);
+        if (kDebugMode) {
+          print('✅ Refresh token saved during login');
+        }
+      } else {
+        if (kDebugMode) {
+          print('⚠️ No refresh token in login response');
+        }
+      }
+
+      // Get user data
+      UserModel user;
+      if (response.containsKey('user') && response['user'] != null) {
+        user = UserModel.fromJson(response['user']);
+      } else {
+        try {
+          final userData = await _apiService.getCurrentUserFromMeEndpoint(
+            tokens['access']!,
+          );
+          user = UserModel.fromJson(userData);
+        } catch (apiError) {
+          // Fallback user creation
+          user = UserModel(
+            id: 1,
+            username: email.split('@').first,
+            email: email,
+            phone: '',
+          );
+        }
+      }
+
+      await StorageService.saveUser(user);
+
+      state = state.copyWith(
+        isAuthenticated: true,
+        token: tokens['access'],
+        user: user,
+        isLoading: false,
+        error: null,
+      );
+
+      try {
+        ref
+            .read(profileControllerProvider.notifier)
+            .setProfile(user.username, user.email, user.phone);
+      } catch (e) {
+        if (kDebugMode) {
+          print('⚠️ Profile controller error during login: $e');
+        }
+      }
+    } catch (error) {
+      state = state.copyWith(
+        isAuthenticated: false,
+        error: _mapError(error),
+        isLoading: false,
+        token: null,
+        user: null,
+      );
+    }
+  }
+
+  /// Google Sign-In
   Future<void> loginWithGoogle() async {
     try {
       state = state.copyWith(isLoading: true, error: null);
@@ -72,11 +159,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final accessToken = tokens['access']!;
       final refreshToken = tokens['refresh'] ?? '';
 
-      // Save tokens
       await StorageService.saveToken(accessToken);
-      await StorageService.saveRefreshToken(refreshToken);
+      if (refreshToken.isNotEmpty) {
+        await StorageService.saveRefreshToken(refreshToken);
+      }
 
-      // Fetch user data from backend
       final userData = await _apiService.getCurrentUserFromMeEndpoint(
         accessToken,
       );
@@ -91,7 +178,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
         isLoading: false,
       );
 
-      // Update profile UI state
       ref
           .read(profileControllerProvider.notifier)
           .setProfile(user.username, user.email, user.phone);
@@ -104,179 +190,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> _checkExistingToken() async {
-    try {
-      final token = await StorageService.getToken();
-      final storedUser = await StorageService.getUser();
-
-      if (token != null && token.isNotEmpty && storedUser != null) {
-        // Check if token is expired before using it
-        if (await _isTokenExpired(token)) {
-          await _clearStoredAuthData();
-          return;
-        }
-
-        state = state.copyWith(
-          isAuthenticated: true,
-          token: token,
-          user: storedUser,
-        );
-
-        try {
-          ref
-              .read(profileControllerProvider.notifier)
-              .setProfile(
-                storedUser.username,
-                storedUser.email,
-                storedUser.phone,
-              );
-        } catch (e) {
-          // ignore: avoid_print
-          print('⚠️ Profile controller error: $e');
-        }
-      } else {
-        await _clearStoredAuthData();
-      }
-    } catch (error) {
-      // ignore: avoid_print
-      print('❌ Error checking existing token: $error');
-      await _clearStoredAuthData();
-    }
-  }
-
-  Future<void> _clearStoredAuthData() async {
-    try {
-      await StorageService.clearAllAuthData();
-      state = AuthState.initial();
-    } catch (e) {
-      // ignore: avoid_print
-      print('Error clearing stored auth data: $e');
-    }
-  }
-
-  Future<void> login(String email, String password) async {
-    try {
-      state = state.copyWith(isLoading: true, error: null);
-
-      final Map<String, dynamic> response = await _apiService.login(
-        email,
-        password,
-      );
-
-      String? token =
-          response['token']?.toString() ??
-          response['access']?.toString() ??
-          response['key']?.toString();
-
-      if (token == null || token.isEmpty) {
-        throw Exception("No token found in response");
-      }
-
-      await StorageService.saveToken(token);
-
-      UserModel user;
-
-      if (response.containsKey('user') && response['user'] != null) {
-        user = UserModel.fromJson(response['user']);
-      } else {
-        try {
-          // Try the specific /api/auth/user/me/ endpoint first
-          final userData = await _apiService.getCurrentUserFromMeEndpoint(
-            token,
-          );
-          user = UserModel.fromJson(userData);
-        } catch (apiError) {
-          try {
-            final userData = await _apiService.getCurrentUser(token);
-            user = UserModel.fromJson(userData);
-          } catch (fallbackError) {
-            user = UserModel(
-              id: 1,
-              username: email.split('@').first,
-              email: email,
-              phone: '', // ⚠️ THIS IS THE PROBLEM IF WE REACH HERE!
-            );
-          }
-        }
-      }
-
-      // --- AUTO-FIX: Ensure user fields are not empty ---
-      if (user.username.isEmpty || user.email.isEmpty || user.phone.isEmpty) {
-        try {
-          // Try the specific endpoint first for retry
-          final userData = await _apiService.getCurrentUserFromMeEndpoint(
-            token,
-          );
-          final retryUser = UserModel.fromJson(userData);
-          if (retryUser.username.isNotEmpty &&
-              retryUser.email.isNotEmpty &&
-              retryUser.phone.isNotEmpty) {
-            user = retryUser;
-          } else {
-            // Instead of throwing error, create a basic user from login email
-            user = UserModel(
-              id: 1,
-              username: email.split('@').first,
-              email: email,
-              phone: '', // User can update this later
-            );
-          }
-        } catch (e) {
-          user = UserModel(
-            id: 1,
-            username: email.split('@').first,
-            email: email,
-            phone: '', // User can update this later
-          );
-        }
-      }
-
-      // 🔍 DEBUG: Always try to fetch user data after login to ensure we have complete info
-      try {
-        final completeUserData = await _apiService.getCurrentUserFromMeEndpoint(
-          token,
-        );
-
-        if (completeUserData.isNotEmpty) {
-          final completeUser = UserModel.fromJson(completeUserData);
-
-          // Update user with complete data
-          user = completeUser;
-        }
-      } catch (e) {
-        // ignore: avoid_print
-        print('⚠️ Could not fetch complete user data: $e');
-      }
-
-      await StorageService.saveUser(user);
-
-      state = state.copyWith(
-        isAuthenticated: true,
-        token: token,
-        user: user,
-        isLoading: false,
-        error: null,
-      );
-
-      try {
-        ref
-            .read(profileControllerProvider.notifier)
-            .setProfile(user.username, user.email, user.phone);
-      } catch (e) {
-        // ignore: avoid_print
-        print('⚠️ Profile controller error during login: $e');
-      }
-    } catch (error) {
-      state = state.copyWith(
-        isAuthenticated: false,
-        error: _mapError(error),
-        isLoading: false,
-        token: null,
-        user: null,
-      );
-    }
-  }
-
+  /// Register
   Future<bool> register(
     String username,
     String email,
@@ -295,48 +209,58 @@ class AuthNotifier extends StateNotifier<AuthState> {
         role,
       );
 
-      if (response.containsKey('token')) {
-        final token = response['token'].toString();
-        await StorageService.saveToken(token);
+      if (response.containsKey('token') || response.containsKey('access')) {
+        final tokens = _extractTokensFromResponse(response);
 
-        UserModel user;
+        if (tokens['access'] != null) {
+          await StorageService.saveToken(tokens['access']!);
 
-        if (response.containsKey('user') && response['user'] != null) {
-          user = UserModel.fromJson(response['user']);
-        } else {
-          try {
-            final userData = await _apiService.getCurrentUser(token);
-            user = UserModel.fromJson(userData);
-          } catch (apiError) {
-            user = UserModel(
-              id: 1,
-              username: username,
-              email: email,
-              phone: phone, // Use the phone provided during registration
-            );
+          if (tokens['refresh'] != null) {
+            await StorageService.saveRefreshToken(tokens['refresh']!);
           }
+
+          UserModel user;
+          if (response.containsKey('user') && response['user'] != null) {
+            user = UserModel.fromJson(response['user']);
+          } else {
+            try {
+              final userData = await _apiService.getCurrentUser(
+                tokens['access']!,
+              );
+              user = UserModel.fromJson(userData);
+            } catch (apiError) {
+              user = UserModel(
+                id: 1,
+                username: username,
+                email: email,
+                phone: phone,
+              );
+            }
+          }
+
+          await StorageService.saveUser(user);
+
+          state = state.copyWith(
+            isAuthenticated: true,
+            token: tokens['access'],
+            user: user,
+            isLoading: false,
+          );
+
+          try {
+            ref
+                .read(profileControllerProvider.notifier)
+                .setProfile(user.username, user.email, user.phone);
+          } catch (e) {
+            if (kDebugMode) {
+              print('⚠️ Profile controller error during registration: $e');
+            }
+          }
+
+          return true;
         }
-
-        await StorageService.saveUser(user);
-
-        state = state.copyWith(
-          isAuthenticated: true,
-          token: token,
-          user: user,
-          isLoading: false,
-        );
-
-        try {
-          ref
-              .read(profileControllerProvider.notifier)
-              .setProfile(user.username, user.email, user.phone);
-        } catch (e) {
-          // ignore: avoid_print
-          print('⚠️ Profile controller error during registration: $e');
-        }
-
-        return true;
       } else {
+        // Fallback: try to login with the registered credentials
         await login(email, password);
         return state.isAuthenticated;
       }
@@ -348,8 +272,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       return false;
     }
+    return false;
   }
 
+  /// Logout
   Future<void> logout() async {
     try {
       await StorageService.clearAllAuthData();
@@ -358,17 +284,31 @@ class AuthNotifier extends StateNotifier<AuthState> {
       try {
         ref.read(profileControllerProvider.notifier).logout();
       } catch (e) {
-        // ignore: avoid_print
-        print('⚠️ Profile controller error during logout: $e');
+        if (kDebugMode) {
+          print('⚠️ Profile controller error during logout: $e');
+        }
       }
     } catch (e) {
-      // ignore: avoid_print
-      print('❌ Logout error: $e');
+      if (kDebugMode) {
+        print('❌ Logout error: $e');
+      }
       state = AuthState.initial();
     }
   }
 
-  /// Refresh user data from the /api/auth/user/me/ endpoint
+  /// Update the current token in the state (called by interceptor)
+  void updateToken(String newToken) {
+    print('🔄 AuthProvider.updateToken called with new token');
+    print('  - Previous isAuthenticated: ${state.isAuthenticated}');
+    state = state.copyWith(
+      token: newToken,
+      isAuthenticated:
+          true, // Ensure user is marked as authenticated after token refresh
+    );
+    print('  - New isAuthenticated: ${state.isAuthenticated}');
+  }
+
+  /// Refresh user data from the backend
   Future<void> refreshUserData() async {
     try {
       final token = await StorageService.getToken();
@@ -376,38 +316,89 @@ class AuthNotifier extends StateNotifier<AuthState> {
         return;
       }
 
-      // Test token validity first
-      await _apiService.testTokenValidity(token);
-
-      // Test different IP addresses
-      await _apiService.testDifferentIPs();
-
-      // Test Postman-style request
-      await _apiService.testPostmanRequest(token);
-
       final userData = await _apiService.getCurrentUserFromMeEndpoint(token);
-
       final user = UserModel.fromJson(userData);
 
-      // Update stored user data
       await StorageService.saveUser(user);
-
-      // Update state
       state = state.copyWith(user: user);
 
-      // Update profile state
       ref
           .read(profileControllerProvider.notifier)
           .setProfile(user.username, user.email, user.phone);
     } catch (e) {
-      // ignore: avoid_print
-      print('❌ Error refreshing user data: $e');
+      if (kDebugMode) {
+        print('❌ Error refreshing user data: $e');
+      }
+    }
+  }
+
+  /// Extract tokens from login/register response
+  Map<String, String?> _extractTokensFromResponse(
+    Map<String, dynamic> response,
+  ) {
+    String? accessToken;
+    String? refreshToken;
+
+    // Try different token keys for access token
+    if (response.containsKey('access')) {
+      accessToken = response['access']?.toString();
+    } else if (response.containsKey('token')) {
+      accessToken = response['token']?.toString();
+    } else if (response.containsKey('key')) {
+      accessToken = response['key']?.toString();
+    }
+
+    // Try to get refresh token
+    if (response.containsKey('refresh')) {
+      refreshToken = response['refresh']?.toString();
+    }
+
+    return {'access': accessToken, 'refresh': refreshToken};
+  }
+
+  /// Check if JWT token is expired
+  bool _isTokenExpired(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) {
+        return true;
+      }
+
+      final payload = parts[1];
+      String normalized = payload;
+      final remainder = payload.length % 4;
+      if (remainder > 0) {
+        normalized = payload + '=' * (4 - remainder);
+      }
+
+      final decoded = utf8.decode(base64Url.decode(normalized));
+      final claims = json.decode(decoded);
+
+      final exp = claims['exp'] as int?;
+      if (exp == null) {
+        return true;
+      }
+
+      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final isExpired = now > exp;
+
+      if (kDebugMode) {
+        final expirationTime = DateTime.fromMillisecondsSinceEpoch(exp * 1000);
+        print('🕒 Token expires at: $expirationTime, Is expired: $isExpired');
+      }
+
+      return isExpired;
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ Error checking token expiration: $e');
+      }
+      return false; // If we can't decode, assume it's valid and let the server decide
     }
   }
 
   String _mapError(Object error) {
     final errorString = error.toString();
-    // Handle DioException with 401
+
     if (errorString.contains('DioException') &&
         errorString.contains('status code of 401')) {
       return 'Invalid email or password. Please check your credentials.';
@@ -426,86 +417,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return 'An unexpected error occurred. Please try again.';
   }
 
-  /// Check if current stored token is still valid
-  Future<bool> validateCurrentToken() async {
-    final token = await StorageService.getToken();
-
-    if (token == null || token.isEmpty) {
-      return false;
-    }
-
-    // Check if token is expired by decoding JWT
-    if (await _isTokenExpired(token)) {
-      return false;
-    }
-
-    // Test if token works with API
-    try {
-      await _apiService.getCurrentUser(token);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /// Check if JWT token is expired
-  Future<bool> _isTokenExpired(String token) async {
-    try {
-      final parts = token.split('.');
-      if (parts.length != 3) {
-        return true;
-      }
-
-      final payload = parts[1];
-      // Fix base64 padding - only add padding if needed
-      String normalized = payload;
-      final remainder = payload.length % 4;
-      if (remainder > 0) {
-        normalized = payload + '=' * (4 - remainder);
-      }
-
-      final decoded = utf8.decode(base64Url.decode(normalized));
-      final claims = json.decode(decoded);
-
-      final exp = claims['exp'] as int?;
-      if (exp == null) {
-        return true;
-      }
-
-      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final isExpired = now > exp;
-
-      return isExpired;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  /// Attempt to refresh token if refresh token is available
-  Future<bool> _refreshTokenIfPossible() async {
-    try {
-      final refreshToken = await StorageService.getRefreshToken();
-      if (refreshToken == null || refreshToken.isEmpty) {
-        return false;
-      }
-
-      final response = await _apiService.refreshToken(refreshToken);
-
-      if (response != null && response.containsKey('access')) {
-        final newToken = response['access'] as String;
-        await StorageService.saveToken(newToken);
-
-        // Update the state with new token
-        state = state.copyWith(token: newToken);
-        return true;
-      } else {
-        return false;
-      }
-    } catch (e) {
-      return false;
-    }
-  }
-
   /// Check if current user is authenticated and token is valid
   Future<bool> isAuthenticatedAndValid() async {
     if (!state.isAuthenticated) {
@@ -518,215 +429,114 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return false;
     }
 
-    if (await _isTokenExpired(token)) {
-      final refreshed = await _refreshTokenIfPossible();
-      if (!refreshed) {
-        await logout();
-        return false;
-      }
-    }
-
+    // Don't check expiration here - let the interceptor handle it
     return true;
   }
 
-  /// Manual method to update token with new fresh token - for testing
-  Future<void> updateWithFreshToken(String newToken) async {
+  /// Check existing token on app startup
+  Future<void> _checkExistingToken() async {
     try {
-      state = state.copyWith(isLoading: true, error: null);
+      final token = await StorageService.getToken();
+      final refreshToken = await StorageService.getRefreshToken();
+      final storedUser = await StorageService.getUser();
 
-      // Save the new token
-      await StorageService.saveToken(newToken);
-
-      // Verify it's not expired
-      if (await _isTokenExpired(newToken)) {
-        throw Exception('The provided token is expired');
-      }
-
-      // Test the token by fetching user data
-      final userData = await _apiService.getCurrentUser(newToken);
-      final user = UserModel.fromJson(userData);
-
-      // Save user data
-      await StorageService.saveUser(user);
-
-      // Update state
-      state = state.copyWith(
-        isAuthenticated: true,
-        token: newToken,
-        user: user,
-        isLoading: false,
-        error: null,
+      print('🔍 AuthNotifier: Checking existing token on startup');
+      print('  - Token exists: ${token != null && token.isNotEmpty}');
+      print(
+        '  - Refresh token exists: ${refreshToken != null && refreshToken.isNotEmpty}',
       );
+      print('  - Stored user exists: ${storedUser != null}');
 
-      // Update profile
-      ref
-          .read(profileControllerProvider.notifier)
-          .setProfile(user.username, user.email, user.phone);
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: 'Failed to update token: $e',
-      );
-    }
-  }
-
-  // Enhanced login method with better debugging
-  Future<void> loginEnhanced(String email, String password) async {
-    try {
-      state = state.copyWith(isLoading: true, error: null);
-
-      final Map<String, dynamic> response = await _apiService.login(
-        email,
-        password,
-      );
-
-      String? token =
-          response['token']?.toString() ??
-          response['access']?.toString() ??
-          response['key']?.toString();
-
-      if (token == null || token.isEmpty) {
-        throw Exception("No token found in response");
-      }
-
-      await StorageService.saveToken(token);
-
-      UserModel user;
-
-      if (response.containsKey('user') && response['user'] != null) {
-        // 🔧 FIXED: Test the exact JSON structure
-        final userData = response['user'] as Map<String, dynamic>;
-        debugPrint('📱 USER DATA KEYS: ${userData.keys.toList()}');
-        debugPrint('📱 PHONE_NUMBER VALUE: "${userData['phone_number']}"');
-        debugPrint('📱 CONTACT_NUMBER VALUE: "${userData['contact_number']}"');
-
-        user = UserModel.fromJson(userData);
-
-        // 🔧 FIXED: If phone is still empty, manually extract it
-        if (user.phone.isEmpty) {
-          debugPrint('⚠️ Phone is empty after parsing! Manual extraction:');
-          String manualPhone = '';
-
-          if (userData['phone_number'] != null) {
-            manualPhone = userData['phone_number'].toString().trim();
-          } else if (userData['contact_number'] != null) {
-            manualPhone = userData['contact_number'].toString().trim();
+      if (token != null && token.isNotEmpty && storedUser != null) {
+        // Check if token is expired
+        if (_isTokenExpired(token)) {
+          if (kDebugMode) {
+            print('🔄 Access token expired, checking refresh token...');
           }
 
-          if (manualPhone.isNotEmpty && manualPhone != 'null') {
-            user = user.copyWith(phone: manualPhone);
+          // If we have a refresh token, let the interceptor handle the refresh
+          if (refreshToken != null && refreshToken.isNotEmpty) {
+            if (kDebugMode) {
+              print(
+                '✅ Refresh token available, will be used by interceptor if needed',
+              );
+            }
+
+            // Set authenticated state - interceptor will handle token refresh on first API call
+            print(
+              '✅ AuthNotifier: Setting user as authenticated (expired token, but refresh available)',
+            );
+            state = state.copyWith(
+              isAuthenticated: true,
+              token: token,
+              user: storedUser,
+            );
+
+            try {
+              ref
+                  .read(profileControllerProvider.notifier)
+                  .setProfile(
+                    storedUser.username,
+                    storedUser.email,
+                    storedUser.phone,
+                  );
+            } catch (e) {
+              if (kDebugMode) {
+                print('⚠️ Profile controller error: $e');
+              }
+            }
+            return;
+          } else {
+            // No refresh token, clear auth data
+            await _clearStoredAuthData();
+            return;
+          }
+        }
+
+        // Token is still valid
+        print('✅ AuthNotifier: Setting user as authenticated (valid token)');
+        state = state.copyWith(
+          isAuthenticated: true,
+          token: token,
+          user: storedUser,
+        );
+
+        try {
+          ref
+              .read(profileControllerProvider.notifier)
+              .setProfile(
+                storedUser.username,
+                storedUser.email,
+                storedUser.phone,
+              );
+        } catch (e) {
+          if (kDebugMode) {
+            print('⚠️ Profile controller error: $e');
           }
         }
       } else {
-        try {
-          final userData = await _apiService.getCurrentUser(token);
-          user = UserModel.fromJson(userData);
-
-          if (user.phone.isEmpty) {
-            debugPrint(
-              '⚠️ Phone empty from getCurrentUser! Manual extraction:',
-            );
-            String manualPhone = '';
-
-            if (userData['phone_number'] != null) {
-              manualPhone = userData['phone_number'].toString().trim();
-            } else if (userData['contact_number'] != null) {
-              manualPhone = userData['contact_number'].toString().trim();
-            }
-
-            if (manualPhone.isNotEmpty && manualPhone != 'null') {
-              user = user.copyWith(phone: manualPhone);
-            }
-          }
-        } catch (apiError) {
-          user = UserModel(
-            id: 1,
-            username: email.split('@').first,
-            email: email,
-            phone: '',
-          );
-        }
-      }
-
-      await StorageService.saveUser(user);
-
-      state = state.copyWith(
-        isAuthenticated: true,
-        token: token,
-        user: user,
-        isLoading: false,
-        error: null,
-      );
-
-      try {
-        ref
-            .read(profileControllerProvider.notifier)
-            .setProfile(user.username, user.email, user.phone);
-
-        // Verify profile state after setting
-      } catch (e) {
-        // ignore: avoid_print
-        print('⚠️ Profile controller error during login: $e');
+        print(
+          '❌ AuthNotifier: No valid token or user data found, clearing auth data',
+        );
+        await _clearStoredAuthData();
       }
     } catch (error) {
-      state = state.copyWith(
-        isAuthenticated: false,
-        error: _mapError(error),
-        isLoading: false,
-        token: null,
-        user: null,
-      );
+      if (kDebugMode) {
+        print('❌ Error checking existing token: $error');
+      }
+      print('❌ AuthNotifier: Error during token check, clearing auth data');
+      await _clearStoredAuthData();
     }
   }
 
-  // Add this method to your AuthNotifier class
-  Future<void> clearStorageAndRefresh() async {
+  Future<void> _clearStoredAuthData() async {
     try {
-      await StorageService.clearAllAuthData();
-
-      // Get the stored token first
-      final token = await StorageService.getToken();
-
-      if (token != null && token.isNotEmpty) {
-        // Re-fetch user data from API
-        final userData = await _apiService.getCurrentUser(token);
-
-        // Create user model with fresh data
-        final user = UserModel.fromJson(userData);
-
-        // Save the corrected user data
-        await StorageService.saveUser(user);
-
-        // Update state
-        state = state.copyWith(isAuthenticated: true, token: token, user: user);
-
-        // Update profile
-        ref
-            .read(profileControllerProvider.notifier)
-            .setProfile(user.username, user.email, user.phone);
-      } else {
-        state = AuthState.initial();
-      }
-    } catch (e) {
-      // ignore: avoid_print
-      print('❌ Error clearing and refreshing: $e');
       await StorageService.clearAllAuthData();
       state = AuthState.initial();
-    }
-  }
-
-  // Add this method to your AuthNotifier class
-  Future<void> testCurrentUserAPI() async {
-    try {
-      final token = await StorageService.getToken();
-      if (token == null) {
-        return;
-      }
-
-      final userData = await _apiService.getCurrentUser(token);
     } catch (e) {
-      // ignore: avoid_print
-      print('❌ API test failed: $e');
+      if (kDebugMode) {
+        print('Error clearing stored auth data: $e');
+      }
     }
   }
 }

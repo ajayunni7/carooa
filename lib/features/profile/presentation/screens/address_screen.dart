@@ -23,7 +23,9 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
     super.initState();
     // Fetch addresses when the screen loads
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(addressControllerProvider.notifier).fetchAddresses();
+      if (mounted) {
+        ref.read(addressControllerProvider.notifier).fetchAddresses();
+      }
     });
   }
 

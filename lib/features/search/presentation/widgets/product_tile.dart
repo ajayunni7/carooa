@@ -1,6 +1,7 @@
 import 'package:caracess/data/models/product_model.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class ProductTile extends StatelessWidget {
   final Product product;
@@ -26,10 +27,32 @@ class ProductTile extends StatelessWidget {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(12),
                 ),
-                child: Image.network(
-                  product.image ?? 'https://via.placeholder.com/150',
+                child: CachedNetworkImage(
+                  imageUrl: product.image ?? 'https://via.placeholder.com/150',
                   fit: BoxFit.cover,
                   width: double.infinity,
+                  placeholder:
+                      (context, url) => Container(
+                        color: Colors.grey[200],
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ),
+                  errorWidget:
+                      (context, url, error) => Container(
+                        color: Colors.grey[200],
+                        child: const Icon(
+                          Icons.error_outline,
+                          color: Colors.grey,
+                        ),
+                      ),
+                  memCacheWidth: 300, // Optimize memory usage
+                  memCacheHeight: 360,
                 ),
               ),
             ),

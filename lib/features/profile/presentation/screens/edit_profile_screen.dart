@@ -1,12 +1,14 @@
 import 'package:caracess/features/profile/controller/dit_profile_state.dart';
 import 'package:caracess/features/profile/controller/edit_profile_controller.dart';
+import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final editProfileProvider =
     StateNotifierProvider<EditProfileController, EditProfileState>((ref) {
-      return EditProfileController();
+      final editProfileService = ref.watch(editProfileServiceProvider);
+      return EditProfileController(editProfileService);
     });
 
 class EditProfilePage extends ConsumerStatefulWidget {

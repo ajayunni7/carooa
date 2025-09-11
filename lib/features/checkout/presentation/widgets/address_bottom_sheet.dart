@@ -26,7 +26,9 @@ class _AddressBottomSheetState extends ConsumerState<AddressBottomSheet> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(addressControllerProvider.notifier).fetchAddresses();
+      if (mounted) {
+        ref.read(addressControllerProvider.notifier).fetchAddresses();
+      }
     });
   }
 

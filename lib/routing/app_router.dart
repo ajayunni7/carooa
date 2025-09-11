@@ -1,9 +1,7 @@
-import 'package:caracess/features/Orders/presentation/screens/order_details_with_orderNumber.dart';
 import 'package:caracess/features/home/presentation/screens/category_Product_List_Screen.dart';
 import 'package:caracess/features/profile/data/model/adress_model.dart';
 import 'package:caracess/features/profile/presentation/screens/edit_adress_screen.dart';
 import 'package:caracess/features/profile/presentation/screens/edit_profile_screen.dart';
-import 'package:caracess/test_token_screen.dart';
 import 'package:caracess/features/Orders/presentation/screens/orders_screen.dart';
 import 'package:caracess/features/Orders/presentation/widgets/OrdersScreenWithOrderNumber.dart';
 import 'package:caracess/features/auth/presentation/screens/forgotpass_screen.dart';
@@ -12,7 +10,6 @@ import 'package:caracess/features/auth/presentation/screens/otp_screen.dart';
 import 'package:caracess/features/auth/presentation/screens/signup_screen.dart';
 import 'package:caracess/features/checkout/presentation/checkout_screen.dart';
 import 'package:caracess/features/checkout/presentation/PlaceOrderScreen.dart';
-import 'package:caracess/features/checkout/presentation/widgets/successpopup.dart';
 import 'package:caracess/features/common/presentation/splash_screen.dart';
 import 'package:caracess/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
@@ -126,7 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
 
-      // Add this route to your GoRouter configuration
+      // Removed duplicate /orders route - only keeping the one inside ShellRoute
       GoRoute(
         path: '/edit-address',
         name: 'edit-address',
@@ -136,22 +133,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
 
-      // If you prefer using named routes with parameters, you can also do:
-      // GoRoute(
-      //   path: '/edit-address/:id',
-      //   name: 'edit-address',
-      //   builder: (context, state) {
-      //     final address = state.extra as AdressModel;
-      //     return EditAddressScreen(address: address);
-      //   },
-      // ),
-
-      // And then navigate like this:
-      // context.pushNamed('edit-address', extra: address);
-      // GoRoute(
-      //   path: '/test-token',
-      //   builder: (context, state) => const TestTokenScreen(),
-      // ),
+      // Main navigation routes with bottom navigation bar
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [
@@ -164,13 +146,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/search',
             builder: (context, state) => const SearchScreen(),
           ),
-
           GoRoute(
             path: '/products',
             builder: (context, state) => const ProductListScreen(),
           ),
           GoRoute(
             path: '/orders',
+            name: 'orders', // Keep this name for the route inside ShellRoute
             builder: (context, state) => const OrdersScreen(),
           ),
         ],

@@ -44,6 +44,22 @@ class OrderItem extends StatelessWidget {
                 width: 50,
                 height: 50,
                 fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  // Fallback image if the asset doesn't exist
+                  return Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.grey[200],
+                    ),
+                    child: Icon(
+                      Icons.image_not_supported,
+                      color: Colors.grey[400],
+                      size: 20,
+                    ),
+                  );
+                },
               ),
             ),
             const SizedBox(width: 12),

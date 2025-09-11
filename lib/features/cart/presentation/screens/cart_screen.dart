@@ -54,9 +54,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     );
   }
 
-  // Standardized calculation methods - matching checkout screen
+  // Standardized calculation methods - shipping removed
   double _getStandardizedTax() => 230.0;
-  double _getStandardizedShipping() => 1143.0;
 
   // Calculate discount amount based on coupon
   double _calculateDiscount(double subtotal, selectedCoupon) {
@@ -131,17 +130,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
     }
 
-    // Standardized calculations matching checkout screen
+    // Standardized calculations - shipping removed
     double subtotal = cartItems.fold(
       0,
       (sum, item) => sum + (item.product.price * item.quantity),
     );
-    double shipping = _getStandardizedShipping(); // ₹1143
     double tax = _getStandardizedTax(); // ₹230
 
     // Calculate discount
     double discount = _calculateDiscount(subtotal, selectedCoupon);
-    double total = subtotal + shipping + tax - discount;
+    double total =
+        subtotal + tax - discount; // shipping removed from calculation
 
     SizeConfig.init(context);
 
@@ -340,14 +339,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
                       const SizedBox(height: 20),
 
-                      // Price Summary - Updated with standardized values
+                      // Price Summary - Shipping cost removed
                       Column(
                         children: [
                           _buildPriceRow('Subtotal', _formatCurrency(subtotal)),
-                          _buildPriceRow(
-                            'Shipping Cost',
-                            _formatCurrency(shipping),
-                          ),
                           _buildPriceRow('Tax', _formatCurrency(tax)),
                           // Show discount if coupon is applied
                           if (selectedCoupon != null && discount > 0)
@@ -366,7 +361,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Coupon Code Button - UPDATED WITH FIX
+                      // Coupon Code Button
                       GestureDetector(
                         onTap: () {
                           showModalBottomSheet(
@@ -533,7 +528,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
                       const SizedBox(height: 20),
 
-                      // Checkout Button - Updated with consistent total
+                      // Checkout Button - Updated with shipping removed from total
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(

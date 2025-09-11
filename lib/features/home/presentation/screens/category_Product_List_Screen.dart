@@ -6,6 +6,7 @@ import 'package:caracess/features/search/presentation/widgets/product_tile.dart'
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
+import 'package:caracess/shared/widgets/optimized_list_view.dart';
 
 class CategoryProductsScreen extends ConsumerStatefulWidget {
   final String categoryId;
@@ -231,17 +232,18 @@ class _CategoryProductsScreenState
             // Products grid
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              sliver: SliverGrid(
+              sliver: OptimizedSliverGrid(
+                itemCount: products.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 16,
                   mainAxisSpacing: 16,
                   childAspectRatio: 0.75, // Same as ProductListScreen
                 ),
-                delegate: SliverChildBuilderDelegate((context, index) {
+                itemBuilder: (context, index) {
                   final product = products[index];
                   return ProductTile(product: product);
-                }, childCount: products.length),
+                },
               ),
             ),
           ],
