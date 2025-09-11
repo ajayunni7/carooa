@@ -38,6 +38,9 @@ class RazorpayManager {
     print('🚀 Opening Razorpay checkout with order ID: $orderId');
     print('💰 Amount: $amount, Currency: $currency');
     print('🔑 Key ID: $keyId');
+    print('📱 Contact: $contact');
+    print('📧 Email: $email');
+    print('👤 Name: $name');
 
     // Validate required parameters
     if (orderId.isEmpty) {
@@ -95,9 +98,14 @@ class RazorpayManager {
       },
       'notes': {'order_id': orderId},
       'retry': {'enabled': true, 'max_count': 3},
+      // Add timeout for Android
+      'timeout': 300, // 5 minutes timeout
     };
 
     print('📋 Razorpay options: ${options.toString()}');
+    final prefill = options['prefill'] as Map<String, dynamic>?;
+    print('🔍 Prefill contact: ${prefill?['contact']}');
+    print('🔍 Prefill email: ${prefill?['email']}');
 
     // Validate options before sending to Razorpay
     final optionsAmount = (options['amount'] as int?) ?? 0;

@@ -323,7 +323,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
       // Add timeout to prevent infinite loading on Android
       _paymentTimeoutTimer?.cancel();
-      _paymentTimeoutTimer = Timer(const Duration(seconds: 30), () {
+      _paymentTimeoutTimer = Timer(const Duration(seconds: 20), () {
         if (mounted && _isProcessingPayment) {
           print('⏰ Payment timeout - resetting processing state');
           setState(() {
@@ -343,11 +343,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         throw Exception('No items in cart');
       }
 
-      // Create Razorpay order
-      final checkoutResponse = await _paymentService!.createRazorpayOrder(
-        items: cartItems,
-        shippingAddressId: shippingAddressId,
-      );
+      // Create Razorpay order with timeout
+      final checkoutResponse = await _paymentService!
+          .createRazorpayOrder(
+            items: cartItems,
+            shippingAddressId: shippingAddressId,
+          )
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              throw Exception('Order creation timed out. Please try again.');
+            },
+          );
 
       _currentCheckoutResponse = checkoutResponse;
 
@@ -420,7 +427,30 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       print('❌ Error type: ${e.runtimeType}');
       print('❌ Stack trace: ${StackTrace.current}');
 
-      _showToast('Error initiating payment: $e', Colors.red);
+      // Handle specific error types
+      String errorMessage = 'Error initiating payment';
+      if (e.toString().contains('Order creation timed out')) {
+        errorMessage = 'Order creation timed out. Please try again.';
+      } else if (e.toString().contains('401') ||
+          e.toString().contains('Unauthorized')) {
+        errorMessage = 'Authentication failed. Please login again.';
+      } else if (e.toString().contains('400') ||
+          e.toString().contains('Bad Request')) {
+        errorMessage = 'Invalid request. Please check your cart and try again.';
+      } else if (e.toString().contains('Connection')) {
+        errorMessage = 'Network error. Please check your connection.';
+      } else {
+        errorMessage = 'Payment initialization failed. Please try again.';
+      }
+
+      _showToast(errorMessage, Colors.red);
+
+      // Show retry dialog for certain errors
+      if (e.toString().contains('Connection') ||
+          e.toString().contains('Order creation timed out') ||
+          e.toString().contains('Network error')) {
+        _showRetryDialog();
+      }
     } finally {
       _paymentTimeoutTimer?.cancel();
       setState(() {
@@ -547,6 +577,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
     } else if (response.message?.contains('Webview error') ?? false) {
       _showToast('Webview error occurred. Please try again.', Colors.red);
+    } else if (response.message?.contains('timeout') ?? false) {
+      // Android timeout error
+      print('⏰ Android payment timeout detected');
+      _showToast('Payment timeout. Please try again.', Colors.orange);
+      _showRetryDialog();
+    } else if (response.message?.contains('Payment timeout') ?? false) {
+      // Generic timeout error
+      print('⏰ Payment timeout detected');
+      _showToast('Payment timeout. Please try again.', Colors.orange);
+      _showRetryDialog();
     } else {
       _showToast('Payment Failed: ${response.message}', Colors.red);
     }
@@ -585,6 +625,34 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
+  void _showRetryDialog() {
+    showDialog(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Payment Timeout'),
+            content: const Text(
+              'The payment took too long to process. Would you like to try again?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  // Retry payment
+                  final state = ref.read(checkoutControllerProvider);
+                  _initiateRazorpayPayment(state);
+                },
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+    );
+  }
+
   // Helper methods - adapt these based on your data structure
   List<CheckoutItem> _getCartItemsFromState(dynamic state) {
     // Convert your cart items to CheckoutItem format
@@ -620,33 +688,39 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final userService = ref.read(userServiceProvider);
       final userInfo = await userService.getCurrentUserInfo();
 
-      // Debug the phone number
+      // Debug the phone number from basic service
       print('🔍 Raw user phone from basic service: "${userInfo['phone']}"');
 
       String phone = userInfo['phone'] ?? '';
 
-      // If phone is empty, try to get it from the profile service
-      if (phone.isEmpty) {
-        print('⚠️ Phone number is empty, trying profile service...');
-        try {
-          final editProfileService = ref.read(editProfileServiceProvider);
-          final profile = await editProfileService.getCurrentProfile();
-          if (profile != null &&
-              profile.phoneNumber != null &&
-              profile.phoneNumber!.isNotEmpty) {
-            phone = profile.phoneNumber!;
-            print('✅ Got phone from profile service: $phone');
-          } else {
-            print('⚠️ Profile service also has empty phone');
-          }
-        } catch (profileError) {
-          print('❌ Error getting profile: $profileError');
+      // ALWAYS try to get the latest phone from profile service first
+      // This ensures we get the most up-to-date phone number
+      print('🔄 Fetching latest phone from profile service...');
+      try {
+        final editProfileService = ref.read(editProfileServiceProvider);
+        final profile = await editProfileService.getCurrentProfile();
+        if (profile != null &&
+            profile.phoneNumber != null &&
+            profile.phoneNumber!.isNotEmpty) {
+          phone = profile.phoneNumber!;
+          print('✅ Got updated phone from profile service: $phone');
+        } else {
+          print(
+            '⚠️ Profile service has empty phone, using basic service phone: $phone',
+          );
         }
+      } catch (profileError) {
+        print(
+          '❌ Error getting profile, using basic service phone: $profileError',
+        );
+        // Keep the phone from basic service if profile service fails
       }
 
       // If still empty, leave it empty (Razorpay will ask user to enter)
       if (phone.isEmpty) {
         print('⚠️ Phone number is still empty, Razorpay will prompt user');
+      } else {
+        print('📱 Final phone number for Razorpay: $phone');
       }
 
       return {

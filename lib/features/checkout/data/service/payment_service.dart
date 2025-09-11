@@ -39,7 +39,8 @@ class PaymentService {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
-          receiveTimeout: const Duration(seconds: 30),
+          receiveTimeout: const Duration(seconds: 15),
+          sendTimeout: const Duration(seconds: 15),
         ),
       );
 
@@ -51,7 +52,16 @@ class PaymentService {
       return checkoutResponse;
     } on DioException catch (e) {
       print('❌ DioException creating Razorpay order: ${e.type} - ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
+      print('❌ Response status: ${e.response?.statusCode}');
+      print('❌ Response data: ${e.response?.data}');
+
+      if (e.response?.statusCode == 401) {
+        throw Exception('Authentication failed. Please login again.');
+      } else if (e.response?.statusCode == 400) {
+        throw Exception(
+          'Invalid request. Please check your cart and try again.',
+        );
+      } else if (e.type == DioExceptionType.connectionTimeout) {
         throw Exception(
           'Connection timeout. Please check your network connection.',
         );
