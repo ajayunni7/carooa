@@ -16,12 +16,34 @@ class MainNavigationScreen extends StatelessWidget {
     '/orders',
   ];
 
+  int _getSelectedIndex(String currentLocation) {
+    // Debug print to see what location we're getting
+    debugPrint('Current location: $currentLocation');
+
+    // Check for exact matches first
+    for (int i = 0; i < _tabs.length; i++) {
+      if (currentLocation == _tabs[i]) {
+        debugPrint('Exact match found at index: $i');
+        return i;
+      }
+    }
+
+    // Check for startsWith matches
+    for (int i = 0; i < _tabs.length; i++) {
+      if (currentLocation.startsWith(_tabs[i])) {
+        debugPrint('StartsWith match found at index: $i');
+        return i;
+      }
+    }
+
+    debugPrint('No match found, defaulting to 0');
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentLocation = GoRouterState.of(context).uri.toString();
-    final selectedIndex = _tabs.indexWhere(
-      (tab) => currentLocation.startsWith(tab),
-    );
+    final selectedIndex = _getSelectedIndex(currentLocation);
 
     return Scaffold(
       body: child,
@@ -36,14 +58,15 @@ class MainNavigationScreen extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             tabBackgroundColor: Colors.deepPurple.withOpacity(0.1),
             activeColor: Colors.deepPurple,
-            selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
+            selectedIndex: selectedIndex,
             onTabChange: (index) {
+              debugPrint('Navigating to: ${_tabs[index]}');
               context.go(_tabs[index]);
             },
             tabs: const [
               GButton(icon: Icons.home_outlined, text: 'Home'),
               GButton(icon: Icons.shopping_cart_outlined, text: 'Cart'),
-              GButton(icon: Icons.search_outlined),
+              GButton(icon: Icons.search_outlined, text: 'Search'),
               GButton(icon: Icons.store, text: 'Products'),
               GButton(icon: Icons.list, text: 'Orders'),
             ],

@@ -1,21 +1,19 @@
-// Enhanced API Service with better JWT handling and debugging
-import 'dart:convert';
+// lib/shared/services/api_service.dart - Enhanced with centralized auth management
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:caracess/shared/services/storage_service.dart';
+import 'package:caracess/shared/interceptors/auth_interceptor.dart';
 
 class ApiService {
   late final Dio _dio;
   Dio get dio => _dio;
+
   ApiService() {
     final String baseUrl;
     if (Platform.isIOS) {
-      // For iOS Simulator, use localhost
-      baseUrl = 'http://127.0.0.1:8000'; // Same as Postman
+      baseUrl = 'http://127.0.0.1:8000';
     } else {
-      // For Android Emulator, use 10.0.2.2 (special IP for host machine)
       baseUrl = 'http://10.0.2.2:8000';
     }
 
@@ -24,6 +22,10 @@ class ApiService {
         baseUrl: baseUrl,
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 15),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
       ),
     );
 
@@ -33,276 +35,122 @@ class ApiService {
           requestBody: true,
           responseBody: true,
           requestHeader: true,
-          responseHeader: true,
-        ),
-      );
-    }
-  }
-
-  /// Enhanced method to get current user with JWT token
-  Future<Map<String, dynamic>> getCurrentUser(String token) async {
-    // Try the most likely endpoint first
-    final endpoints = [
-      '/api/auth/user/me/', // Your specific endpoint from Postman
-      '/api/auth/user/', // Most likely for your backend
-      '/auth/user/',
-      '/auth/users/me/',
-      '/user/',
-      '/users/me/',
-      '/auth/user/profile/',
-      '/profile/',
-      '/me/',
-    ];
-
-    final authHeaders = [
-      {'Authorization': 'JWT $token'}, // This is what works for other APIs
-      {'Authorization': 'Bearer $token'},
-      {'Authorization': 'Token $token'},
-      {'Authorization': token},
-    ];
-
-    Exception? lastError;
-
-    for (String endpoint in endpoints) {
-      for (Map<String, String> headers in authHeaders) {
-        try {
-          final response = await _dio.get(
-            endpoint,
-            options: Options(headers: headers),
-          );
-          if (response.statusCode == 200 && response.data != null) {
-            if (response.data is Map<String, dynamic>) {
-              final data = response.data as Map<String, dynamic>;
-              // If user object is present, return it
-              if (data.containsKey('user') &&
-                  data['user'] is Map<String, dynamic>) {
-                return data['user'] as Map<String, dynamic>;
-              }
-              // If the response itself looks like a user object, return it
-              if (data.containsKey('email') || data.containsKey('username')) {
-                return data;
-              }
-            }
-          }
-        } catch (e) {
-          lastError = Exception('Failed $endpoint with $headers: $e');
-        }
-      }
-    }
-    throw lastError ?? Exception('All user info endpoints failed');
-  }
-
-  /// Method to decode and inspect JWT token
-  Map<String, dynamic> decodeJWT(String token) {
-    try {
-      final parts = token.split('.');
-      if (parts.length != 3) {
-        throw Exception('Invalid JWT format');
-      }
-
-      final payload = parts[1];
-      // Add padding if needed for base64 decoding
-      final normalized = payload + '=' * (4 - payload.length % 4);
-
-      // Decode base64
-      final decoded = utf8.decode(base64Url.decode(normalized));
-
-      // Parse JSON
-      final Map<String, dynamic> claims = json.decode(decoded);
-
-      return claims;
-    } catch (e) {
-      return {};
-    }
-  }
-
-  /// Test specific endpoint with token from storage
-  Future<Map<String, dynamic>?> testSpecificEndpoint(String endpoint) async {
-    try {
-      final token = await StorageService.getToken();
-      if (token == null || token.isEmpty) {
-        return null;
-      }
-
-      final response = await _dio.get(
-        endpoint,
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
-      );
-
-      return response.data as Map<String, dynamic>?;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  /// Get current user using the specific /api/auth/user/me/ endpoint
-  Future<Map<String, dynamic>> getCurrentUserFromMeEndpoint(
-    String token,
-  ) async {
-    // Try different authentication header formats
-    final authHeaders = [
-      {'Authorization': 'JWT $token'}, // This is what works for other APIs
-      {'Authorization': 'Bearer $token'},
-      {'Authorization': 'Token $token'},
-      {'Authorization': token},
-      {'X-Auth-Token': token},
-      {'X-API-Key': token},
-    ];
-
-    Exception? lastError;
-
-    for (int i = 0; i < authHeaders.length; i++) {
-      final headers = authHeaders[i];
-      final headerType =
-          i == 0
-              ? 'Bearer'
-              : i == 1
-              ? 'Token'
-              : i == 2
-              ? 'Raw'
-              : i == 3
-              ? 'X-Auth-Token'
-              : 'X-API-Key';
-
-      try {
-        final response = await _dio.get(
-          '/api/auth/user/me/',
-          options: Options(headers: headers),
-        );
-
-        if (response.statusCode == 200 && response.data != null) {
-          if (response.data is Map<String, dynamic>) {
-            final data = response.data as Map<String, dynamic>;
-
-            // Check for phone_number specifically
-            if (data.containsKey('phone_number')) {}
-
-            return data;
-          }
-        }
-      } catch (e) {
-        lastError = Exception('Failed with $headerType: $e');
-      }
-    }
-
-    throw lastError ?? Exception('All authentication methods failed');
-  }
-
-  /// Test all common API endpoints with current authentication
-  Future<void> testAllEndpoints() async {
-    final endpoints = [
-      '/api/products/',
-      '/api/wishlist/',
-      '/api/auth/user/',
-      '/api/auth/users/me/',
-      '/api/cart/',
-      '/api/orders/',
-      '/api/profile/',
-    ];
-
-    for (String endpoint in endpoints) {
-      final result = await testSpecificEndpoint(endpoint);
-      if (result != null) {
-      } else {}
-    }
-  }
-
-  /// Test different IP addresses to find the correct one
-  Future<void> testDifferentIPs() async {
-    final testIPs = [
-      'http://127.0.0.1:8000',
-      'http://localhost:8000',
-      'http://10.0.2.2:8000',
-      'http://192.168.1.1:8000', // Common router IP
-      'http://192.168.0.1:8000', // Alternative router IP
-    ];
-    for (String ip in testIPs) {
-      try {
-        final testDio = Dio(BaseOptions(baseUrl: ip));
-        await testDio.get('/api/auth/user/me/');
-        break;
-      } catch (e) {}
-    }
-  }
-
-  /// Test token validity and decode JWT
-  Future<void> testTokenValidity(String token) async {
-    try {
-      final claims = decodeJWT(token);
-      if (claims.containsKey('user_id')) {
-      } else {}
-      // Remove unused variables 'exp' and 'now'
-      // if (claims.containsKey('exp')) {
-      //   final exp = claims['exp'] as int;
-      //   final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      // }
-    } catch (e) {}
-  }
-
-  /// Test the exact same request as Postman
-  Future<void> testPostmanRequest(String token) async {
-    try {
-      await _dio.get(
-        '/api/auth/user/me/',
-        options: Options(
-          headers: {
-            'Authorization': 'JWT $token',
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'User-Agent': 'PostmanRuntime/7.32.3',
+          responseHeader: false,
+          logPrint: (object) {
+            print('🌐 API: $object');
           },
         ),
       );
-    } catch (e) {
-      try {
-        await _dio.get('/');
-      } catch (connectError) {}
+    }
+
+    if (kDebugMode) {
+      print('🔧 ApiService initialized with baseUrl: $baseUrl');
     }
   }
 
-  /// Refresh JWT token using refresh token
-  Future<Map<String, dynamic>?> refreshToken(String refreshToken) async {
-    try {
-      final response = await _dio.post(
-        '/auth/token/refresh/',
-        data: {'refresh': refreshToken},
-      );
-
-      if (response.statusCode == 200) {
-        return response.data as Map<String, dynamic>;
-      } else {
-        return null;
-      }
-    } catch (e) {
-      return null;
+  /// Setup auth interceptor with WidgetRef - MUST be called after provider initialization
+  void setupAuthInterceptor(WidgetRef ref) {
+    if (kDebugMode) {
+      print('🔐 ApiService: Setting up auth interceptor...');
+    }
+    AuthInterceptor.setupAuthInterceptor(_dio, ref);
+    if (kDebugMode) {
+      print('🔐 ApiService: Auth interceptor configured');
     }
   }
 
-  // Your existing login method (keep as is)
+  /// Enhanced login method that tries multiple endpoints to get refresh tokens
   Future<Map<String, dynamic>> login(String email, String password) async {
-    final response = await _dio.post(
-      '/api/auth/user/login/',
-      data: {'email_or_username': email, 'password': password},
-    );
-
-    if (response.data is Map) {
-      final data = response.data as Map<String, dynamic>;
-
-      if (data.containsKey('user')) {
-        final userData = data['user'] as Map<String, dynamic>;
-
-        // Check for phone number in user data
-        final phoneFields = ['phone', 'phone_number', 'mobile', 'phoneNumber'];
-        for (String field in phoneFields) {
-          if (userData.containsKey(field)) {}
-        }
-      } else {}
+    if (kDebugMode) {
+      print('🔑 Attempting login for: $email');
     }
 
-    return response.data as Map<String, dynamic>;
+    // Try different login endpoints that might return refresh tokens
+    final loginEndpoints = [
+      {
+        'url': '/api/token/',
+        'data': {
+          'username': email,
+          'password': password,
+        }, // JWT typically uses username
+      },
+      {
+        'url': '/api/auth/token/',
+        'data': {'username': email, 'password': password},
+      },
+      {
+        'url': '/api/auth/user/login/',
+        'data': {'email_or_username': email, 'password': password},
+      },
+      {
+        'url': '/api/auth/login/',
+        'data': {'email': email, 'password': password},
+      },
+      {
+        'url': '/api/login/',
+        'data': {'email': email, 'password': password},
+      },
+    ];
+
+    Exception? lastException;
+
+    for (var endpoint in loginEndpoints) {
+      try {
+        if (kDebugMode) {
+          print('🔍 Trying login endpoint: ${endpoint['url']}');
+        }
+
+        final response = await _dio.post(
+          endpoint['url'] as String,
+          data: endpoint['data'],
+        );
+
+        if (kDebugMode) {
+          print('✅ Login response from ${endpoint['url']}: ${response.data}');
+          print('📋 Response keys: ${(response.data as Map).keys.toList()}');
+        }
+
+        final data = response.data as Map<String, dynamic>;
+
+        // Check if this response has both access and refresh tokens
+        if (data.containsKey('access') && data.containsKey('refresh')) {
+          if (kDebugMode) {
+            print('🎉 Found endpoint with both tokens: ${endpoint['url']}');
+          }
+          return data;
+        }
+
+        // If this is the JWT token endpoint, try to get refresh token separately
+        if (endpoint['url'] == '/api/token/' && data.containsKey('access')) {
+          if (kDebugMode) {
+            print('🔄 JWT endpoint found, checking for refresh capability...');
+          }
+          return data; // Return what we have, refresh might be handled differently
+        }
+
+        // For other endpoints, try to use the response if it has a token
+        if (data.containsKey('token') ||
+            data.containsKey('access') ||
+            data.containsKey('key')) {
+          if (kDebugMode) {
+            print('✅ Found working endpoint: ${endpoint['url']}');
+          }
+          return data;
+        }
+      } catch (e) {
+        lastException = e is Exception ? e : Exception(e.toString());
+        if (kDebugMode) {
+          print('❌ Login failed for ${endpoint['url']}: $e');
+        }
+        continue;
+      }
+    }
+
+    // If all endpoints fail, throw the last error
+    throw lastException ?? Exception('All login endpoints failed');
   }
 
-  // Your existing register method (keep as is)
+  /// Register method
   Future<Map<String, dynamic>> register(
     String username,
     String email,
@@ -310,6 +158,10 @@ class ApiService {
     String password,
     String role,
   ) async {
+    if (kDebugMode) {
+      print('📝 Registering user: $email');
+    }
+
     final response = await _dio.post(
       '/api/auth/user/register/',
       data: {
@@ -320,7 +172,172 @@ class ApiService {
         "role": role,
       },
     );
+
+    if (kDebugMode) {
+      print('✅ Registration response: ${response.data}');
+    }
+
     return response.data as Map<String, dynamic>;
+  }
+
+  /// Get current user from the /me endpoint
+  Future<Map<String, dynamic>> getCurrentUserFromMeEndpoint(
+    String token,
+  ) async {
+    if (kDebugMode) {
+      print('👤 Fetching user from /me endpoint');
+    }
+
+    // The interceptor will automatically add the JWT token
+    final response = await _dio.get('/api/auth/user/me/');
+
+    if (kDebugMode) {
+      print('👤 User data received: ${response.data}');
+    }
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Get current user (fallback method)
+  Future<Map<String, dynamic>> getCurrentUser(String token) async {
+    if (kDebugMode) {
+      print('👤 Fetching user with fallback method');
+    }
+
+    // Try different user endpoints
+    final endpoints = [
+      '/api/auth/user/me/',
+      '/api/auth/user/',
+      '/auth/user/',
+      '/api/user/',
+      '/user/profile/',
+      '/profile/',
+    ];
+
+    Exception? lastException;
+
+    for (String endpoint in endpoints) {
+      try {
+        final response = await _dio.get(endpoint);
+
+        if (response.statusCode == 200 && response.data != null) {
+          final data = response.data as Map<String, dynamic>;
+
+          // If user object is nested, extract it
+          if (data.containsKey('user') &&
+              data['user'] is Map<String, dynamic>) {
+            return data['user'] as Map<String, dynamic>;
+          }
+
+          // If the response itself looks like a user object, return it
+          if (data.containsKey('email') || data.containsKey('username')) {
+            return data;
+          }
+        }
+      } catch (e) {
+        lastException = e is Exception ? e : Exception(e.toString());
+        if (kDebugMode) {
+          print('❌ Failed to get user from $endpoint: $e');
+        }
+        continue;
+      }
+    }
+
+    throw lastException ?? Exception('All user endpoints failed');
+  }
+
+  /// Refresh JWT token using refresh token - Called by interceptor
+  Future<Map<String, dynamic>?> refreshToken(String refreshToken) async {
+    if (kDebugMode) {
+      print('🔄 Refreshing token...');
+    }
+
+    // Create a separate Dio instance to avoid interceptor loops
+    final refreshDio = Dio(
+      BaseOptions(
+        baseUrl: _dio.options.baseUrl,
+        connectTimeout: _dio.options.connectTimeout,
+        receiveTimeout: _dio.options.receiveTimeout,
+      ),
+    );
+
+    final refreshEndpoints = [
+      '/api/token/refresh/',
+      '/api/auth/token/refresh/',
+      '/api/token/refresh',
+      '/api/auth/refresh/',
+    ];
+
+    for (String endpoint in refreshEndpoints) {
+      try {
+        final response = await refreshDio.post(
+          endpoint,
+          data: {'refresh': refreshToken},
+          options: Options(
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+          ),
+        );
+
+        if (response.statusCode == 200) {
+          if (kDebugMode) {
+            print('✅ Token refresh successful from $endpoint');
+          }
+          return response.data as Map<String, dynamic>;
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('❌ Refresh failed for $endpoint: $e');
+        }
+        continue;
+      }
+    }
+
+    if (kDebugMode) {
+      print('❌ All refresh endpoints failed');
+    }
+    return null;
+  }
+
+  /// Test endpoint for debugging
+  Future<Map<String, dynamic>?> testEndpoint(String endpoint) async {
+    try {
+      final response = await _dio.get(endpoint);
+      return response.data as Map<String, dynamic>?;
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ Test endpoint $endpoint failed: $e');
+      }
+      return null;
+    }
+  }
+
+  /// Get refresh token for existing access token (if supported by backend)
+  Future<Map<String, dynamic>?> getRefreshToken(String accessToken) async {
+    try {
+      // This is uncommon, but some backends support converting access tokens to refresh tokens
+      final response = await _dio.post(
+        '/api/token/obtain_refresh/',
+        data: {'access': accessToken},
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return response.data as Map<String, dynamic>;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ Get refresh token failed: $e');
+      }
+    }
+    return null;
   }
 }
 

@@ -10,18 +10,9 @@ class PaymentService {
   late final String baseUrl;
 
   PaymentService(this._dio) {
-    baseUrl = _getBaseUrl();
+    // Use the base URL from the Dio instance (which has the interceptor)
+    baseUrl = _dio.options.baseUrl;
     print('🔧 PaymentService initialized with baseUrl: $baseUrl');
-  }
-
-  String _getBaseUrl() {
-    if (Platform.isAndroid) {
-      // For Android emulator - use 10.0.2.2 instead of 127.0.0.1
-      return 'http://10.0.2.2:8000';
-    } else {
-      // For iOS simulator/device
-      return 'http://127.0.0.1:8000';
-    }
   }
 
   Future<CheckoutResponse> createRazorpayOrder({
@@ -29,15 +20,6 @@ class PaymentService {
     required int shippingAddressId,
   }) async {
     try {
-      final token = await StorageService.getToken();
-      if (token == null || token.isEmpty) {
-        throw Exception('No authentication token found. Please login first.');
-      }
-
-      if (await _isTokenExpired(token)) {
-        throw Exception('Token is expired. Please login again.');
-      }
-
       print('🔍 Platform: ${Platform.operatingSystem}');
       print('🔍 Creating Razorpay order at: $baseUrl/api/orders/checkout/');
 
@@ -50,31 +32,18 @@ class PaymentService {
       print('📋 Request data: ${jsonEncode(checkoutRequest.toJson())}');
 
       final response = await _dio.post(
-        '$baseUrl/api/orders/checkout/',
+        '/api/orders/checkout/',
         data: checkoutRequest.toJson(),
         options: Options(
           headers: {
-            'Authorization': 'JWT $token',
             'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
-          validateStatus: (status) => true,
           receiveTimeout: const Duration(seconds: 30),
         ),
       );
 
       print('🔍 Checkout response status: ${response.statusCode}');
-      print('🔍 Checkout response data: ${response.data}');
-
-      if (response.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
-
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw Exception(
-          'Failed to create order: ${response.statusCode} - ${response.data}',
-        );
-      }
 
       final checkoutResponse = CheckoutResponse.fromJson(response.data);
       print('✅ Razorpay order created successfully');
@@ -111,9 +80,7 @@ class PaymentService {
         throw Exception('No authentication token found. Please login first.');
       }
 
-      if (await _isTokenExpired(token)) {
-        throw Exception('Token is expired. Please login again.');
-      }
+      // Remove manual token expiration check - let interceptor handle it
       print('💳 razorpayPaymentId: $razorpayPaymentId');
       print('📦 razorpayOrderId: $razorpayOrderId');
       print('🔐 razorpaySignature: $razorpaySignature');
@@ -135,60 +102,43 @@ class PaymentService {
       );
 
       final response = await _dio.post(
-        '$baseUrl/api/payment/verify-payment/',
+        '/api/payment/verify-payment/',
         data: verificationRequest.toJson(),
         options: Options(
           headers: {
-            'Authorization': 'JWT $token',
             'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
-          validateStatus: (status) => true,
           receiveTimeout: const Duration(seconds: 30),
         ),
       );
 
       print('🔍 Payment verification response status: ${response.statusCode}');
-      print('🔍 Payment verification response data: ${response.data}');
 
-      if (response.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
+      // Handle the server's response format manually
+      final responseData = response.data as Map<String, dynamic>;
+
+      // Check if server returned {"status":"success"}
+      bool isSuccess = false;
+      String message = 'Payment verification failed';
+
+      if (responseData['status'] == 'success') {
+        isSuccess = true;
+        message = responseData['message'] ?? 'Payment verified successfully';
+      } else if (responseData['status'] == 'failed') {
+        isSuccess = false;
+        message = responseData['message'] ?? 'Payment verification failed';
       }
 
-      if (response.statusCode == 200) {
-        // Handle the server's response format manually
-        final responseData = response.data as Map<String, dynamic>;
+      // Create the response object with the correct values
+      final verificationResponse = PaymentVerificationResponse(
+        success: isSuccess,
+        message: message,
+        data: responseData,
+      );
 
-        // Check if server returned {"status":"success"}
-        bool isSuccess = false;
-        String message = 'Payment verification failed';
-
-        if (responseData['status'] == 'success') {
-          isSuccess = true;
-          message = responseData['message'] ?? 'Payment verified successfully';
-        } else if (responseData['status'] == 'failed') {
-          isSuccess = false;
-          message = responseData['message'] ?? 'Payment verification failed';
-        }
-
-        // Create the response object with the correct values
-        final verificationResponse = PaymentVerificationResponse(
-          success: isSuccess,
-          message: message,
-          data: responseData,
-        );
-
-        print('✅ Payment verification successful');
-        return verificationResponse;
-      } else {
-        print(
-          '❌ Payment verification failed with status: ${response.statusCode}',
-        );
-        return PaymentVerificationResponse(
-          success: false,
-          message: 'Payment verification failed: ${response.statusCode}',
-        );
-      }
+      print('✅ Payment verification successful');
+      return verificationResponse;
     } on DioException catch (e) {
       print('❌ DioException verifying payment: ${e.type} - ${e.message}');
       if (e.type == DioExceptionType.connectionTimeout) {
@@ -210,28 +160,5 @@ class PaymentService {
     }
   }
 
-  Future<bool> _isTokenExpired(String token) async {
-    try {
-      final parts = token.split('.');
-      if (parts.length != 3) {
-        return false;
-      }
-
-      final payload = parts[1];
-      final normalized = payload.padRight(
-        payload.length + (4 - payload.length % 4) % 4,
-        '=',
-      );
-      final decoded = utf8.decode(base64Url.decode(normalized));
-      final claims = json.decode(decoded);
-
-      final exp = claims['exp'] as int?;
-      if (exp == null) return false;
-
-      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      return now > exp;
-    } catch (_) {
-      return false;
-    }
-  }
+  // Removed _isTokenExpired method - interceptor handles token expiration
 }

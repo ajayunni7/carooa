@@ -11,7 +11,7 @@ class OrdersScreenWithOrderNumber extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orderState = ref.watch(orderControllerProvider);
-    final selectedOrderId = orderState.selectedOrderId ?? 'Unknown';
+    //final selectedOrderId = orderState.selectedOrderId ?? 'Unknown';
 
     // Order status flags - Change these based on your API response
     final bool isOrderPlaced = true;
@@ -40,7 +40,7 @@ class OrdersScreenWithOrderNumber extends ConsumerWidget {
           ),
         ),
         title: Text(
-          'Order $selectedOrderId',
+          'Order ',
           style: const TextStyle(
             color: Colors.black,
             fontSize: 20,
@@ -82,7 +82,12 @@ class OrdersScreenWithOrderNumber extends ConsumerWidget {
               const SizedBox(height: 32),
 
               // Cancel Order Button
-              buildCancelOrderButton(),
+              buildCancelOrderButton(
+                onCancel: () {
+                  // Handle cancel order
+                },
+                isLoading: false,
+              ),
 
               const SizedBox(height: 32),
 

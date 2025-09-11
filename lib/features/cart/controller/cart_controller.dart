@@ -1,31 +1,14 @@
-import 'package:caracess/features/cart/data/model/services/cart_service.dart';
 import 'package:caracess/data/models/product_model.dart';
-import 'package:caracess/features/cart/data/model/cart_item_model.dart';
-import 'package:caracess/shared/services/storage_service.dart';
-import 'package:dio/dio.dart';
+import 'package:caracess/features/cart/controller/cart_state.dart';
+import 'package:caracess/features/cart/data/services/cart_service.dart';
+import 'package:caracess/shared/services/storage_service.dart'
+    show StorageService;
+import 'package:caracess/shared/services/api_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'cart_state.dart';
 
 final cartServiceProvider = Provider<CartService>((ref) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: 'http://127.0.0.1:8000',
-      connectTimeout: const Duration(
-        seconds: 120,
-      ), // Increased timeout for slow backend
-      receiveTimeout: const Duration(
-        seconds: 120,
-      ), // Increased timeout for slow backend
-      sendTimeout: const Duration(
-        seconds: 120,
-      ), // Increased timeout for slow backend
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-    ),
-  );
-  return CartService(dio);
+  final apiService = ref.watch(apiServiceProvider);
+  return CartService(apiService);
 });
 
 final cartControllerProvider = StateNotifierProvider<CartController, CartState>(
@@ -43,17 +26,6 @@ class CartController extends StateNotifier<CartState> {
   Future<void> fetchCartData() async {
     try {
       print('🔄 Starting fetchCartData...');
-      final token = await StorageService.getToken();
-      if (token == null) {
-        print('❌ No token found');
-        state = state.copyWith(
-          status: CartStatus.error,
-          errorMessage: 'No authentication token found. Please login first.',
-          isLoading: false,
-        );
-        return;
-      }
-
       state = state.copyWith(status: CartStatus.loading, isLoading: true);
 
       final cartItems = await _cartService.fetchCartItems();

@@ -1,37 +1,24 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:caracess/features/profile/data/model/edit_profile_model.dart';
-
 import 'package:caracess/shared/services/storage_service.dart';
+import 'package:caracess/shared/services/api_service.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class EditProfileService {
-  final Dio _dio = Dio();
+  final Dio _dio;
+  late final String baseUrl;
 
-  static String get baseUrl {
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:8000/api';
-    } else if (Platform.isIOS) {
-      return 'http://127.0.0.1:8000/api';
-    } else {
-      throw UnsupportedError("Unsupported platform");
-    }
-  }
-
-  /// Retrieves token from storage with JWT format
-  Future<Map<String, String>> _getAuthHeaders() async {
-    final token = await StorageService.getToken();
-    if (token == null || token.isEmpty) {
-      return {};
-    }
-
-    // Using JWT format to match your existing services
-    return {"Authorization": "JWT $token"};
+  EditProfileService(this._dio) {
+    // Use the base URL from the Dio instance (which has the interceptor)
+    baseUrl = _dio.options.baseUrl;
+    print('🔧 EditProfileService initialized with baseUrl: $baseUrl');
+    print('🔧 EditProfileService Dio instance: ${_dio.hashCode}');
+    print('🔧 EditProfileService interceptors: ${_dio.interceptors.length}');
   }
 
   // Update user profile
-  static Future<EditProfileResponse> updateProfile({
+  Future<EditProfileResponse> updateProfile({
     String? firstName,
     String? lastName,
     String? username,
@@ -41,16 +28,8 @@ class EditProfileService {
     String? newPassword,
     File? profileImage,
   }) async {
-    final service = EditProfileService();
-
     try {
-      final headers = await service._getAuthHeaders();
-      if (headers.isEmpty) {
-        throw Exception("No token found, cannot update profile");
-      }
-
-      print('🔍 Platform: ${Platform.operatingSystem}');
-      print('👤 Updating profile at: ${baseUrl}/auth/user/edit_profile/');
+      print('👤 Updating profile at: /api/auth/user/edit_profile/');
 
       // Create request data
       final requestData = <String, dynamic>{};
@@ -69,60 +48,18 @@ class EditProfileService {
       if (newPassword != null && newPassword.isNotEmpty)
         requestData['new_password'] = newPassword;
 
-      print('📋 Update profile request  $requestData');
+      print('📋 Update profile request: $requestData');
 
-      // FIX: Add 'data:' parameter name
-      final response = await service._dio.patch(
-        '${baseUrl}/auth/user/edit_profile/',
-        data: requestData, // <- Fixed: added 'data:' parameter name
-        options: Options(
-          headers: {...headers, 'Content-Type': 'application/json'},
-          validateStatus: (status) => true,
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+      final response = await _dio.patch(
+        '/api/auth/user/edit_profile/',
+        data: requestData,
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Update profile response status: ${response.statusCode}');
-      print('📋 Update profile response  ${response.data}');
 
-      if (response.statusCode == 401) {
-        return EditProfileResponse(
-          message: 'Authentication failed. Please login again.',
-          success: false,
-        );
-      }
-
-      if (response.statusCode == 200) {
-        print('✅ Profile updated successfully');
-        return EditProfileResponse.fromJson(response.data);
-      } else {
-        // Handle different error status codes
-        String errorMessage =
-            _extractErrorMessage(response.data) ??
-            'Failed to update profile. Please try again.';
-
-        switch (response.statusCode) {
-          case 400:
-            errorMessage =
-                _extractErrorMessage(response.data) ?? 'Invalid data provided';
-            break;
-          case 403:
-            errorMessage = 'You don\'t have permission to update this profile';
-            break;
-          case 404:
-            errorMessage = 'Profile not found';
-            break;
-          case 422:
-            errorMessage =
-                _extractValidationErrors(response.data) ?? 'Validation error';
-            break;
-          case 500:
-            errorMessage = 'Server error. Please try again later.';
-            break;
-        }
-
-        return EditProfileResponse(message: errorMessage, success: false);
-      }
+      print('✅ Profile updated successfully');
+      return EditProfileResponse.fromJson(response.data);
     } on DioException catch (e) {
       print('❌ DioException updating profile: ${e.type} - ${e.message}');
       String errorMessage;
@@ -218,34 +155,19 @@ class EditProfileService {
   }
 
   // Get current user profile
-  static Future<UserProfile?> getCurrentProfile() async {
-    final service = EditProfileService();
-
+  Future<UserProfile?> getCurrentProfile() async {
     try {
-      final headers = await service._getAuthHeaders();
-      if (headers.isEmpty) {
-        throw Exception("No token found, cannot get profile");
-      }
+      print('👤 Getting profile from: /api/auth/user/me/');
 
-      print('👤 Getting profile from: ${baseUrl}/auth/user/me/');
-
-      final response = await service._dio.get(
-        '${baseUrl}/auth/user/me/',
-        options: Options(
-          headers: headers,
-          validateStatus: (status) => true,
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+      final response = await _dio.get(
+        '/api/auth/user/me/',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Get profile response status: ${response.statusCode}');
 
-      if (response.statusCode == 200) {
-        print('✅ Profile retrieved successfully');
-        return UserProfile.fromJson(response.data);
-      } else if (response.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      print('✅ Profile retrieved successfully');
+      return UserProfile.fromJson(response.data);
     } on DioException catch (e) {
       print('❌ DioException getting profile: ${e.type} - ${e.message}');
     } catch (e) {
@@ -255,16 +177,9 @@ class EditProfileService {
   }
 
   // Upload profile image separately (if your API supports multipart upload)
-  static Future<String?> uploadProfileImage(File imageFile) async {
-    final service = EditProfileService();
-
+  Future<String?> uploadProfileImage(File imageFile) async {
     try {
-      final headers = await service._getAuthHeaders();
-      if (headers.isEmpty) {
-        throw Exception("No token found, cannot upload image");
-      }
-
-      print('🖼️ Uploading image to: ${baseUrl}/auth/user/upload-image/');
+      print('🖼️ Uploading image to: /api/auth/user/upload-image/');
 
       final formData = FormData.fromMap({
         'profile_image': await MultipartFile.fromFile(
@@ -273,26 +188,17 @@ class EditProfileService {
         ),
       });
 
-      // FIX: Add 'data:' parameter name
-      final response = await service._dio.post(
-        '${baseUrl}/auth/user/upload-image/',
-        data: formData, // <- Fixed: added 'data:' parameter name
-        options: Options(
-          headers: headers,
-          validateStatus: (status) => true,
-          receiveTimeout: const Duration(seconds: 60),
-        ),
+      final response = await _dio.post(
+        '/api/auth/user/upload-image/',
+        data: formData,
+        options: Options(receiveTimeout: const Duration(seconds: 60)),
       );
 
       print('📡 Upload image response status: ${response.statusCode}');
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        print('✅ Image uploaded successfully');
-        final responseData = response.data;
-        return responseData['image_url'] ?? responseData['profile_image'];
-      } else if (response.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
+      print('✅ Image uploaded successfully');
+      final responseData = response.data;
+      return responseData['image_url'] ?? responseData['profile_image'];
     } on DioException catch (e) {
       print('❌ DioException uploading image: ${e.type} - ${e.message}');
     } catch (e) {
@@ -301,3 +207,13 @@ class EditProfileService {
     return null;
   }
 }
+
+// Provider for the EditProfileService
+final editProfileServiceProvider = Provider<EditProfileService>((ref) {
+  final apiService = ref.watch(apiServiceProvider);
+  print(
+    '🔧 Creating EditProfileService with Dio instance: ${apiService.dio.hashCode}',
+  );
+  print('🔧 Dio interceptors: ${apiService.dio.interceptors.length}');
+  return EditProfileService(apiService.dio);
+});

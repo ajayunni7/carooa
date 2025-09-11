@@ -9,7 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 class EditProfileController extends StateNotifier<EditProfileState> {
-  EditProfileController() : super(EditProfileState()) {
+  final EditProfileService _editProfileService;
+
+  EditProfileController(this._editProfileService) : super(EditProfileState()) {
     _loadCurrentProfile();
   }
 
@@ -20,7 +22,7 @@ class EditProfileController extends StateNotifier<EditProfileState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      final profile = await EditProfileService.getCurrentProfile();
+      final profile = await _editProfileService.getCurrentProfile();
       if (profile != null) {
         state = state.copyWith(
           isLoading: false,
@@ -62,7 +64,7 @@ class EditProfileController extends StateNotifier<EditProfileState> {
       // First, upload image if selected
       String? imageUrl;
       if (state.selectedImage != null) {
-        imageUrl = await EditProfileService.uploadProfileImage(
+        imageUrl = await _editProfileService.uploadProfileImage(
           state.selectedImage!,
         );
         if (imageUrl == null) {
@@ -75,7 +77,7 @@ class EditProfileController extends StateNotifier<EditProfileState> {
       }
 
       // Then update profile with all information
-      final response = await EditProfileService.updateProfile(
+      final response = await _editProfileService.updateProfile(
         username: username,
         firstName: firstName,
         lastName: lastName,

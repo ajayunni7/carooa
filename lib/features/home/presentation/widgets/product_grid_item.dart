@@ -7,12 +7,12 @@ class ProductGridItem extends StatelessWidget {
   final VoidCallback? onTap;
 
   const ProductGridItem({
-    Key? key,
+    super.key,
     required this.imagePath,
     required this.title,
     required this.subtitle,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,12 +29,16 @@ class ProductGridItem extends StatelessWidget {
               height: 100,
               width: double.infinity,
               fit: BoxFit.cover,
+              cacheWidth: 200, // Optimize memory usage
+              cacheHeight: 200,
             ),
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
             title,
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
           Text(
             subtitle,
@@ -43,6 +47,8 @@ class ProductGridItem extends StatelessWidget {
               fontSize: 12,
               color: Colors.grey[700],
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

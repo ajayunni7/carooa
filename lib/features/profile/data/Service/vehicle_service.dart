@@ -1,52 +1,28 @@
 import 'dart:io'; // Add this import for Platform
 import 'package:caracess/features/profile/data/model/Vehicle_Model.dart';
 import 'package:caracess/features/profile/data/model/saved_vehicles.dart';
-import 'package:caracess/shared/services/storage_service.dart';
 import 'package:dio/dio.dart';
 
 class VehicleService {
-  final Dio _dio = Dio();
+  final Dio _dio;
 
-  static String get baseUrl {
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:8000/api';
-    } else if (Platform.isIOS) {
-      return 'http://127.0.0.1:8000/api';
-    } else {
-      throw UnsupportedError("Unsupported platform");
-    }
+  VehicleService(this._dio) {
+    print(
+      '🔧 VehicleService initialized with Dio baseUrl: ${_dio.options.baseUrl}',
+    );
   }
 
-  /// Retrieves token from storage with correct JWT format
-  Future<Map<String, String>> _getAuthHeaders() async {
-    final token = await StorageService.getToken();
-    if (token == null || token.isEmpty) {
-      return {};
-    }
-
-    // Changed from "Bearer" to "JWT" to match your working requests
-    return {"Authorization": "JWT $token"};
-  }
+  // AuthInterceptor handles token automatically, no need for manual headers
 
   Future<void> removeSavedVehicle(int vehicleId) async {
     try {
-      final headers = await _getAuthHeaders();
-      if (headers.isEmpty) {
-        throw Exception("No token found, cannot remove vehicle");
-      }
-
       print(
-        '🗑️ Removing saved vehicle: $vehicleId from: $baseUrl/vehicles/saved-vehicles/$vehicleId/',
+        '🗑️ Removing saved vehicle: $vehicleId from: /api/vehicles/saved-vehicles/$vehicleId/',
       );
 
       final res = await _dio.delete(
-        '$baseUrl/vehicles/saved-vehicles/$vehicleId/',
-        options: Options(
-          headers: headers,
-          validateStatus: (status) => true,
-          // connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+        '/api/vehicles/saved-vehicles/$vehicleId/',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Remove vehicle response status: ${res.statusCode}');
@@ -78,16 +54,12 @@ class VehicleService {
     try {
       print('🔍 Platform: ${Platform.operatingSystem}');
       print(
-        '🔍 Fetching compatible vehicles from: $baseUrl/vehicles/compatible-year/',
+        '🔍 Fetching compatible vehicles from: /api/vehicles/compatible-year/',
       );
 
       final res = await _dio.get(
-        '$baseUrl/vehicles/compatible-year/',
-        options: Options(
-          validateStatus: (status) => true,
-          //  connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+        '/api/vehicles/compatible-year/',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Compatible vehicles response status: ${res.statusCode}');
@@ -125,24 +97,14 @@ class VehicleService {
 
   Future<void> saveVehicle(int variantId) async {
     try {
-      final headers = await _getAuthHeaders();
-      if (headers.isEmpty) {
-        throw Exception("No token found, cannot save vehicle");
-      }
-
       print(
-        '🚗 Saving vehicle variant: $variantId to: $baseUrl/vehicles/saved-vehicles/',
+        '🚗 Saving vehicle variant: $variantId to: /api/vehicles/saved-vehicles/',
       );
 
       final res = await _dio.post(
-        '$baseUrl/vehicles/saved-vehicles/',
+        '/api/vehicles/saved-vehicles/',
         data: {"vehicle_variant_id": variantId},
-        options: Options(
-          headers: {...headers, 'Content-Type': 'application/json'},
-          validateStatus: (status) => true,
-          //connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Save vehicle response status: ${res.statusCode}');
@@ -173,31 +135,15 @@ class VehicleService {
 
   Future<List<SavedVehicle>> fetchSavedVehicles() async {
     try {
-      final headers = await _getAuthHeaders();
-      if (headers.isEmpty) {
-        throw Exception("No token found, cannot fetch saved vehicles");
-      }
-
       print('🔍 Platform: ${Platform.operatingSystem}');
-      print(
-        '🔍 Fetching saved vehicles from: $baseUrl/vehicles/saved-vehicles/',
-      );
+      print('🔍 Fetching saved vehicles from: /api/vehicles/saved-vehicles/');
 
       final res = await _dio.get(
-        '$baseUrl/vehicles/saved-vehicles/',
-        options: Options(
-          headers: headers,
-          validateStatus: (status) => true,
-          //connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+        '/api/vehicles/saved-vehicles/',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Saved vehicles response status: ${res.statusCode}');
-
-      if (res.statusCode == 401) {
-        throw Exception('Authentication failed. Please login again.');
-      }
 
       if (res.statusCode != 200) {
         throw Exception('Failed to fetch saved vehicles: ${res.statusCode}');

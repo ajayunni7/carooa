@@ -1,5 +1,6 @@
 import 'package:caracess/features/products/controller/product_list_controller.dart';
 import 'package:caracess/features/search/presentation/widgets/product_tile.dart';
+import 'package:caracess/shared/widgets/optimized_list_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,7 +15,7 @@ class ProductListScreen extends ConsumerWidget {
       body: productListState.when(
         data:
             (products) => SafeArea(
-              child: GridView.builder(
+              child: OptimizedGridView(
                 padding: const EdgeInsets.all(16),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
