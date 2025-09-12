@@ -444,7 +444,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // Debug print all response fields to identify null values
     print('💳 PaymentID: ${response.paymentId}');
-    print('📦 Order ID: ${response.orderId}');
+
     print('🔐 Signature: ${response.signature}');
 
     if (_currentCheckoutResponse == null) {
@@ -467,7 +467,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return;
     }
 
-    if (response.orderId == null || response.orderId!.isEmpty) {
+    if (response.paymentId == null || response.paymentId!.isEmpty) {
       print('❌ Order ID is null or empty');
       _showToast('Error: Order ID is missing', Colors.red);
       return;
@@ -485,7 +485,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Use null-aware operators and provide fallbacks
       final verificationResponse = await _paymentService!.verifyPayment(
         razorpayPaymentId: response.paymentId!,
-        razorpayOrderId: response.orderId!,
+        razorpayOrderId: response.paymentId!,
         razorpaySignature: response.signature!,
         internal_order_id: _currentCheckoutResponse!.orderId,
         payment_method: 'razorpay', // Provide fallback
