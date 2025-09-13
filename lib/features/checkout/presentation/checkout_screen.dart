@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:caracess/features/checkout/controller/payment%20controller.dart';
+import 'package:caracess/features/checkout/controller/payment_controller.dart';
 import 'package:caracess/features/checkout/controller/user_service_provider.dart';
 import 'package:caracess/features/checkout/data/model/payment_models.dart';
 import 'package:caracess/features/checkout/data/service/payment_service.dart';
@@ -7,6 +7,7 @@ import 'package:caracess/features/checkout/data/service/razorpay_manager.dart';
 import 'package:caracess/features/checkout/presentation/widgets/address_bottom_sheet.dart';
 import 'package:caracess/features/checkout/presentation/widgets/payment_bottom_sheet.dart';
 import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
+import 'package:flutter/material.dart' as material;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -47,7 +48,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     print('🔧 CheckoutScreen initialized with Razorpay');
 
     // Initialize payment service after first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    material.WidgetsBinding.instance.addPostFrameCallback((_) {
       _paymentService = ref.read(paymentServiceProvider);
     });
   }
@@ -60,48 +61,48 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  material.Widget build(material.BuildContext context) {
     final state = ref.watch(checkoutControllerProvider);
 
     SizeConfig.init(context);
 
-    return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(SizeConfig.width(16)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return material.Scaffold(
+      body: material.SafeArea(
+        child: material.Padding(
+          padding: material.EdgeInsets.all(SizeConfig.width(16)),
+          child: material.Column(
+            crossAxisAlignment: material.CrossAxisAlignment.start,
             children: [
               // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.start,
+              material.Row(
+                mainAxisAlignment: material.MainAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      decoration: BoxDecoration(
+                  material.GestureDetector(
+                    onTap: () => material.Navigator.of(context).pop(),
+                    child: material.Container(
+                      decoration: material.BoxDecoration(
                         color: AppColors.white,
-                        shape: BoxShape.circle,
+                        shape: material.BoxShape.circle,
                       ),
                       height: SizeConfig.width(40),
                       width: SizeConfig.width(40),
-                      child: const Icon(
-                        Icons.arrow_back_ios_new,
+                      child: const material.Icon(
+                        material.Icons.arrow_back_ios_new,
                         size: 20,
-                        color: Colors.black,
+                        color: material.Colors.black,
                       ),
                     ),
                   ),
-                  SizedBox(width: SizeConfig.width(100)),
-                  Text('Checkout', style: AppTextStyles.csubblack),
+                  material.SizedBox(width: SizeConfig.width(100)),
+                  material.Text('Checkout', style: AppTextStyles.csubblack),
                 ],
               ),
-              SizedBox(height: SizeConfig.width(25)),
+              material.SizedBox(height: SizeConfig.width(25)),
 
               // Shipping Address
-              GestureDetector(
+              material.GestureDetector(
                 onTap: () {
-                  showModalBottomSheet(
+                  material.showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
                     backgroundColor: AppColors.bgColor,
@@ -123,14 +124,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           : state.shippingAddress,
                 ),
               ),
-              const SizedBox(height: 16),
+              const material.SizedBox(height: 16),
 
               // Payment Method
-              GestureDetector(
+              material.GestureDetector(
                 onTap: () async {
-                  await showModalBottomSheet(
+                  await material.showModalBottomSheet(
                     context: context,
-                    backgroundColor: Colors.transparent,
+                    backgroundColor: material.Colors.transparent,
                     builder:
                         (_) => PaymentBottomSheet(
                           onSelected: (method) {
@@ -151,11 +152,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   paymentMethod: state.paymentMethod,
                 ),
               ),
-              SizedBox(height: SizeConfig.width(20)),
+              material.SizedBox(height: SizeConfig.width(20)),
 
               // Cost Breakdown and Place Order
-              Expanded(
-                child: Column(
+              material.Expanded(
+                child: material.Column(
                   children: [
                     // Cost breakdown with discount support
                     _buildCostRow('Subtotal', state.formattedSubtotal),
@@ -170,110 +171,115 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         isDiscount: true,
                       ),
 
-                    const Divider(thickness: 1),
+                    const material.Divider(thickness: 1),
                     _buildCostRow('Total', state.formattedTotal, bold: true),
-                    SizedBox(height: SizeConfig.width(25)),
+                    material.SizedBox(height: SizeConfig.width(25)),
 
-                    const Spacer(),
+                    const material.Spacer(),
 
                     // Loading indicator for payment processing
                     if (_isProcessingPayment) ...[
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
+                      material.Container(
+                        padding: const material.EdgeInsets.all(16),
+                        decoration: material.BoxDecoration(
+                          color: material.Colors.blue.withOpacity(0.1),
+                          borderRadius: material.BorderRadius.circular(12),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: material.Row(
+                          mainAxisAlignment: material.MainAxisAlignment.center,
                           children: [
-                            const SizedBox(
+                            const material.SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: material.CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
                             ),
-                            const SizedBox(width: 12),
-                            Text(
+                            const material.SizedBox(width: 12),
+                            material.Text(
                               'Processing Payment...',
                               style: AppTextStyles.csubblack.copyWith(
-                                color: Colors.blue[700],
+                                color: material.Colors.blue[700],
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const material.SizedBox(height: 16),
                     ],
 
                     // Place Order Button
-                    Opacity(
+                    material.Opacity(
                       opacity:
                           state.shippingAddress.isNotEmpty &&
                                   state.paymentMethod.isNotEmpty &&
                                   !_isProcessingPayment
                               ? 1.0
                               : 0.5,
-                      child: ElevatedButton(
+                      child: material.ElevatedButton(
                         onPressed:
                             state.shippingAddress.isNotEmpty &&
                                     state.paymentMethod.isNotEmpty &&
                                     !_isProcessingPayment
                                 ? () => _handlePlaceOrder(state)
                                 : null,
-                        style: ElevatedButton.styleFrom(
+                        style: material.ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          minimumSize: const Size.fromHeight(50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          foregroundColor: material.Colors.white,
+                          padding: const material.EdgeInsets.symmetric(
+                            vertical: 16,
+                          ),
+                          minimumSize: const material.Size.fromHeight(50),
+                          shape: material.RoundedRectangleBorder(
+                            borderRadius: material.BorderRadius.circular(12),
                           ),
                           elevation: 2,
                         ),
                         child:
                             _isProcessingPayment
-                                ? Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
+                                ? material.Row(
+                                  mainAxisAlignment:
+                                      material.MainAxisAlignment.center,
                                   children: [
-                                    const SizedBox(
+                                    const material.SizedBox(
                                       width: 20,
                                       height: 20,
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
+                                      child: material.CircularProgressIndicator(
+                                        color: material.Colors.white,
                                         strokeWidth: 2,
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Text(
+                                    const material.SizedBox(width: 12),
+                                    material.Text(
                                       'Processing...',
                                       style: AppTextStyles.medium.copyWith(
-                                        color: Colors.white,
+                                        color: material.Colors.white,
                                       ),
                                     ),
                                   ],
                                 )
-                                : Text(
+                                : material.Text(
                                   'Place Order - ₹${state.total.toStringAsFixed(2)}',
                                   style: AppTextStyles.medium.copyWith(
-                                    color: Colors.white,
+                                    color: material.Colors.white,
                                     fontSize: 16,
                                   ),
                                 ),
                       ),
                     ),
-                    SizedBox(height: SizeConfig.width(10)),
+                    material.SizedBox(height: SizeConfig.width(10)),
 
                     // Security info
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    material.Row(
+                      mainAxisAlignment: material.MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          Icons.security,
-                          color: Colors.grey,
+                        const material.Icon(
+                          material.Icons.security,
+                          color: material.Colors.grey,
                           size: 16,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
+                        const material.SizedBox(width: 6),
+                        material.Text(
                           'Secured by 256-bit SSL encryption',
                           style: AppTextStyles.greybody.copyWith(fontSize: 12),
                         ),
@@ -296,9 +302,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (state.paymentMethod == 'RazorPay') {
       await _initiateRazorpayPayment(state);
     } else if (state.paymentMethod == 'Stripe') {
-      _showToast('Stripe payment coming soon!', Colors.orange);
+      _showToast('Stripe payment coming soon!', material.Colors.orange);
     } else if (state.paymentMethod == 'PayPal') {
-      _showToast('PayPal payment coming soon!', Colors.orange);
+      _showToast('PayPal payment coming soon!', material.Colors.orange);
     } else {
       // For other payment methods or direct navigation
       context.push('/placeOrder');
@@ -313,7 +319,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _paymentService ??= ref.read(paymentServiceProvider);
 
       if (_paymentService == null || _razorpayManager == null) {
-        _showToast('Payment services not initialized', Colors.red);
+        _showToast('Payment services not initialized', material.Colors.red);
         return;
       }
 
@@ -329,7 +335,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           setState(() {
             _isProcessingPayment = false;
           });
-          _showToast('Payment timeout. Please try again.', Colors.orange);
+          _showToast(
+            'Payment timeout. Please try again.',
+            material.Colors.orange,
+          );
         }
       });
 
@@ -427,30 +436,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       print('❌ Error type: ${e.runtimeType}');
       print('❌ Stack trace: ${StackTrace.current}');
 
-      // Handle specific error types
-      String errorMessage = 'Error initiating payment';
-      if (e.toString().contains('Order creation timed out')) {
-        errorMessage = 'Order creation timed out. Please try again.';
-      } else if (e.toString().contains('401') ||
-          e.toString().contains('Unauthorized')) {
-        errorMessage = 'Authentication failed. Please login again.';
-      } else if (e.toString().contains('400') ||
-          e.toString().contains('Bad Request')) {
-        errorMessage = 'Invalid request. Please check your cart and try again.';
-      } else if (e.toString().contains('Connection')) {
-        errorMessage = 'Network error. Please check your connection.';
-      } else {
-        errorMessage = 'Payment initialization failed. Please try again.';
-      }
-
-      _showToast(errorMessage, Colors.red);
-
-      // Show retry dialog for certain errors
-      if (e.toString().contains('Connection') ||
-          e.toString().contains('Order creation timed out') ||
-          e.toString().contains('Network error')) {
-        _showRetryDialog();
-      }
+      _showToast('Error initiating payment: $e', material.Colors.red);
     } finally {
       _paymentTimeoutTimer?.cancel();
       setState(() {
@@ -474,11 +460,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // Debug print all response fields to identify null values
     print('💳 PaymentID: ${response.paymentId}');
-    print('📦 Order ID: ${response.orderId}');
+
     print('🔐 Signature: ${response.signature}');
 
     if (_currentCheckoutResponse == null) {
-      _showToast('Error: Missing order information', Colors.red);
+      _showToast('Error: Missing order information', material.Colors.red);
       return;
     }
 
@@ -486,26 +472,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     _paymentService ??= ref.read(paymentServiceProvider);
 
     if (_paymentService == null) {
-      _showToast('Payment service not initialized', Colors.red);
+      _showToast('Payment service not initialized', material.Colors.red);
       return;
     }
 
     // Validate required fields before making the API call
     if (response.paymentId == null || response.paymentId!.isEmpty) {
       print('❌ Payment ID is null or empty');
-      _showToast('Error: Payment ID is missing', Colors.red);
-      return;
-    }
-
-    if (response.orderId == null || response.orderId!.isEmpty) {
-      print('❌ Order ID is null or empty');
-      _showToast('Error: Order ID is missing', Colors.red);
+      _showToast('Error: Payment ID is missing', material.Colors.red);
       return;
     }
 
     if (response.signature == null || response.signature!.isEmpty) {
       print('❌ Signature is null or empty');
-      _showToast('Error: Payment signature is missing', Colors.red);
+      _showToast('Error: Payment signature is missing', material.Colors.red);
       return;
     }
 
@@ -515,17 +495,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Use null-aware operators and provide fallbacks
       final verificationResponse = await _paymentService!.verifyPayment(
         razorpayPaymentId: response.paymentId!,
-        razorpayOrderId: response.orderId!,
+        razorpayOrderId:
+            _currentCheckoutResponse!.paymentGatewayResponse.orderId,
         razorpaySignature: response.signature!,
         internal_order_id: _currentCheckoutResponse!.orderId,
         payment_method: 'razorpay', // Provide fallback
       );
 
-      Navigator.pop(context); // Close loading dialog
+      material.Navigator.of(context).pop(); // Close loading dialog
 
       if (verificationResponse.success) {
         print('✅ Payment verified successfully');
-        _showToast('Payment Successful!', Colors.green);
+        _showToast('Payment Successful!', material.Colors.green);
 
         // Navigate to success page or place order screen
         context.pushReplacement(
@@ -539,13 +520,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       } else {
         _showToast(
           'Payment verification failed: ${verificationResponse.message}',
-          Colors.red,
+          material.Colors.red,
         );
       }
     } catch (e) {
-      Navigator.pop(context); // Close loading dialog
+      material.Navigator.of(context).pop(); // Close loading dialog
       print('❌ Payment verification error: $e');
-      _showToast('Payment verification error: $e', Colors.red);
+      _showToast('Payment verification error: $e', material.Colors.red);
     }
   }
 
@@ -564,7 +545,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // Check if user cancelled the payment
     if (response.code == Razorpay.PAYMENT_CANCELLED) {
-      _showToast('Payment cancelled', Colors.orange);
+      _showToast('Payment cancelled', material.Colors.orange);
     } else if (response.code == 0 &&
         (response.message?.contains('NSURLErrorDomain error -999') ?? false)) {
       // iOS Simulator webview error
@@ -573,54 +554,47 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       );
       _showToast(
         'iOS Simulator webview error. Try on a real device.',
-        Colors.orange,
+        material.Colors.orange,
       );
     } else if (response.message?.contains('Webview error') ?? false) {
-      _showToast('Webview error occurred. Please try again.', Colors.red);
-    } else if (response.message?.contains('timeout') ?? false) {
-      // Android timeout error
-      print('⏰ Android payment timeout detected');
-      _showToast('Payment timeout. Please try again.', Colors.orange);
-      _showRetryDialog();
-    } else if (response.message?.contains('Payment timeout') ?? false) {
-      // Generic timeout error
-      print('⏰ Payment timeout detected');
-      _showToast('Payment timeout. Please try again.', Colors.orange);
-      _showRetryDialog();
+      _showToast(
+        'Webview error occurred. Please try again.',
+        material.Colors.red,
+      );
     } else {
-      _showToast('Payment Failed: ${response.message}', Colors.red);
+      _showToast('Payment Failed: ${response.message}', material.Colors.red);
     }
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
     print('💳 External wallet: ${response.walletName}');
-    _showToast('External Wallet: ${response.walletName}', Colors.blue);
+    _showToast('External Wallet: ${response.walletName}', material.Colors.blue);
   }
 
   void _showLoadingDialog(String message) {
-    showDialog(
+    material.showDialog(
       context: context,
       barrierDismissible: false,
       builder:
-          (context) => AlertDialog(
-            content: Row(
+          (context) => material.AlertDialog(
+            content: material.Row(
               children: [
-                const CircularProgressIndicator(),
-                const SizedBox(width: 20),
-                Text(message),
+                const material.CircularProgressIndicator(),
+                const material.SizedBox(width: 20),
+                material.Text(message),
               ],
             ),
           ),
     );
   }
 
-  void _showToast(String message, Color backgroundColor) {
+  void _showToast(String message, material.Color backgroundColor) {
     Fluttertoast.showToast(
       msg: message,
       toastLength: Toast.LENGTH_LONG,
       gravity: ToastGravity.BOTTOM,
       backgroundColor: backgroundColor,
-      textColor: Colors.white,
+      textColor: material.Colors.white,
       fontSize: 16.0,
     );
   }
@@ -646,7 +620,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   final state = ref.read(checkoutControllerProvider);
                   _initiateRazorpayPayment(state);
                 },
-                child: const Text('Retry'),
+                child: const material.Text('Retry'),
               ),
             ],
           ),
@@ -730,94 +704,101 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       };
     } catch (e) {
       print('❌ Error getting user info: $e');
-      _showToast('Please login to continue with payment', Colors.red);
+      _showToast('Please login to continue with payment', material.Colors.red);
       context.pushReplacement('/login');
       return {'name': '', 'email': '', 'phone': ''};
     }
   }
 
-  Widget _buildFieldTile({
+  material.Widget _buildFieldTile({
     required String title,
     required String value,
     bool showPaymentIcon = false,
     String paymentMethod = '',
   }) {
-    return Container(
+    return material.Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+      padding: const material.EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 14,
+      ),
+      decoration: material.BoxDecoration(
+        color: material.Colors.white,
+        borderRadius: material.BorderRadius.circular(12),
         border:
             showPaymentIcon && paymentMethod == 'RazorPay'
-                ? Border.all(color: Colors.blue, width: 1)
+                ? material.Border.all(color: material.Colors.blue, width: 1)
                 : null,
       ),
-      child: Row(
+      child: material.Row(
         children: [
           if (showPaymentIcon) ...[
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
+            material.Container(
+              padding: const material.EdgeInsets.all(6),
+              decoration: material.BoxDecoration(
                 color: _getPaymentMethodColor(paymentMethod).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: material.BorderRadius.circular(6),
               ),
-              child: Icon(
+              child: material.Icon(
                 _getPaymentMethodIcon(paymentMethod),
                 size: 20,
                 color: _getPaymentMethodColor(paymentMethod),
               ),
             ),
-            const SizedBox(width: 12),
+            const material.SizedBox(width: 12),
           ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          material.Expanded(
+            child: material.Column(
+              crossAxisAlignment: material.CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTextStyles.greybody),
-                const SizedBox(height: 4),
-                Text(
+                material.Text(title, style: AppTextStyles.greybody),
+                const material.SizedBox(height: 4),
+                material.Text(
                   value,
                   style: AppTextStyles.csubblack,
-                  overflow: TextOverflow.ellipsis,
+                  overflow: material.TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+          const material.Icon(
+            material.Icons.arrow_forward_ios,
+            size: 16,
+            color: material.Colors.grey,
+          ),
         ],
       ),
     );
   }
 
-  IconData _getPaymentMethodIcon(String method) {
+  material.IconData _getPaymentMethodIcon(String method) {
     switch (method) {
       case 'RazorPay':
-        return Icons.payment;
+        return material.Icons.payment;
       case 'Stripe':
-        return Icons.credit_card;
+        return material.Icons.credit_card;
       case 'PayPal':
-        return Icons.account_balance_wallet;
+        return material.Icons.account_balance_wallet;
       default:
-        return Icons.payment;
+        return material.Icons.payment;
     }
   }
 
-  Color _getPaymentMethodColor(String method) {
+  material.Color _getPaymentMethodColor(String method) {
     switch (method) {
       case 'RazorPay':
-        return Colors.blue;
+        return material.Colors.blue;
       case 'Stripe':
-        return Colors.purple;
+        return material.Colors.purple;
       case 'PayPal':
-        return Colors.orange;
+        return material.Colors.orange;
       default:
-        return Colors.grey;
+        return material.Colors.grey;
     }
   }
 
   // Updated _buildCostRow method with discount styling
-  Widget _buildCostRow(
+  material.Widget _buildCostRow(
     String label,
     String value, {
     bool bold = false,
@@ -825,16 +806,21 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }) {
     final style =
         bold
-            ? AppTextStyles.csubblack.copyWith(fontWeight: FontWeight.w600)
+            ? AppTextStyles.csubblack.copyWith(
+              fontWeight: material.FontWeight.w600,
+            )
             : isDiscount
-            ? AppTextStyles.csubblack.copyWith(color: Colors.green)
+            ? AppTextStyles.csubblack.copyWith(color: material.Colors.green)
             : AppTextStyles.csubblack;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [Text(label, style: style), Text(value, style: style)],
+    return material.Padding(
+      padding: const material.EdgeInsets.symmetric(vertical: 6.0),
+      child: material.Row(
+        mainAxisAlignment: material.MainAxisAlignment.spaceBetween,
+        children: [
+          material.Text(label, style: style),
+          material.Text(value, style: style),
+        ],
       ),
     );
   }
