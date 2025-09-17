@@ -187,7 +187,7 @@ class ApiService {
     final response = await _dio.post(
       '/api/auth/user/Verify/',
       data: {
-        "email": email,
+        "email_or_username": email,
         "otp": otp,
       },
     );
