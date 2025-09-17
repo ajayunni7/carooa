@@ -196,74 +196,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String email,
     String phone,
     String password,
-    String role,
   ) async {
     try {
       state = state.copyWith(isLoading: true, error: null);
 
-      final Map<String, dynamic> response = await _apiService.register(
+      await _apiService.register(
         username,
         email,
         phone,
         password,
-        role,
       );
 
-      if (response.containsKey('token') || response.containsKey('access')) {
-        final tokens = _extractTokensFromResponse(response);
-
-        if (tokens['access'] != null) {
-          await StorageService.saveToken(tokens['access']!);
-
-          if (tokens['refresh'] != null) {
-            await StorageService.saveRefreshToken(tokens['refresh']!);
-          }
-
-          UserModel user;
-          if (response.containsKey('user') && response['user'] != null) {
-            user = UserModel.fromJson(response['user']);
-          } else {
-            try {
-              final userData = await _apiService.getCurrentUser(
-                tokens['access']!,
-              );
-              user = UserModel.fromJson(userData);
-            } catch (apiError) {
-              user = UserModel(
-                id: 1,
-                username: username,
-                email: email,
-                phone: phone,
-              );
-            }
-          }
-
-          await StorageService.saveUser(user);
-
-          state = state.copyWith(
-            isAuthenticated: true,
-            token: tokens['access'],
-            user: user,
-            isLoading: false,
-          );
-
-          try {
-            ref
-                .read(profileControllerProvider.notifier)
-                .setProfile(user.username, user.email, user.phone);
-          } catch (e) {
-            if (kDebugMode) {
-              print('⚠️ Profile controller error during registration: $e');
-            }
-          }
-
-          return true;
-        }
-      } else {
-        // Fallback: try to login with the registered credentials
-        await login(email, password);
-        return state.isAuthenticated;
-      }
+      // On successful registration, do not log in, just stop loading
+      state = state.copyWith(isLoading: false);
+      return true; // Indicate success
     } catch (error) {
       state = state.copyWith(
         isAuthenticated: false,
@@ -272,7 +218,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       return false;
     }
-    return false;
+  }
+
+  /// Verify Email
+  Future<bool> verifyEmail(String email, String otp) async {
+    try {
+      state = state.copyWith(isLoading: true, error: null);
+      await _apiService.verifyEmail(email, otp);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (error) {
+      state = state.copyWith(
+        error: _mapError(error),
+        isLoading: false,
+      );
+      return false;
+    }
   }
 
   /// Logout

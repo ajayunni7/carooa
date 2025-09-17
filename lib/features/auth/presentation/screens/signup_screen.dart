@@ -109,16 +109,18 @@ class SignupScreen extends ConsumerWidget {
               SizedBox(
                 width: SizeConfig.screenWidth,
                 child: ElevatedButton(
-                  onPressed: () {
-                    ref
+                  onPressed: () async {
+                    final success = await ref
                         .read(authProvider.notifier)
                         .register(
                           usernameController.text.trim(),
                           emailController.text.trim(),
                           phoneController.text.trim(),
                           passwordController.text.trim(),
-                          "User",
-                        ); // role = User
+                        );
+                    if (success) {
+                      context.pushNamed('email-verification', extra: emailController.text.trim());
+                    }
                   },
                   child: Text('Continue', style: AppTextStyles.csub),
                 ),
