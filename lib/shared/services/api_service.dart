@@ -156,7 +156,6 @@ class ApiService {
     String email,
     String phone,
     String password,
-    String role,
   ) async {
     if (kDebugMode) {
       print('📝 Registering user: $email');
@@ -169,12 +168,32 @@ class ApiService {
         "email": email,
         "phone": phone,
         "password": password,
-        "role": role,
       },
     );
 
     if (kDebugMode) {
       print('✅ Registration response: ${response.data}');
+    }
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Verify email with OTP
+  Future<Map<String, dynamic>> verifyEmail(String email, String otp) async {
+    if (kDebugMode) {
+      print('📧 Verifying email: $email with OTP');
+    }
+
+    final response = await _dio.post(
+      '/api/auth/user/Verify/',
+      data: {
+        "email_or_username": email,
+        "otp": otp,
+      },
+    );
+
+    if (kDebugMode) {
+      print('✅ Email verification response: ${response.data}');
     }
 
     return response.data as Map<String, dynamic>;
