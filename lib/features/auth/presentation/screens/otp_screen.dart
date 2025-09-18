@@ -49,11 +49,28 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           .read(authProvider.notifier)
           .verifyEmail(widget.email!, otp);
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Email verified successfully. Please log in.')),
+        await showDialog(
+          context: context,
+          builder:
+              (context) => AlertDialog(
+                backgroundColor: AppColors.white,
+                title: const Text('Success!'),
+                content: const Text(
+                  'Your email has been verified successfully.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
         );
-        context.go('/login');
+        if (mounted) {
+          context.go('/login');
+        }
       }
     }
   }
@@ -64,9 +81,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
     ref.listen<AuthState>(authProvider, (_, next) {
       if (next.error != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(next.error!)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(next.error!)));
       }
     });
 
@@ -142,9 +159,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               width: SizeConfig.screenWidth,
               child: ElevatedButton(
                 onPressed: authState.isLoading ? null : _submit,
-                child: authState.isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Text('Continue', style: AppTextStyles.csub),
+                child:
+                    authState.isLoading
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : Text('Continue', style: AppTextStyles.csub),
               ),
             ),
             SizedBox(height: SizeConfig.width(20)),
