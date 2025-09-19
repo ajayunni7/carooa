@@ -653,45 +653,49 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     }
 
     if (orderState.orders.isEmpty) {
-      return Column(
-        children: [
-          const SizedBox(height: 50),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Image(image: AssetImage('assets/images/orderplaced.png')),
-                const SizedBox(height: 20),
-                const Text(
-                  'No Orders yet',
-                  style: TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w400,
-                    color: Colors.black87,
+      return Center(
+        child: Column(
+          children: [
+            const SizedBox(height: 50),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Image(
+                    image: AssetImage('assets/images/orderplaced.png'),
                   ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: 190,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'No Orders yet',
+                    style: TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 190,
+                    height: 48,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      onPressed: () => context.go('/home'),
+                      child: const Text(
+                        'Explore Categories',
+                        style: TextStyle(fontSize: 16, color: AppColors.white),
                       ),
                     ),
-                    onPressed: () => context.go('/home'),
-                    child: const Text(
-                      'Explore Categories',
-                      style: TextStyle(fontSize: 16, color: AppColors.white),
-                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
 

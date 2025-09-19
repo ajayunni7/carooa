@@ -216,7 +216,7 @@ class RazorpayManager {
   void _handlePaymentSuccess(PaymentSuccessResponse response) {
     print('✅ Payment successful!');
     print('💳 Payment ID: ${response.paymentId}');
-    print('📦 Order ID: ${response.orderId}');
+    print('📦 Order ID: ${response.paymentId}');
     print('🔐 Signature: ${response.signature}');
 
     if (onPaymentSuccess != null) {

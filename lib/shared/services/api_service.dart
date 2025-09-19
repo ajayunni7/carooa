@@ -250,8 +250,9 @@ class ApiService {
     String username,
     String email,
     String phone,
-    String password,
-  ) async {
+    String password, {
+    String? deviceToken,
+  }) async {
     if (kDebugMode) {
       print('📝 ===== REGISTRATION START =====');
       print('📝 Username: $username');
@@ -264,37 +265,41 @@ class ApiService {
       );
     }
 
-    try {
-      final response = await _dio.post(
-        '/api/auth/user/register/',
-        data: {
-          "username": username,
-          "email": email,
-          "phone": phone,
-          "password": password,
-        },
-      );
+    final response = await _dio.post(
+      '/api/auth/user/register/',
+      data: {
+        "username": username,
+        "email": email,
+        "phone": phone,
+        "password": password,
+        if (deviceToken != null && deviceToken.isNotEmpty)
+          "device_token": deviceToken,
+      },
+    );
 
-      if (kDebugMode) {
-        print('✅ Registration SUCCESS!');
-        print('✅ Response status: ${response.statusCode}');
-        print('✅ Response data: ${response.data}');
-        print('📝 ===== REGISTRATION END =====');
-      }
-
-      return response.data as Map<String, dynamic>;
-    } catch (error) {
-      if (kDebugMode) {
-        print('❌ Registration FAILED!');
-        print('❌ Error: $error');
-        if (error is DioException) {
-          print('❌ Status code: ${error.response?.statusCode}');
-          print('❌ Response data: ${error.response?.data}');
-        }
-        print('📝 ===== REGISTRATION END =====');
-      }
-      rethrow;
+    if (kDebugMode) {
+      print('✅ Registration response: ${response.data}');
     }
+
+    return response.data as Map<String, dynamic>;
+  }
+
+  /// Verify email with OTP
+  Future<Map<String, dynamic>> verifyEmail(String email, String otp) async {
+    if (kDebugMode) {
+      print('📧 Verifying email: $email with OTP');
+    }
+
+    final response = await _dio.post(
+      '/api/auth/user/Verify/',
+      data: {"email_or_username": email, "otp": otp},
+    );
+
+    if (kDebugMode) {
+      print('✅ Email verification response: ${response.data}');
+    }
+
+    return response.data as Map<String, dynamic>;
   }
 
   /// Get current user from the /me endpoint

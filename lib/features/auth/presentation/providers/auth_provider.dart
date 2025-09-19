@@ -6,6 +6,7 @@ import 'package:caracess/features/auth/data/models/user_model.dart';
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:convert';
 import 'dart:convert' show base64Url, utf8;
 
@@ -218,73 +219,35 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       state = state.copyWith(isLoading: true, error: null);
 
-      final Map<String, dynamic> response = await _apiService.register(
+      // Try to include device token but don't fail if unavailable
+      String? deviceToken;
+      try {
+        // Defer import to avoid platform issues; dynamic via Firebase Messaging
+        // ignore: avoid_dynamic_calls
+        final messaging = await Future.sync(() => FirebaseMessaging.instance);
+        String? apns = await messaging.getAPNSToken();
+        if (apns == null) {
+          // Simulator often has none; still attempt FCM which may work on Android
+          deviceToken = await messaging.getToken();
+        } else {
+          deviceToken = await messaging.getToken();
+        }
+      } catch (_) {
+        // As a last resort, use a stable placeholder so backend field is present
+        deviceToken = null;
+      }
+
+      await _apiService.register(
         username,
         email,
         phone,
         password,
+        deviceToken: deviceToken,
       );
 
-      if (kDebugMode) {
-        print('🚀 API Service register completed');
-        print('🚀 Response: $response');
-      }
-
-      if (response.containsKey('token') || response.containsKey('access')) {
-        final tokens = _extractTokensFromResponse(response);
-
-        if (tokens['access'] != null) {
-          await StorageService.saveToken(tokens['access']!);
-
-          if (tokens['refresh'] != null) {
-            await StorageService.saveRefreshToken(tokens['refresh']!);
-          }
-
-          UserModel user;
-          if (response.containsKey('user') && response['user'] != null) {
-            user = UserModel.fromJson(response['user']);
-          } else {
-            try {
-              final userData = await _apiService.getCurrentUser(
-                tokens['access']!,
-              );
-              user = UserModel.fromJson(userData);
-            } catch (apiError) {
-              user = UserModel(
-                id: 1,
-                username: username,
-                email: email,
-                phone: '', // Phone not provided in new API structure
-              );
-            }
-          }
-
-          await StorageService.saveUser(user);
-
-          state = state.copyWith(
-            isAuthenticated: true,
-            token: tokens['access'],
-            user: user,
-            isLoading: false,
-          );
-
-          try {
-            ref
-                .read(profileControllerProvider.notifier)
-                .setProfile(user.username, user.email, user.phone);
-          } catch (e) {
-            if (kDebugMode) {
-              print('⚠️ Profile controller error during registration: $e');
-            }
-          }
-
-          return true;
-        }
-      } else {
-        // Fallback: try to login with the registered credentials
-        await login(email, password);
-        return state.isAuthenticated;
-      }
+      // On successful registration, do not log in, just stop loading
+      state = state.copyWith(isLoading: false);
+      return true; // Indicate success
     } catch (error) {
       state = state.copyWith(
         isAuthenticated: false,
@@ -293,89 +256,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
       );
       return false;
     }
-    return false;
   }
 
-  /// Send OTP for email verification
-  Future<bool> sendOtp(String email) async {
+  /// Verify Email
+  Future<bool> verifyEmail(String email, String otp) async {
     try {
-      if (kDebugMode) {
-        print('📧 ===== AUTH PROVIDER SEND OTP START =====');
-        print('📧 Email: $email');
-      }
-
       state = state.copyWith(isLoading: true, error: null);
-
-      final response = await _apiService.sendOtp(email);
-
-      if (kDebugMode) {
-        print('📧 API Service sendOtp completed');
-        print('📧 Response: $response');
-      }
-
-      if (response['status'] == 'success' || response['message'] != null) {
-        state = state.copyWith(
-          isOtpSent: true,
-          pendingEmail: email,
-          isLoading: false,
-          error: null,
-        );
-        return true;
-      } else {
-        state = state.copyWith(
-          isLoading: false,
-          error: response['message'] ?? 'Failed to send OTP',
-        );
-        return false;
-      }
+      await _apiService.verifyEmail(email, otp);
+      state = state.copyWith(isLoading: false);
+      return true;
     } catch (error) {
-      state = state.copyWith(isLoading: false, error: _mapError(error));
+      state = state.copyWith(error: _mapError(error), isLoading: false);
       return false;
     }
-  }
-
-  /// Verify OTP for email verification
-  Future<bool> verifyOtp(String email, String otp) async {
-    try {
-      if (kDebugMode) {
-        print('🔐 ===== AUTH PROVIDER VERIFY OTP START =====');
-        print('🔐 Email: $email');
-        print('🔐 OTP: $otp');
-      }
-
-      state = state.copyWith(isLoading: true, error: null);
-
-      final response = await _apiService.verifyOtp(email, otp);
-
-      if (kDebugMode) {
-        print('🔐 API Service verifyOtp completed');
-        print('🔐 Response: $response');
-      }
-
-      if (response['status'] == 'success' || response['verified'] == true) {
-        state = state.copyWith(
-          isOtpSent: false,
-          pendingEmail: null,
-          isLoading: false,
-          error: null,
-        );
-        return true;
-      } else {
-        state = state.copyWith(
-          isLoading: false,
-          error: response['message'] ?? 'Invalid OTP',
-        );
-        return false;
-      }
-    } catch (error) {
-      state = state.copyWith(isLoading: false, error: _mapError(error));
-      return false;
-    }
-  }
-
-  /// Clear OTP state
-  void clearOtpState() {
-    state = state.copyWith(isOtpSent: false, pendingEmail: null, error: null);
   }
 
   /// Logout

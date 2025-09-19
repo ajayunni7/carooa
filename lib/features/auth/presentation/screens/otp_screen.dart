@@ -9,7 +9,6 @@ import 'package:go_router/go_router.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String? email;
-
   const OtpScreen({super.key, this.email});
 
   @override
@@ -17,113 +16,76 @@ class OtpScreen extends ConsumerStatefulWidget {
 }
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
-  final List<TextEditingController> _otpControllers = List.generate(
-    6,
-    (index) => TextEditingController(),
-  );
-  final List<FocusNode> _focusNodes = List.generate(6, (index) => FocusNode());
+  final _otpControllers = List.generate(4, (_) => TextEditingController());
+  final _focusNodes = List.generate(4, (_) => FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    for (int i = 0; i < 4; i++) {
+      _otpControllers[i].addListener(() {
+        if (_otpControllers[i].text.length == 1 && i < 3) {
+          _focusNodes[i + 1].requestFocus();
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
     for (var controller in _otpControllers) {
       controller.dispose();
     }
-    for (var focusNode in _focusNodes) {
-      focusNode.dispose();
+    for (var node in _focusNodes) {
+      node.dispose();
     }
     super.dispose();
   }
 
-  String get _otpCode {
-    return _otpControllers.map((controller) => controller.text).join();
-  }
-
-  void _onOtpChanged(int index, String value) {
-    if (value.length == 1) {
-      if (index < 5) {
-        _focusNodes[index + 1].requestFocus();
-      } else {
-        _focusNodes[index].unfocus();
-      }
-    } else if (value.isEmpty && index > 0) {
-      _focusNodes[index - 1].requestFocus();
-    }
-  }
-
-  Future<void> _verifyOtp() async {
-    if (_otpCode.length != 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter complete OTP')),
-      );
-      return;
-    }
-
-    final email = widget.email ?? ref.read(authProvider).pendingEmail;
-    if (email == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Email not found')));
-      return;
-    }
-
-    final success = await ref
-        .read(authProvider.notifier)
-        .verifyOtp(email, _otpCode);
-
-    if (success) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Email verified successfully!')),
+  void _submit() async {
+    final otp = _otpControllers.map((c) => c.text).join();
+    if (otp.length == 4 && widget.email != null) {
+      final success = await ref
+          .read(authProvider.notifier)
+          .verifyEmail(widget.email!, otp);
+      if (success) {
+        await showDialog(
+          context: context,
+          builder:
+              (context) => AlertDialog(
+                backgroundColor: AppColors.white,
+                title: const Text('Success!'),
+                content: const Text(
+                  'Your email has been verified successfully.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('OK'),
+                  ),
+                ],
+              ),
         );
-        context.go('/home');
-      }
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ref.read(authProvider).error ?? 'OTP verification failed',
-            ),
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _resendOtp() async {
-    final email = widget.email ?? ref.read(authProvider).pendingEmail;
-    if (email == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Email not found')));
-      return;
-    }
-
-    final success = await ref.read(authProvider.notifier).sendOtp(email);
-
-    if (success) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('OTP sent successfully!')));
-      }
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ref.read(authProvider).error ?? 'Failed to resend OTP',
-            ),
-          ),
-        );
+        if (mounted) {
+          context.go('/login');
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final auth = ref.watch(authProvider);
-    final email = widget.email ?? auth.pendingEmail ?? 'your email';
+    final authState = ref.watch(authProvider);
+
+    ref.listen<AuthState>(authProvider, (_, next) {
+      if (next.error != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(next.error!)));
+      }
+    });
 
     return Scaffold(
       body: Padding(
@@ -144,7 +106,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 ),
                 height: SizeConfig.width(50),
                 width: SizeConfig.width(50),
-                child: Icon(
+                child: const Icon(
                   Icons.arrow_back_ios_new,
                   size: 20,
                   color: Colors.black,
@@ -155,7 +117,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             Text('Verification', style: AppTextStyles.cheading),
             SizedBox(height: SizeConfig.width(20)),
             Text(
-              'Enter the 6-digit code sent to $email',
+              widget.email != null
+                  ? 'Enter the OTP sent to ${widget.email}'
+                  : 'Enter the OTP sent to your email/mobile number.',
               style: AppTextStyles.greybody,
             ),
             SizedBox(height: SizeConfig.width(20)),
@@ -164,15 +128,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               child: Form(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(
-                    6,
-                    (index) => SizedBox(
+                  children: List.generate(4, (index) {
+                    return SizedBox(
                       height: SizeConfig.width(52),
                       width: SizeConfig.width(48),
                       child: TextFormField(
                         controller: _otpControllers[index],
                         focusNode: _focusNodes[index],
-                        onChanged: (value) => _onOtpChanged(index, value),
                         decoration: InputDecoration(
                           border: InputBorder.none,
                           filled: true,
@@ -181,7 +143,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                             borderSide: BorderSide(color: AppColors.primary),
                           ),
                         ),
-                        obscureText: true,
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         inputFormatters: [
@@ -189,30 +150,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                 ),
               ),
             ),
             SizedBox(
               width: SizeConfig.screenWidth,
               child: ElevatedButton(
-                onPressed: auth.isLoading ? null : _verifyOtp,
+                onPressed: authState.isLoading ? null : _submit,
                 child:
-                    auth.isLoading
+                    authState.isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : Text('Verify OTP', style: AppTextStyles.csub),
+                        : Text('Continue', style: AppTextStyles.csub),
               ),
             ),
-            if (auth.error != null)
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  auth.error!,
-                  style: const TextStyle(color: Colors.red),
-                  textAlign: TextAlign.center,
-                ),
-              ),
             SizedBox(height: SizeConfig.width(20)),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -222,7 +174,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   style: AppTextStyles.blackbody,
                 ),
                 TextButton(
-                  onPressed: auth.isLoading ? null : _resendOtp,
+                  onPressed: () {},
+                  // auth.isLoading ? null : _resendOtp,
                   child: Text('Resend OTP', style: AppTextStyles.purplebody),
                 ),
               ],
