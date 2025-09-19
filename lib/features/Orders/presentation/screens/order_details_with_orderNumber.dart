@@ -1,130 +1,11 @@
-import 'package:caracess/features/Orders/presentation/widgets/OrderItemsCard.dart';
-import 'package:caracess/features/Orders/presentation/widgets/TimelineItem.dart';
 import 'package:caracess/features/Orders/controller/order_controller.dart';
 import 'package:caracess/features/Orders/presentation/widgets/TimelineItemWithLine.dart';
-import 'package:caracess/features/Orders/presentation/widgets/buildDetailsCard.dart';
-import 'package:caracess/features/Orders/data/service/order_service.dart';
+import 'package:caracess/features/Orders/presentation/widgets/OrderItemsCard.dart';
 import 'package:caracess/features/Orders/data/model/order_model.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-class InteractiveRatingSection extends StatefulWidget {
-  final Function(int rating)? onRatingChanged;
-  final int initialRating;
-
-  const InteractiveRatingSection({
-    Key? key,
-    this.onRatingChanged,
-    this.initialRating = 0,
-  }) : super(key: key);
-
-  @override
-  State<InteractiveRatingSection> createState() =>
-      _InteractiveRatingSectionState();
-}
-
-class _InteractiveRatingSectionState extends State<InteractiveRatingSection> {
-  int currentRating = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    currentRating = widget.initialRating;
-  }
-
-  void _updateRating(int rating) {
-    setState(() {
-      currentRating = rating;
-    });
-
-    if (widget.onRatingChanged != null) {
-      widget.onRatingChanged!(rating);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Rate your Delivery Experience',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: Colors.black,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: List.generate(5, (index) {
-              final starIndex = index + 1;
-              final isSelected = starIndex <= currentRating;
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: GestureDetector(
-                  onTap: () => _updateRating(starIndex),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(
-                      isSelected ? Icons.star : Icons.star_border,
-                      size: 32,
-                      color: isSelected ? Colors.amber : Colors.grey.shade400,
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-          if (currentRating > 0) ...[
-            const SizedBox(height: 12),
-            Text(
-              _getRatingText(currentRating),
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  String _getRatingText(int rating) {
-    switch (rating) {
-      case 1:
-        return 'Poor';
-      case 2:
-        return 'Fair';
-      case 3:
-        return 'Good';
-      case 4:
-        return 'Very Good';
-      case 5:
-        return 'Excellent';
-      default:
-        return '';
-    }
-  }
-}
 
 Widget buildTimelineWithConnectedLine({
   required bool isOrderPlaced,
@@ -239,7 +120,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
   bool isLoading = true;
   bool isCancelling = false;
   String? error;
-  int currentRating = 0;
+  Map<String, dynamic>? addressDetails;
 
   @override
   void initState() {
@@ -255,12 +136,34 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       });
 
       final orderService = ref.read(orderServiceProvider);
-      final orderData = await orderService.getOrderById(widget.orderId);
+      final orderData = await orderService.getOrderById(
+        int.parse(widget.orderId),
+      );
+
+      // Fetch address details if shipping address ID exists
+      Map<String, dynamic>? addressData;
+      if (orderData.shippingAddress != 0) {
+        try {
+          addressData = await orderService.getAddressById(
+            orderData.shippingAddress,
+          );
+        } catch (e) {
+          print('❌ Error fetching address details: $e');
+          // Continue without address details
+        }
+      }
 
       setState(() {
         order = orderData;
+        addressDetails = addressData;
         isLoading = false;
       });
+
+      // Debug print to verify payment method is loaded
+      print('🔍 Order loaded - Payment Method: ${orderData.paymentMethod}');
+      print('🔍 Order loaded - Total Price: ${orderData.totalPrice}');
+      print('🔍 Order loaded - Tax: ${orderData.tax}');
+      print('🔍 Order loaded - Shipping Cost: ${orderData.shippingCost}');
     } catch (e) {
       setState(() {
         error = e.toString();
@@ -272,16 +175,45 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
   Future<void> _cancelOrder() async {
     if (order == null) return;
 
+    // Show confirmation dialog
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Cancel Order'),
+          content: const Text(
+            'Are you sure you want to cancel this order? This action cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('No'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Yes, Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
     try {
       setState(() {
         isCancelling = true;
       });
 
-      final orderService = ref.read(orderServiceProvider);
-      await orderService.cancelOrder(widget.orderId);
+      final orderController = ref.read(orderControllerProvider.notifier);
+      await orderController.cancelOrder(int.parse(widget.orderId));
 
       // Refresh order details after cancellation
       await _loadOrderDetails();
+
+      // Also refresh the orders list to ensure consistency
+      await orderController.refreshOrders();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -290,6 +222,12 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
             backgroundColor: Colors.green,
           ),
         );
+
+        // Navigate back to orders screen with Cancelled filter selected
+        print('🔄 Navigating to orders screen with cancelled filter');
+
+        // Navigate to orders screen with cancelled filter parameter
+        context.go('/orders?filter=cancelled');
       }
     } catch (e) {
       if (mounted) {
@@ -313,8 +251,8 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
     if (order == null) return;
 
     try {
-      final orderService = ref.read(orderServiceProvider);
-      final trackingData = await orderService.trackOrder(widget.orderId);
+      // For now, just show a message that tracking is not available
+      final trackingData = 'Order tracking feature coming soon!';
 
       if (mounted) {
         // Show tracking information in a dialog or navigate to tracking screen
@@ -345,19 +283,19 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
     }
   }
 
-  void _onRatingChanged(int rating) {
-    setState(() {
-      currentRating = rating;
-    });
-    // TODO: Submit rating to API
-  }
-
   @override
   Widget build(BuildContext context) {
+    print(
+      '🏗️ OrderDetailsScreen build() called for order ID: ${widget.orderId}',
+    );
+    print('🏗️ Order is null: ${order == null}');
+    if (order != null) {
+      print('🏗️ Order has ${order!.items.length} items');
+    }
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        title: const Text('Order Details'),
+        title: Text('Order #${widget.orderId}'),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
         elevation: 0,
@@ -422,19 +360,6 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                     children: [
                       const SizedBox(height: 16),
 
-                      // Rating Section (only show for delivered orders)
-                      if (order!.status == 'delivered')
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: InteractiveRatingSection(
-                            initialRating: currentRating,
-                            onRatingChanged: _onRatingChanged,
-                          ),
-                        ),
-
-                      if (order!.status == 'delivered')
-                        const SizedBox(height: 24),
-
                       // Order Status Timeline
                       Container(
                         margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -464,13 +389,23 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                       const SizedBox(height: 24),
 
                       // Cancel Order Button (only show for cancellable orders)
-                      if (['pending', 'confirmed'].contains(order!.status))
+                      if ([
+                        'pending',
+                        'confirmed',
+                        'processing',
+                        'paid',
+                      ].contains(order!.status.toLowerCase()))
                         buildCancelOrderButton(
                           onCancel: _cancelOrder,
                           isLoading: isCancelling,
                         ),
 
-                      if (['pending', 'confirmed'].contains(order!.status))
+                      if ([
+                        'pending',
+                        'confirmed',
+                        'processing',
+                        'paid',
+                      ].contains(order!.status.toLowerCase()))
                         const SizedBox(height: 24),
 
                       // Order Items Section
@@ -500,11 +435,107 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
-                            OrderItemsCard(
-                              orderItems: order!.items,
-                              onViewAll: () {
-                                // TODO: Navigate to detailed order items view
+                            // Display order items using OrderItemsCard
+                            FutureBuilder<List<OrderProductUI>>(
+                              future: _fetchOrderItemsWithDetails(),
+                              builder: (context, snapshot) {
+                                print(
+                                  '🛍️ FutureBuilder state: ${snapshot.connectionState}',
+                                );
+                                print(
+                                  '🛍️ FutureBuilder hasData: ${snapshot.hasData}',
+                                );
+                                print(
+                                  '🛍️ FutureBuilder hasError: ${snapshot.hasError}',
+                                );
+                                if (snapshot.hasError) {
+                                  print(
+                                    '🛍️ FutureBuilder error: ${snapshot.error}',
+                                  );
+                                }
+
+                                if (snapshot.connectionState ==
+                                    ConnectionState.waiting) {
+                                  print('🛍️ Showing loading indicator');
+                                  return const Center(
+                                    child: CircularProgressIndicator(),
+                                  );
+                                }
+
+                                if (snapshot.hasError) {
+                                  print('🛍️ Showing error: ${snapshot.error}');
+                                  return Center(
+                                    child: Text(
+                                      'Error loading products: ${snapshot.error}',
+                                    ),
+                                  );
+                                }
+
+                                final orderProducts = snapshot.data ?? [];
+                                print(
+                                  '🛍️ OrderProducts count: ${orderProducts.length}',
+                                );
+
+                                return OrderItemsCard(
+                                  orderItems: orderProducts,
+                                  onViewAll: () {
+                                    // Navigate to order items screen
+                                    print(
+                                      'View All button pressed for order ID: ${order!.id}',
+                                    );
+                                    context.push('/order-items/${order!.id}');
+                                  },
+                                );
                               },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Payment Details Section
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Payment Details',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            _buildSummaryRow(
+                              'Payment Method',
+                              _formatPaymentMethod(order!.paymentMethod),
+                            ),
+                            _buildSummaryRow(
+                              'Total Amount',
+                              '\$${order!.totalPrice.toStringAsFixed(2)}',
+                            ),
+                            _buildSummaryRow(
+                              'Tax',
+                              '\$${order!.tax.toStringAsFixed(2)}',
+                            ),
+                            _buildSummaryRow(
+                              'Shipping Cost',
+                              '\$${order!.shippingCost.toStringAsFixed(2)}',
                             ),
                           ],
                         ),
@@ -549,13 +580,13 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                               order!.items.length.toString(),
                             ),
                             _buildSummaryRow(
-                              'Total Amount',
-                              '\$${order!.totalPrice.toStringAsFixed(2)}',
+                              'Order Date',
+                              _formatOrderDate(order!.createdAt),
                             ),
                             if (order!.shippingAddress != 0)
                               _buildSummaryRow(
                                 'Shipping Address',
-                                order!.shippingAddress.toString(),
+                                _formatAddress(addressDetails),
                               ),
                           ],
                         ),
@@ -590,5 +621,160 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
         ],
       ),
     );
+  }
+
+  String _formatAddress(Map<String, dynamic>? addressData) {
+    if (addressData == null) {
+      return 'Address not available';
+    }
+
+    try {
+      final line1 = addressData['line1'] ?? '';
+      final line2 = addressData['line2'] ?? '';
+      final city = addressData['city'] ?? '';
+      final state = addressData['state'] ?? '';
+      final postalCode = addressData['postal_code'] ?? '';
+      final country = addressData['country'] ?? '';
+
+      // Format the address nicely
+      final addressParts = <String>[];
+
+      if (line1.isNotEmpty) addressParts.add(line1);
+      if (line2.isNotEmpty) addressParts.add(line2);
+      if (city.isNotEmpty) addressParts.add(city);
+      if (state.isNotEmpty) addressParts.add(state);
+      if (postalCode.isNotEmpty) addressParts.add(postalCode);
+      if (country.isNotEmpty) addressParts.add(country);
+
+      return addressParts.join(', ');
+    } catch (e) {
+      print('❌ Error formatting address: $e');
+      return 'Address format error';
+    }
+  }
+
+  String _formatPaymentMethod(String paymentMethod) {
+    switch (paymentMethod.toLowerCase()) {
+      case 'razorpay':
+        return 'Razorpay';
+      case 'stripe':
+        return 'Stripe';
+      case 'paypal':
+        return 'PayPal';
+      case 'cod':
+        return 'Cash on Delivery';
+      case 'card':
+        return 'Credit/Debit Card';
+      case 'upi':
+        return 'UPI';
+      case 'netbanking':
+        return 'Net Banking';
+      default:
+        return paymentMethod.toUpperCase();
+    }
+  }
+
+  String _formatOrderDate(DateTime date) {
+    final months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  Future<List<OrderProductUI>> _fetchOrderItemsWithDetails() async {
+    print('🛍️ _fetchOrderItemsWithDetails called');
+    if (order == null) {
+      print('❌ Order is null, returning empty list');
+      return [];
+    }
+
+    print('🛍️ Order has ${order!.items.length} items');
+    final orderService = ref.read(orderServiceProvider);
+    final List<OrderProductUI> orderProducts = [];
+
+    for (final item in order!.items) {
+      print(
+        '🛍️ Processing item: product ID ${item.product}, quantity ${item.quantity}',
+      );
+      print(
+        '🛍️ Item data - Name: ${item.productName}, Price: ${item.productPrice}, Image: ${item.productImage}',
+      );
+
+      // Since OrderItem doesn't contain product details, fetch from API
+      String productName = 'Product #${item.product}';
+      String productImage = '';
+      double productPrice = 0.0;
+      double productRating = 0.0;
+
+      try {
+        print(
+          '🛍️ Fetching product details from API for product ID: ${item.product}',
+        );
+        final productDetails = await orderService.getProductById(item.product);
+
+        if (productDetails != null) {
+          productName = productDetails['name'] ?? 'Product #${item.product}';
+          productImage = productDetails['image'] ?? '';
+
+          // Handle price conversion - API returns String, need to parse it
+          final priceValue = productDetails['price'];
+          if (priceValue is String) {
+            productPrice = double.tryParse(priceValue) ?? 0.0;
+          } else if (priceValue is num) {
+            productPrice = priceValue.toDouble();
+          } else {
+            productPrice = 0.0;
+          }
+
+          // Handle rating conversion
+          final ratingValue = productDetails['rating'];
+          if (ratingValue is String) {
+            productRating = double.tryParse(ratingValue) ?? 0.0;
+          } else if (ratingValue is num) {
+            productRating = ratingValue.toDouble();
+          } else {
+            productRating = 0.0;
+          }
+
+          print(
+            '✅ Product data from API: $productName, ₹$productPrice, Image: $productImage',
+          );
+        } else {
+          print('❌ No product details found for product ID: ${item.product}');
+          // Use fallback data - at least show the product ID
+          productName = 'Product #${item.product} (Not Found)';
+        }
+      } catch (e) {
+        print('❌ Error fetching product ${item.product}: $e');
+        // Use fallback data - at least show the product ID
+        productName = 'Product #${item.product} (Error)';
+      }
+
+      orderProducts.add(
+        OrderProductUI(
+          name: productName,
+          imageUrl: productImage,
+          price: productPrice,
+          quantity: item.quantity,
+          rating: productRating,
+          productId: item.product, // Add product ID for API calls
+        ),
+      );
+    }
+
+    print('🛍️ Returning ${orderProducts.length} order products');
+    return orderProducts;
   }
 }

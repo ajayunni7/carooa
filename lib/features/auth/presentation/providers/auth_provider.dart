@@ -15,6 +15,8 @@ class AuthState {
   final String? error;
   final UserModel? user;
   final bool isLoading;
+  final bool isOtpSent;
+  final String? pendingEmail;
 
   AuthState({
     this.isAuthenticated = false,
@@ -22,6 +24,8 @@ class AuthState {
     this.token,
     this.user,
     this.isLoading = false,
+    this.isOtpSent = false,
+    this.pendingEmail,
   });
 
   factory AuthState.initial() => AuthState(
@@ -30,6 +34,8 @@ class AuthState {
     error: null,
     user: null,
     isLoading: false,
+    isOtpSent: false,
+    pendingEmail: null,
   );
 
   AuthState copyWith({
@@ -38,6 +44,8 @@ class AuthState {
     String? error,
     UserModel? user,
     bool? isLoading,
+    bool? isOtpSent,
+    String? pendingEmail,
   }) {
     return AuthState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
@@ -45,6 +53,8 @@ class AuthState {
       error: error ?? this.error,
       user: user ?? this.user,
       isLoading: isLoading ?? this.isLoading,
+      isOtpSent: isOtpSent ?? this.isOtpSent,
+      pendingEmail: pendingEmail ?? this.pendingEmail,
     );
   }
 }
@@ -190,15 +200,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  /// Register
+  /// Register - Updated to match new API endpoint structure
   Future<bool> register(
     String username,
     String email,
     String phone,
     String password,
-    String role,
   ) async {
     try {
+      if (kDebugMode) {
+        print('🚀 ===== AUTH PROVIDER REGISTER START =====');
+        print('🚀 Username: $username');
+        print('🚀 Email: $email');
+        print('🚀 Phone: $phone');
+        print('🚀 Password length: ${password.length}');
+      }
+
       state = state.copyWith(isLoading: true, error: null);
 
       final Map<String, dynamic> response = await _apiService.register(
@@ -206,8 +223,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         email,
         phone,
         password,
-        role,
       );
+
+      if (kDebugMode) {
+        print('🚀 API Service register completed');
+        print('🚀 Response: $response');
+      }
 
       if (response.containsKey('token') || response.containsKey('access')) {
         final tokens = _extractTokensFromResponse(response);
@@ -233,7 +254,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
                 id: 1,
                 username: username,
                 email: email,
-                phone: phone,
+                phone: '', // Phone not provided in new API structure
               );
             }
           }
@@ -275,6 +296,88 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return false;
   }
 
+  /// Send OTP for email verification
+  Future<bool> sendOtp(String email) async {
+    try {
+      if (kDebugMode) {
+        print('📧 ===== AUTH PROVIDER SEND OTP START =====');
+        print('📧 Email: $email');
+      }
+
+      state = state.copyWith(isLoading: true, error: null);
+
+      final response = await _apiService.sendOtp(email);
+
+      if (kDebugMode) {
+        print('📧 API Service sendOtp completed');
+        print('📧 Response: $response');
+      }
+
+      if (response['status'] == 'success' || response['message'] != null) {
+        state = state.copyWith(
+          isOtpSent: true,
+          pendingEmail: email,
+          isLoading: false,
+          error: null,
+        );
+        return true;
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          error: response['message'] ?? 'Failed to send OTP',
+        );
+        return false;
+      }
+    } catch (error) {
+      state = state.copyWith(isLoading: false, error: _mapError(error));
+      return false;
+    }
+  }
+
+  /// Verify OTP for email verification
+  Future<bool> verifyOtp(String email, String otp) async {
+    try {
+      if (kDebugMode) {
+        print('🔐 ===== AUTH PROVIDER VERIFY OTP START =====');
+        print('🔐 Email: $email');
+        print('🔐 OTP: $otp');
+      }
+
+      state = state.copyWith(isLoading: true, error: null);
+
+      final response = await _apiService.verifyOtp(email, otp);
+
+      if (kDebugMode) {
+        print('🔐 API Service verifyOtp completed');
+        print('🔐 Response: $response');
+      }
+
+      if (response['status'] == 'success' || response['verified'] == true) {
+        state = state.copyWith(
+          isOtpSent: false,
+          pendingEmail: null,
+          isLoading: false,
+          error: null,
+        );
+        return true;
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          error: response['message'] ?? 'Invalid OTP',
+        );
+        return false;
+      }
+    } catch (error) {
+      state = state.copyWith(isLoading: false, error: _mapError(error));
+      return false;
+    }
+  }
+
+  /// Clear OTP state
+  void clearOtpState() {
+    state = state.copyWith(isOtpSent: false, pendingEmail: null, error: null);
+  }
+
   /// Logout
   Future<void> logout() async {
     try {
@@ -300,12 +403,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
   void updateToken(String newToken) {
     print('🔄 AuthProvider.updateToken called with new token');
     print('  - Previous isAuthenticated: ${state.isAuthenticated}');
+    print('  - Previous token: ${state.token?.substring(0, 20)}...');
+    print('  - New token: ${newToken.substring(0, 20)}...');
+
     state = state.copyWith(
       token: newToken,
       isAuthenticated:
           true, // Ensure user is marked as authenticated after token refresh
     );
+
     print('  - New isAuthenticated: ${state.isAuthenticated}');
+    print('✅ Token updated successfully in auth provider');
   }
 
   /// Refresh user data from the backend

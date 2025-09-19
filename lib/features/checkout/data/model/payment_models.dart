@@ -19,14 +19,24 @@ class CheckoutRequest {
 class CheckoutItem {
   final int product;
   final int quantity;
+  final double price;
 
-  CheckoutItem({required this.product, required this.quantity});
+  CheckoutItem({
+    required this.product,
+    required this.quantity,
+    required this.price,
+  });
 
-  Map<String, dynamic> toJson() => {'product': product, 'quantity': quantity};
+  Map<String, dynamic> toJson() => {
+    'product': product,
+    'quantity': quantity,
+    'price': price,
+  };
 
   factory CheckoutItem.fromJson(Map<String, dynamic> json) => CheckoutItem(
     product: json['product'] as int,
     quantity: json['quantity'] as int,
+    price: (json['price'] ?? 0.0).toDouble(),
   );
 }
 

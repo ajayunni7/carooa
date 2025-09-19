@@ -108,23 +108,63 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     if (cartState.status == CartStatus.error) {
       return Scaffold(
         backgroundColor: AppColors.bgColor,
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Error: ${cartState.errorMessage}',
-                style: AppTextStyles.cheading,
-                textAlign: TextAlign.center,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  Text(
+                    cartState.errorMessage?.contains(
+                              'User not authenticated',
+                            ) ==
+                            true
+                        ? 'Please login to view your cart'
+                        : 'Something went wrong',
+                    style: AppTextStyles.cheading,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 8),
+                  if (cartState.errorMessage?.contains(
+                        'User not authenticated',
+                      ) !=
+                      true)
+                    Text(
+                      'Please try again later',
+                      style: AppTextStyles.subheading,
+                      textAlign: TextAlign.center,
+                    ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: () {
+                      if (cartState.errorMessage?.contains(
+                            'User not authenticated',
+                          ) ==
+                          true) {
+                        // Navigate to login screen
+                        context.go('/login');
+                      } else {
+                        // Retry fetching cart data
+                        ref
+                            .read(cartControllerProvider.notifier)
+                            .fetchCartData();
+                      }
+                    },
+                    child: Text(
+                      cartState.errorMessage?.contains(
+                                'User not authenticated',
+                              ) ==
+                              true
+                          ? 'Go to Login'
+                          : 'Retry',
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  ref.read(cartControllerProvider.notifier).fetchCartData();
-                },
-                child: const Text('Retry'),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -187,27 +227,56 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Image.network(
-                                          item.product.image ?? '',
-                                          width: 70,
-                                          height: 70,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (
-                                            context,
-                                            error,
-                                            stackTrace,
-                                          ) {
-                                            return Container(
-                                              width: 70,
-                                              height: 70,
-                                              color: Colors.grey[300],
-                                              child: const Icon(
-                                                Icons.image_not_supported,
-                                              ),
-                                            );
-                                          },
+                                      Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.black,
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child:
+                                              (item.product.image?.isNotEmpty ??
+                                                          false) &&
+                                                      Uri.tryParse(
+                                                            item.product.image!,
+                                                          )?.hasAbsolutePath ==
+                                                          true
+                                                  ? Image.network(
+                                                    item.product.image!,
+                                                    width: 70,
+                                                    height: 70,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (
+                                                      context,
+                                                      error,
+                                                      stackTrace,
+                                                    ) {
+                                                      return Container(
+                                                        width: 70,
+                                                        height: 70,
+                                                        color: Colors.grey[300],
+                                                        child: const Icon(
+                                                          Icons
+                                                              .image_not_supported,
+                                                        ),
+                                                      );
+                                                    },
+                                                  )
+                                                  : Container(
+                                                    width: 70,
+                                                    height: 70,
+                                                    color: Colors.grey[300],
+                                                    child: const Icon(
+                                                      Icons.image_not_supported,
+                                                    ),
+                                                  ),
                                         ),
                                       ),
                                       const SizedBox(width: 10),

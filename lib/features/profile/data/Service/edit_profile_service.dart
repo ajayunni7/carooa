@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:caracess/features/profile/data/model/edit_profile_model.dart';
-import 'package:caracess/shared/services/storage_service.dart';
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,35 +30,74 @@ class EditProfileService {
     try {
       print('👤 Updating profile at: /api/auth/user/edit_profile/');
 
-      // Create request data
-      final requestData = <String, dynamic>{};
+      // If we have a profile image, use FormData for multipart upload
+      if (profileImage != null) {
+        print('🖼️ Uploading profile with image');
 
-      if (firstName != null && firstName.isNotEmpty)
-        requestData['first_name'] = firstName;
-      if (lastName != null && lastName.isNotEmpty)
-        requestData['last_name'] = lastName;
-      if (username != null && username.isNotEmpty)
-        requestData['username'] = username;
-      if (email != null && email.isNotEmpty) requestData['email'] = email;
-      if (phoneNumber != null && phoneNumber.isNotEmpty)
-        requestData['phone_number'] = phoneNumber;
-      if (oldPassword != null && oldPassword.isNotEmpty)
-        requestData['old_password'] = oldPassword;
-      if (newPassword != null && newPassword.isNotEmpty)
-        requestData['new_password'] = newPassword;
+        final formData = FormData.fromMap({
+          if (firstName != null && firstName.isNotEmpty)
+            'first_name': firstName,
+          if (lastName != null && lastName.isNotEmpty) 'last_name': lastName,
+          if (username != null && username.isNotEmpty) 'username': username,
+          if (email != null && email.isNotEmpty) 'email': email,
+          if (phoneNumber != null && phoneNumber.isNotEmpty)
+            'phone_number': phoneNumber,
+          if (oldPassword != null && oldPassword.isNotEmpty)
+            'old_password': oldPassword,
+          if (newPassword != null && newPassword.isNotEmpty)
+            'new_password': newPassword,
+          'profile_image': await MultipartFile.fromFile(
+            profileImage.path,
+            filename: 'profile_image.jpg',
+          ),
+        });
 
-      print('📋 Update profile request: $requestData');
+        print('📋 Update profile with image request: ${formData.fields}');
 
-      final response = await _dio.patch(
-        '/api/auth/user/edit_profile/',
-        data: requestData,
-        options: Options(receiveTimeout: const Duration(seconds: 30)),
-      );
+        final response = await _dio.patch(
+          '/api/auth/user/edit_profile/',
+          data: formData,
+          options: Options(
+            receiveTimeout: const Duration(seconds: 60),
+            headers: {'Content-Type': 'multipart/form-data'},
+          ),
+        );
 
-      print('📡 Update profile response status: ${response.statusCode}');
+        print(
+          '📡 Update profile with image response status: ${response.statusCode}',
+        );
+        print('✅ Profile with image updated successfully');
+        return EditProfileResponse.fromJson(response.data);
+      } else {
+        // Regular JSON request without image
+        final requestData = <String, dynamic>{};
 
-      print('✅ Profile updated successfully');
-      return EditProfileResponse.fromJson(response.data);
+        if (firstName != null && firstName.isNotEmpty)
+          requestData['first_name'] = firstName;
+        if (lastName != null && lastName.isNotEmpty)
+          requestData['last_name'] = lastName;
+        if (username != null && username.isNotEmpty)
+          requestData['username'] = username;
+        if (email != null && email.isNotEmpty) requestData['email'] = email;
+        if (phoneNumber != null && phoneNumber.isNotEmpty)
+          requestData['phone_number'] = phoneNumber;
+        if (oldPassword != null && oldPassword.isNotEmpty)
+          requestData['old_password'] = oldPassword;
+        if (newPassword != null && newPassword.isNotEmpty)
+          requestData['new_password'] = newPassword;
+
+        print('📋 Update profile request: $requestData');
+
+        final response = await _dio.patch(
+          '/api/auth/user/edit_profile/',
+          data: requestData,
+          options: Options(receiveTimeout: const Duration(seconds: 30)),
+        );
+
+        print('📡 Update profile response status: ${response.statusCode}');
+        print('✅ Profile updated successfully');
+        return EditProfileResponse.fromJson(response.data);
+      }
     } on DioException catch (e) {
       print('❌ DioException updating profile: ${e.type} - ${e.message}');
       String errorMessage;
@@ -82,76 +120,6 @@ class EditProfileService {
         success: false,
       );
     }
-  }
-
-  // Extract error message from API response
-  static String? _extractErrorMessage(dynamic errorData) {
-    if (errorData == null) return null;
-
-    if (errorData is Map<String, dynamic>) {
-      if (errorData['message'] != null) {
-        return errorData['message'];
-      } else if (errorData['error'] != null) {
-        return errorData['error'];
-      } else if (errorData['detail'] != null) {
-        return errorData['detail'];
-      } else if (errorData['non_field_errors'] != null) {
-        final nonFieldErrors = errorData['non_field_errors'];
-        if (nonFieldErrors is List && nonFieldErrors.isNotEmpty) {
-          return nonFieldErrors.join('\n');
-        }
-        if (nonFieldErrors is String) {
-          return nonFieldErrors;
-        }
-      }
-    }
-    return null;
-  }
-
-  // Extract validation errors and format them
-  static String? _extractValidationErrors(dynamic errorData) {
-    if (errorData == null) return null;
-
-    if (errorData is Map<String, dynamic>) {
-      if (errorData['errors'] != null) {
-        final errors = errorData['errors'] as Map<String, dynamic>;
-        final errorMessages = <String>[];
-
-        errors.forEach((field, messages) {
-          if (messages is List) {
-            errorMessages.addAll(messages.cast<String>());
-          } else if (messages is String) {
-            errorMessages.add(messages);
-          }
-        });
-
-        return errorMessages.isNotEmpty ? errorMessages.join('\n') : null;
-      }
-
-      final fieldErrors = <String>[];
-
-      [
-        'first_name',
-        'last_name',
-        'username',
-        'email',
-        'phone_number',
-        'old_password',
-        'new_password',
-      ].forEach((field) {
-        if (errorData[field] != null) {
-          final fieldError = errorData[field];
-          if (fieldError is List && fieldError.isNotEmpty) {
-            fieldErrors.add(fieldError.first.toString());
-          } else if (fieldError is String) {
-            fieldErrors.add(fieldError);
-          }
-        }
-      });
-
-      return fieldErrors.isNotEmpty ? fieldErrors.join('\n') : null;
-    }
-    return null;
   }
 
   // Get current user profile

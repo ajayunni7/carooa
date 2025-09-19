@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:caracess/shared/interceptors/auth_interceptor.dart';
+import 'package:caracess/shared/services/storage_service.dart';
 
 class ApiService {
   late final Dio _dio;
@@ -29,6 +29,104 @@ class ApiService {
       ),
     );
 
+    // Add the simple interceptor FIRST to catch 401 errors immediately
+    print('🔧 Adding simple interceptor...');
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onError: (DioException err, ErrorInterceptorHandler handler) async {
+          print(
+            '🚨 SIMPLE INTERCEPTOR CALLED! Status: ${err.response?.statusCode}',
+          );
+          if (kDebugMode) {
+            print(
+              '🚨 Simple interceptor caught error: ${err.response?.statusCode} for ${err.requestOptions.path}',
+            );
+          }
+
+          if (err.response?.statusCode == 401) {
+            if (kDebugMode) {
+              print(
+                '🔐 401 error caught by simple interceptor - attempting token refresh',
+              );
+            }
+
+            // Try to refresh token
+            try {
+              final refreshToken = await StorageService.getRefreshToken();
+              if (refreshToken != null && refreshToken.isNotEmpty) {
+                if (kDebugMode) {
+                  print('🔄 Attempting token refresh...');
+                }
+
+                // Create a separate Dio instance for refresh
+                final refreshDio = Dio(BaseOptions(baseUrl: baseUrl));
+
+                final response = await refreshDio.post(
+                  '/api/token/refresh/',
+                  data: {'refresh': refreshToken},
+                  options: Options(
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Accept': 'application/json',
+                    },
+                  ),
+                );
+
+                if (response.statusCode == 200) {
+                  final data = response.data as Map<String, dynamic>;
+                  if (data.containsKey('access')) {
+                    final newToken = data['access'] as String;
+                    await StorageService.saveToken(newToken);
+
+                    if (kDebugMode) {
+                      print('✅ Token refreshed successfully');
+                    }
+
+                    // Retry the original request
+                    final newRequest = err.requestOptions.copyWith(
+                      headers: {
+                        ...err.requestOptions.headers,
+                        'Authorization': 'JWT $newToken',
+                      },
+                    );
+
+                    try {
+                      final retryResponse = await _dio.fetch(newRequest);
+                      handler.resolve(retryResponse);
+                      return;
+                    } catch (retryError) {
+                      if (kDebugMode) {
+                        print('❌ Retry failed: $retryError');
+                      }
+                    }
+                  }
+                }
+              }
+            } catch (refreshError) {
+              if (kDebugMode) {
+                print('❌ Token refresh failed: $refreshError');
+              }
+
+              // If token refresh fails, clear tokens and redirect to login
+              await StorageService.clearTokens();
+              await StorageService.clearUserData();
+
+              // You might want to emit an event here to notify the app to redirect to login
+              // For now, we'll just let the error propagate
+            }
+          } else if (err.response?.statusCode == 405) {
+            if (kDebugMode) {
+              print(
+                '🚫 405 Method Not Allowed error - endpoint may not support POST',
+              );
+            }
+          }
+
+          handler.next(err);
+        },
+      ),
+    );
+
     if (kDebugMode) {
       _dio.interceptors.add(
         LogInterceptor(
@@ -45,18 +143,19 @@ class ApiService {
 
     if (kDebugMode) {
       print('🔧 ApiService initialized with baseUrl: $baseUrl');
+      print('🔧 Total interceptors: ${_dio.interceptors.length}');
+      for (int i = 0; i < _dio.interceptors.length; i++) {
+        print('🔧 Interceptor $i: ${_dio.interceptors[i].runtimeType}');
+      }
     }
   }
 
   /// Setup auth interceptor with WidgetRef - MUST be called after provider initialization
   void setupAuthInterceptor(WidgetRef ref) {
     if (kDebugMode) {
-      print('🔐 ApiService: Setting up auth interceptor...');
+      print('🔐 ApiService: Auth interceptor already set up in constructor');
     }
-    AuthInterceptor.setupAuthInterceptor(_dio, ref);
-    if (kDebugMode) {
-      print('🔐 ApiService: Auth interceptor configured');
-    }
+    // Auth interceptor is already set up in constructor
   }
 
   /// Enhanced login method that tries multiple endpoints to get refresh tokens
@@ -84,10 +183,6 @@ class ApiService {
       },
       {
         'url': '/api/auth/login/',
-        'data': {'email': email, 'password': password},
-      },
-      {
-        'url': '/api/login/',
         'data': {'email': email, 'password': password},
       },
     ];
@@ -150,34 +245,56 @@ class ApiService {
     throw lastException ?? Exception('All login endpoints failed');
   }
 
-  /// Register method
+  /// Register method - Updated to match new API endpoint structure
   Future<Map<String, dynamic>> register(
     String username,
     String email,
     String phone,
     String password,
-    String role,
   ) async {
     if (kDebugMode) {
-      print('📝 Registering user: $email');
+      print('📝 ===== REGISTRATION START =====');
+      print('📝 Username: $username');
+      print('📝 Email: $email');
+      print('📝 Phone: $phone');
+      print('📝 Password: ${password.length} characters');
+      print('📝 Endpoint: /api/auth/user/register/');
+      print(
+        '📝 Request data: {"username": "$username", "email": "$email", "phone": "$phone", "password": "${password.length} chars"}',
+      );
     }
 
-    final response = await _dio.post(
-      '/api/auth/user/register/',
-      data: {
-        "username": username,
-        "email": email,
-        "phone": phone,
-        "password": password,
-        "role": role,
-      },
-    );
+    try {
+      final response = await _dio.post(
+        '/api/auth/user/register/',
+        data: {
+          "username": username,
+          "email": email,
+          "phone": phone,
+          "password": password,
+        },
+      );
 
-    if (kDebugMode) {
-      print('✅ Registration response: ${response.data}');
+      if (kDebugMode) {
+        print('✅ Registration SUCCESS!');
+        print('✅ Response status: ${response.statusCode}');
+        print('✅ Response data: ${response.data}');
+        print('📝 ===== REGISTRATION END =====');
+      }
+
+      return response.data as Map<String, dynamic>;
+    } catch (error) {
+      if (kDebugMode) {
+        print('❌ Registration FAILED!');
+        print('❌ Error: $error');
+        if (error is DioException) {
+          print('❌ Status code: ${error.response?.statusCode}');
+          print('❌ Response data: ${error.response?.data}');
+        }
+        print('📝 ===== REGISTRATION END =====');
+      }
+      rethrow;
     }
-
-    return response.data as Map<String, dynamic>;
   }
 
   /// Get current user from the /me endpoint
@@ -338,6 +455,81 @@ class ApiService {
       }
     }
     return null;
+  }
+
+  /// Send OTP for email verification
+  Future<Map<String, dynamic>> sendOtp(String email) async {
+    if (kDebugMode) {
+      print('📧 ===== SEND OTP START =====');
+      print('📧 Email: $email');
+      print('📧 Endpoint: /api/auth/otp/send_otp/');
+      print('📧 Request data: {"email": "$email"}');
+    }
+
+    try {
+      final response = await _dio.post(
+        '/api/auth/otp/send_otp/',
+        data: {"email": email},
+      );
+
+      if (kDebugMode) {
+        print('✅ Send OTP SUCCESS!');
+        print('✅ Response status: ${response.statusCode}');
+        print('✅ Response data: ${response.data}');
+        print('📧 ===== SEND OTP END =====');
+      }
+
+      return response.data as Map<String, dynamic>;
+    } catch (error) {
+      if (kDebugMode) {
+        print('❌ Send OTP FAILED!');
+        print('❌ Error: $error');
+        if (error is DioException) {
+          print('❌ Status code: ${error.response?.statusCode}');
+          print('❌ Response data: ${error.response?.data}');
+        }
+        print('📧 ===== SEND OTP END =====');
+      }
+      rethrow;
+    }
+  }
+
+  /// Verify OTP for email verification
+  Future<Map<String, dynamic>> verifyOtp(String email, String otp) async {
+    if (kDebugMode) {
+      print('🔐 ===== VERIFY OTP START =====');
+      print('🔐 Email: $email');
+      print('🔐 OTP Code: $otp');
+      print('🔐 Endpoint: /api/auth/otp/verify_otp/');
+      print('🔐 Request data: {"email": "$email", "otp": "$otp"}');
+    }
+
+    try {
+      final response = await _dio.post(
+        '/api/auth/otp/verify_otp/',
+        data: {"email": email, "otp": otp},
+      );
+
+      if (kDebugMode) {
+        print('✅ Verify OTP SUCCESS!');
+        print('✅ Response status: ${response.statusCode}');
+        print('✅ Response data: ${response.data}');
+        print('🔐 ===== VERIFY OTP END =====');
+      }
+
+      return response.data as Map<String, dynamic>;
+    } catch (error) {
+      if (kDebugMode) {
+        print('❌ Verify OTP FAILED!');
+        print('❌ Error: $error');
+        if (error is DioException) {
+          print('❌ Status code: ${error.response?.statusCode}');
+          print('❌ Response data: ${error.response?.data}');
+        }
+        print('🔐 ===== VERIFY OTP END =====');
+      }
+      rethrow;
+    }
   }
 }
 

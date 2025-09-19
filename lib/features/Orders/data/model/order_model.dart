@@ -29,24 +29,43 @@ class Order {
 
   factory Order.fromJson(Map<String, dynamic> json) {
     try {
+      // Handle both regular order format and checkout response format
+      final orderId = json['id'] ?? json['order_id'];
+      final userId = json['user'] ?? 0; // Default to 0 if not present
+      final totalPrice =
+          json['total_price'] ?? json['amount'] ?? json['total_amount'] ?? 0.0;
+      final tax = json['tax'] ?? 0.0;
+      final shippingCost = json['shipping_cost'] ?? 0.0;
+      final status =
+          json['status']?.toString() ?? 'paid'; // Default to paid for checkout
+      final createdAt =
+          json['created_at'] != null
+              ? DateTime.parse(json['created_at'] as String)
+              : DateTime.now();
+      final updatedAt =
+          json['updated_at'] != null
+              ? DateTime.parse(json['updated_at'] as String)
+              : DateTime.now();
+      final items =
+          (json['items'] as List<dynamic>?)
+              ?.map((item) => OrderItem.fromJson(item as Map<String, dynamic>))
+              .toList() ??
+          [];
+      final shippingAddress = json['shipping_address'] as int? ?? 0;
+      final paymentMethod = json['payment_method']?.toString() ?? 'razorpay';
+
       return Order(
-        id: json['id'] as int,
-        user: json['user'] as int,
-        totalPrice: double.parse((json['total_price'] ?? 0).toString()),
-        tax: double.parse((json['tax'] ?? 0).toString()),
-        shippingCost: double.parse((json['shipping_cost'] ?? 0).toString()),
-        status: json['status']?.toString() ?? 'unknown',
-        createdAt: DateTime.parse(json['created_at'] as String),
-        updatedAt: DateTime.parse(json['updated_at'] as String),
-        items:
-            (json['items'] as List<dynamic>?)
-                ?.map(
-                  (item) => OrderItem.fromJson(item as Map<String, dynamic>),
-                )
-                .toList() ??
-            [],
-        shippingAddress: json['shipping_address'] as int? ?? 0,
-        paymentMethod: json['payment_method']?.toString() ?? 'unknown',
+        id: orderId as int,
+        user: userId as int,
+        totalPrice: double.parse(totalPrice.toString()),
+        tax: double.parse(tax.toString()),
+        shippingCost: double.parse(shippingCost.toString()),
+        status: status,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        items: items,
+        shippingAddress: shippingAddress,
+        paymentMethod: paymentMethod,
       );
     } catch (e) {
       print('❌ Error parsing Order from JSON: $e');
@@ -98,14 +117,29 @@ class Order {
 class OrderItem {
   final int product;
   final int quantity;
+  final String? productName;
+  final String? productImage;
+  final double? productPrice;
 
-  OrderItem({required this.product, required this.quantity});
+  OrderItem({
+    required this.product,
+    required this.quantity,
+    this.productName,
+    this.productImage,
+    this.productPrice,
+  });
 
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     try {
       return OrderItem(
         product: json['product'] as int? ?? 0,
         quantity: json['quantity'] as int? ?? 0,
+        productName: json['product_name'] as String?,
+        productImage: json['product_image'] as String?,
+        productPrice:
+            json['product_price'] != null
+                ? double.tryParse(json['product_price'].toString())
+                : null,
       );
     } catch (e) {
       print('❌ Error parsing OrderItem from JSON: $e');
@@ -115,7 +149,13 @@ class OrderItem {
   }
 
   Map<String, dynamic> toJson() {
-    return {'product': product, 'quantity': quantity};
+    return {
+      'product': product,
+      'quantity': quantity,
+      if (productName != null) 'product_name': productName,
+      if (productImage != null) 'product_image': productImage,
+      if (productPrice != null) 'product_price': productPrice,
+    };
   }
 }
 

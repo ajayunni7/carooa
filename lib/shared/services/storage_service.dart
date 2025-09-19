@@ -109,4 +109,17 @@ class StorageService {
     await prefs.remove(_refreshTokenKey);
     await prefs.remove(_userKey);
   }
+
+  /// Clear tokens only
+  static Future<void> clearTokens() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_refreshTokenKey);
+  }
+
+  /// Clear user data only
+  static Future<void> clearUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_userKey);
+  }
 }

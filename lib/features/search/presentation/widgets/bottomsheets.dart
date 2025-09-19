@@ -1,6 +1,8 @@
-import 'package:caracess/features/search/controller/search_controller.dart';
+import 'package:caracess/features/profile/controller/vehicles_controller.dart';
+import 'package:caracess/features/home/controller/categories_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FilterBottomSheets {
   /// Sort By Modal
@@ -57,9 +59,13 @@ class FilterBottomSheets {
   /// Price Filter Modal
   static Future<RangeValues?> openPriceFilter(
     BuildContext context, {
-    RangeValues initialRange = const RangeValues(0, 10000),
+    RangeValues initialRange = const RangeValues(0, 100000),
   }) async {
-    RangeValues tempRange = initialRange;
+    // Ensure the initial range is within bounds
+    RangeValues tempRange = RangeValues(
+      initialRange.start.clamp(0.0, 100000.0),
+      initialRange.end.clamp(0.0, 100000.0),
+    );
 
     return showModalBottomSheet<RangeValues>(
       context: context,
@@ -78,7 +84,7 @@ class FilterBottomSheets {
                   _header(
                     context,
                     'Price',
-                    () => tempRange = const RangeValues(0, 10000),
+                    () => tempRange = const RangeValues(0, 100000),
                     setModalState,
                   ),
                   const SizedBox(height: 20),
@@ -102,7 +108,7 @@ class FilterBottomSheets {
                     child: RangeSlider(
                       values: tempRange,
                       min: 0,
-                      max: 10000,
+                      max: 100000,
                       divisions: 100,
                       onChanged:
                           (newRange) =>
@@ -136,13 +142,8 @@ class FilterBottomSheets {
   static Future<String?> toggleCarFilter(
     BuildContext context, {
     Color titleColor = Colors.black,
-    String initialCar = 'Hyundai i20 Sportz 2020',
+    String initialCar = '',
   }) async {
-    final cars = [
-      'Hyundai i20 Sportz 2020',
-      'Maruti Suzuki Baleno Zeta 2019',
-      'Tata Nexon XZ+ Petrol 2022',
-    ];
     String selectedCar = initialCar;
 
     return showModalBottomSheet<String>(
@@ -152,30 +153,294 @@ class FilterBottomSheets {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (_) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _header(
-                    context,
-                    'Choose Your Car',
-                    () => selectedCar = "",
-                    setModalState,
-                  ),
-                  const SizedBox(height: 20),
-                  ...cars.map((car) {
-                    final bool isSelected = car == selectedCar;
-                    return _selectableItem(
-                      title: car,
-                      isSelected: isSelected,
-                      onTap: () => Navigator.pop(context, car),
+        return Consumer(
+          builder: (context, ref, child) {
+            final compatibleVehiclesAsync = ref.watch(
+              compatibleVehiclesProvider,
+            );
+
+            return compatibleVehiclesAsync.when(
+              data: (compatibleVehicles) {
+                if (compatibleVehicles.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _header(
+                          context,
+                          'Choose Your Car',
+                          () => selectedCar = "",
+                          (setModalState) {},
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'No vehicles found.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return StatefulBuilder(
+                  builder: (context, setModalState) {
+                    return Container(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(context).size.height * 0.7,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: _header(
+                              context,
+                              'Choose Your Car',
+                              () => selectedCar = "",
+                              setModalState,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: ListView.builder(
+                              shrinkWrap: true,
+                              itemCount: compatibleVehicles.length,
+                              itemBuilder: (context, index) {
+                                final vehicle = compatibleVehicles[index];
+                                final carName =
+                                    '${vehicle.year} ${vehicle.make} ${vehicle.model} ${vehicle.variant}';
+                                final bool isSelected = carName == selectedCar;
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 4,
+                                  ),
+                                  child: _selectableItem(
+                                    title: carName,
+                                    isSelected: isSelected,
+                                    onTap:
+                                        () => Navigator.pop(context, carName),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     );
-                  }),
-                ],
-              ),
+                  },
+                );
+              },
+              loading:
+                  () => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _header(
+                          context,
+                          'Choose Your Car',
+                          () => selectedCar = "",
+                          (setModalState) {},
+                        ),
+                        const SizedBox(height: 20),
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
+                  ),
+              error:
+                  (error, stack) => Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _header(
+                          context,
+                          'Choose Your Car',
+                          () => selectedCar = "",
+                          (setModalState) {},
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Error loading vehicles: $error',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.red,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('OK'),
+                        ),
+                      ],
+                    ),
+                  ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// Category Filter Modal
+  static Future<int?> openCategoryFilter(
+    BuildContext context, {
+    int? initialCategoryId,
+  }) async {
+    int? selectedCategoryId = initialCategoryId;
+
+    return showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFFF3F3F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) {
+        return Consumer(
+          builder: (context, ref, child) {
+            final categoriesState = ref.watch(categoriesControllerProvider);
+
+            // Trigger categories loading if not already loaded
+            if (categoriesState.categories.isEmpty &&
+                !categoriesState.isLoading) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                ref.read(categoriesControllerProvider.notifier).getCategories();
+              });
+            }
+
+            // Handle loading state
+            if (categoriesState.isLoading) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _header(
+                      context,
+                      'Select Category',
+                      () => selectedCategoryId = null,
+                      (setModalState) {},
+                    ),
+                    const SizedBox(height: 20),
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              );
+            }
+
+            // Handle error state
+            if (categoriesState.error != null) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _header(
+                      context,
+                      'Select Category',
+                      () => selectedCategoryId = null,
+                      (setModalState) {},
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Error loading categories: ${categoriesState.error}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 16, color: Colors.red),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            // Handle empty categories
+            if (categoriesState.categories.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _header(
+                      context,
+                      'Select Category',
+                      () => selectedCategoryId = null,
+                      (setModalState) {},
+                    ),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'No categories found.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            // Show categories
+            return StatefulBuilder(
+              builder: (context, setModalState) {
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _header(context, 'Select Category', () {
+                        print(
+                          '🔍 BottomSheet: Clear button tapped, returning null',
+                        );
+                        Navigator.pop(context, null);
+                      }, setModalState),
+                      const SizedBox(height: 20),
+                      // Add "All Categories" option
+                      _selectableItem(
+                        title: 'All Categories',
+                        isSelected: selectedCategoryId == null,
+                        onTap: () {
+                          print(
+                            '🔍 BottomSheet: All Categories tapped, returning null',
+                          );
+                          Navigator.pop(context, null);
+                        },
+                      ),
+                      ...categoriesState.categories.map((category) {
+                        final bool isSelected =
+                            category.id == selectedCategoryId;
+                        return _selectableItem(
+                          title: category.name,
+                          isSelected: isSelected,
+                          onTap: () {
+                            print(
+                              '🔍 BottomSheet: Category ${category.name} (ID: ${category.id}) tapped',
+                            );
+                            Navigator.pop(context, category.id);
+                          },
+                        );
+                      }),
+                    ],
+                  ),
+                );
+              },
             );
           },
         );

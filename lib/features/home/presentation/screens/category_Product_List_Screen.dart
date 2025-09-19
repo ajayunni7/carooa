@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:caracess/features/home/controller/categories_controller.dart';
 import 'package:caracess/features/search/presentation/widgets/product_tile.dart';
+import 'package:caracess/features/home/presentation/widgets/category_filter_bar.dart';
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:caracess/shared/widgets/optimized_list_view.dart';
+import 'package:caracess/features/common/presentation/screens/main_navigation_screen.dart';
 
 class CategoryProductsScreen extends ConsumerStatefulWidget {
   final String categoryId;
@@ -53,27 +55,32 @@ class _CategoryProductsScreenState
                 .getCategoryById(categoryId)
             : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(category?.name ?? 'Products', style: AppTextStyles.heading),
-        backgroundColor: AppColors.bgColor,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColors.primary),
-          onPressed: () => context.pop(),
-        ),
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.search, color: AppColors.primary),
-            onPressed: () {
-              // Navigate to search screen
-              context.push('/search');
-            },
+    return MainNavigationScreen(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            category?.name ?? 'Products',
+            style: AppTextStyles.heading,
           ),
-        ],
+          backgroundColor: AppColors.bgColor,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back, color: AppColors.primary),
+            onPressed: () => context.pop(),
+          ),
+          elevation: 0,
+          actions: [
+            IconButton(
+              icon: Icon(Icons.search, color: AppColors.primary),
+              onPressed: () {
+                // Navigate to search screen
+                context.push('/search');
+              },
+            ),
+          ],
+        ),
+        backgroundColor: AppColors.bgColor,
+        body: _buildBody(categoriesState, categoryId),
       ),
-      backgroundColor: AppColors.bgColor,
-      body: _buildBody(categoriesState, categoryId),
     );
   }
 
@@ -184,7 +191,7 @@ class _CategoryProductsScreenState
       );
     }
 
-    // Show products grid (same as your ProductListScreen)
+    // Show products grid with filters
     return SafeArea(
       child: RefreshIndicator(
         color: AppColors.primary,
@@ -195,55 +202,67 @@ class _CategoryProductsScreenState
                 .getProductsByCategory(categoryId);
           }
         },
-        child: CustomScrollView(
-          slivers: [
-            // Category info header
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.05),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.primary.withOpacity(0.1)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.category_outlined,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${products.length} products in ${categoriesState.categories.firstWhere((c) => c.id == categoryId, orElse: () => categoriesState.categories.first).name}',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
+        child: Column(
+          children: [
+            // Filter bar
+            const CategoryFilterBar(),
+            // Products content
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  // Category info header
+                  SliverToBoxAdapter(
+                    child: Container(
+                      margin: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.primary.withOpacity(0.1),
                         ),
                       ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.category_outlined,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${products.length} products in ${categoriesState.categories.firstWhere((c) => c.id == categoryId, orElse: () => categoriesState.categories.first).name}',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            // Products grid
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              sliver: OptimizedSliverGrid(
-                itemCount: products.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.75, // Same as ProductListScreen
-                ),
-                itemBuilder: (context, index) {
-                  final product = products[index];
-                  return ProductTile(product: product);
-                },
+                  ),
+                  // Products grid
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    sliver: OptimizedSliverGrid(
+                      itemCount: products.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            childAspectRatio: 0.75, // Same as ProductListScreen
+                          ),
+                      itemBuilder: (context, index) {
+                        final product = products[index];
+                        return ProductTile(product: product);
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

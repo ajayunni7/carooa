@@ -72,10 +72,44 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                   Text('Wishlist', style: AppTextStyles.csubblack),
                   const Spacer(),
                   if (wishlistState.status == WishlistStatus.loaded &&
-                      authState.isAuthenticated)
+                      authState.isAuthenticated &&
+                      wishlistState.items.isNotEmpty)
                     IconButton(
-                      onPressed: () => wishlistController.fetchWishlistData(),
-                      icon: const Icon(Icons.refresh),
+                      onPressed: () async {
+                        // Show confirmation dialog
+                        final bool? confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (BuildContext context) {
+                            return AlertDialog(
+                              title: const Text('Remove All Items'),
+                              content: const Text(
+                                'Are you sure you want to remove all items from your wishlist? This action cannot be undone.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed:
+                                      () => Navigator.of(context).pop(false),
+                                  child: const Text('Cancel'),
+                                ),
+                                TextButton(
+                                  onPressed:
+                                      () => Navigator.of(context).pop(true),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: Colors.red,
+                                  ),
+                                  child: const Text('Remove All'),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+
+                        if (confirmed == true) {
+                          await wishlistController.clearAllWishlist();
+                        }
+                      },
+                      icon: const Icon(Icons.delete_sweep, color: Colors.red),
+                      tooltip: 'Remove All',
                     ),
                 ],
               ),
@@ -252,29 +286,62 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                             ),
                             child: Row(
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Image.network(
-                                    product.image!,
-                                    width: 80,
-                                    height: 80,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Container(
-                                        width: 80,
-                                        height: 80,
-                                        decoration: BoxDecoration(
-                                          color: Colors.grey[300],
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                        ),
-                                        child: Icon(
-                                          Icons.image,
-                                          color: Colors.grey[600],
-                                        ),
-                                      );
-                                    },
+                                Container(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: Colors.black,
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8),
+                                    child:
+                                        (product.image?.isNotEmpty ?? false) &&
+                                                Uri.tryParse(
+                                                      product.image!,
+                                                    )?.hasAbsolutePath ==
+                                                    true
+                                            ? Image.network(
+                                              product.image!,
+                                              width: 80,
+                                              height: 80,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (
+                                                context,
+                                                error,
+                                                stackTrace,
+                                              ) {
+                                                return Container(
+                                                  width: 80,
+                                                  height: 80,
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.grey[300],
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.image,
+                                                    color: Colors.grey[600],
+                                                  ),
+                                                );
+                                              },
+                                            )
+                                            : Container(
+                                              width: 80,
+                                              height: 80,
+                                              decoration: BoxDecoration(
+                                                color: Colors.grey[300],
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                              child: Icon(
+                                                Icons.image,
+                                                color: Colors.grey[600],
+                                              ),
+                                            ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),

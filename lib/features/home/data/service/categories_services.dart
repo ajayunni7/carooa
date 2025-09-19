@@ -29,10 +29,27 @@ class CategoriesServices {
   // 🔥 UPDATED: Return dynamic to handle different response formats
   Future<dynamic> getProductsByCategory(int categoryId) async {
     try {
-      final response = await _dio.get(
+      // Try multiple possible endpoints
+      final endpoints = [
         '$baseUrl/products/categories/$categoryId/products/',
-      );
-      return response.data; // Return the raw data to be processed by controller
+        '$baseUrl/products/products/?category=$categoryId',
+        '$baseUrl/products/products/',
+      ];
+
+      for (String endpoint in endpoints) {
+        try {
+          final response = await _dio.get(endpoint);
+
+          // If we get a successful response, return it
+          if (response.statusCode == 200) {
+            return response.data;
+          }
+        } catch (e) {
+          continue; // Try next endpoint
+        }
+      }
+
+      throw Exception('All endpoints failed for category $categoryId');
     } catch (e) {
       throw Exception('Failed to fetch products by category: $e');
     }

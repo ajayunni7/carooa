@@ -1,25 +1,15 @@
 import 'package:caracess/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:dio/dio.dart';
 import 'wishlist_state.dart';
 import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/wishlist/data/services/wishlist_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
+import 'package:caracess/shared/services/api_service.dart';
 
 final wishlistServiceProvider = Provider<WishlistService>((ref) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: 'http://127.0.0.1:8000',
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-    ),
-  );
-  return WishlistService(dio);
+  final apiService = ref.watch(apiServiceProvider);
+  return WishlistService(apiService.dio);
 });
 
 final wishlistControllerProvider =
@@ -187,4 +177,33 @@ class WishlistController extends StateNotifier<WishlistState> {
   void clearError() => state = state.copyWith(errorMessage: null);
 
   void clearWishlist() => state = const WishlistState();
+
+  /// Clear all items from wishlist
+  Future<void> clearAllWishlist() async {
+    try {
+      state = state.copyWith(isLoading: true);
+
+      // Remove all items from wishlist
+      for (final product in state.items) {
+        await _wishlistService.removeFromWishlist(product.id);
+      }
+
+      // Update state to empty
+      state = state.copyWith(
+        items: [],
+        status: WishlistStatus.loaded,
+        isLoading: false,
+        errorMessage: null,
+      );
+
+      showSnack('Wishlist cleared successfully');
+    } catch (e) {
+      state = state.copyWith(
+        status: WishlistStatus.error,
+        errorMessage: e.toString(),
+        isLoading: false,
+      );
+      showSnack('Failed to clear wishlist: $e', isError: true);
+    }
+  }
 }

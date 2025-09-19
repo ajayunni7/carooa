@@ -69,58 +69,89 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   // Show search results when user has searched
                   if (searchState.isLoading) {
                     return const Center(child: CircularProgressIndicator());
-                  } else if (searchState.results.isNotEmpty) {
+                  } else if (hasSearched) {
+                    // Show filter bar and results (even if empty) when user has searched
                     return Column(
                       children: [
                         const FilterBar(),
                         Expanded(
-                          child: GridView.builder(
-                            itemCount: searchState.results.length,
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
-                                  mainAxisSpacing: 12,
-                                  crossAxisSpacing: 12,
-                                  childAspectRatio: 0.75,
-                                ),
-                            itemBuilder: (context, index) {
-                              final product = searchState.results[index];
-                              return ProductTile(product: product);
-                            },
-                          ),
+                          child:
+                              searchState.results.isNotEmpty
+                                  ? RefreshIndicator(
+                                    color: AppColors.primary,
+                                    onRefresh: () async {
+                                      // Refresh search results
+                                      await searchController.refreshSearch();
+                                    },
+                                    child: GridView.builder(
+                                      itemCount: searchState.results.length,
+                                      gridDelegate:
+                                          const SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: 2,
+                                            mainAxisSpacing: 12,
+                                            crossAxisSpacing: 12,
+                                            childAspectRatio: 0.75,
+                                          ),
+                                      itemBuilder: (context, index) {
+                                        final product =
+                                            searchState.results[index];
+                                        return ProductTile(product: product);
+                                      },
+                                    ),
+                                  )
+                                  : RefreshIndicator(
+                                    color: AppColors.primary,
+                                    onRefresh: () async {
+                                      // Refresh search results
+                                      await searchController.refreshSearch();
+                                    },
+                                    child: SingleChildScrollView(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      child: Container(
+                                        height:
+                                            MediaQuery.of(context).size.height *
+                                            0.6,
+                                        child: Center(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Image.asset(
+                                                'assets/images/yellows.png',
+                                                height: 120,
+                                              ),
+                                              SizedBox(
+                                                height: SizeConfig.width(10),
+                                              ),
+                                              Text(
+                                                "No products found matching your filters.",
+                                                style: AppTextStyles.medium,
+                                                textAlign: TextAlign.center,
+                                              ),
+                                              SizedBox(
+                                                height: SizeConfig.width(10),
+                                              ),
+                                              ElevatedButton(
+                                                onPressed: () {
+                                                  searchController
+                                                      .clearFilters();
+                                                },
+                                                child: const Text(
+                                                  'Clear Filters',
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                         ),
                       ],
                     );
                   } else if (searchState.error != null) {
                     return Center(child: Text(searchState.error!));
-                  } else if (searchState.results.isEmpty && hasSearched) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset('assets/images/yellows.png', height: 120),
-                          SizedBox(height: SizeConfig.width(10)),
-                          Text(
-                            "Sorry, we couldn't find any matching result for your search.",
-                            style: AppTextStyles.medium,
-                            textAlign: TextAlign.center,
-                          ),
-                          SizedBox(height: SizeConfig.width(10)),
-                          ElevatedButton(
-                            onPressed: () {
-                              queryController.clear();
-                              ref
-                                  .read(searchControllerProvider.notifier)
-                                  .clearResults();
-                              setState(() {
-                                hasSearched = false;
-                              });
-                            },
-                            child: const Text('Explore Categories'),
-                          ),
-                        ],
-                      ),
-                    );
                   } else {
                     // Default view with dynamic categories
                     return _buildCategoriesView(categoriesState);

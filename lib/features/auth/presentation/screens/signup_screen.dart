@@ -96,7 +96,7 @@ class SignupScreen extends ConsumerWidget {
               ),
               SizedBox(height: SizeConfig.width(10)),
               TextField(
-                controller: passwordController,
+                controller: confirmpasswordController,
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   filled: true,
@@ -109,18 +109,89 @@ class SignupScreen extends ConsumerWidget {
               SizedBox(
                 width: SizeConfig.screenWidth,
                 child: ElevatedButton(
-                  onPressed: () {
-                    ref
-                        .read(authProvider.notifier)
-                        .register(
-                          usernameController.text.trim(),
-                          emailController.text.trim(),
-                          phoneController.text.trim(),
-                          passwordController.text.trim(),
-                          "User",
-                        ); // role = User
-                  },
-                  child: Text('Continue', style: AppTextStyles.csub),
+                  onPressed:
+                      auth.isLoading
+                          ? null
+                          : () async {
+                            // Validate inputs
+                            if (usernameController.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Username is required'),
+                                ),
+                              );
+                              return;
+                            }
+
+                            if (emailController.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Email is required'),
+                                ),
+                              );
+                              return;
+                            }
+
+                            if (phoneController.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Phone is required'),
+                                ),
+                              );
+                              return;
+                            }
+
+                            if (passwordController.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Password is required'),
+                                ),
+                              );
+                              return;
+                            }
+
+                            if (passwordController.text.trim() !=
+                                confirmpasswordController.text.trim()) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Passwords do not match'),
+                                ),
+                              );
+                              return;
+                            }
+
+                            // Call register with new API structure
+                            final success = await ref
+                                .read(authProvider.notifier)
+                                .register(
+                                  usernameController.text.trim(),
+                                  emailController.text.trim(),
+                                  phoneController.text.trim(),
+                                  passwordController.text.trim(),
+                                );
+
+                            if (success) {
+                              // Send OTP for email verification
+                              final otpSent = await ref
+                                  .read(authProvider.notifier)
+                                  .sendOtp(emailController.text.trim());
+
+                              if (otpSent && context.mounted) {
+                                // Navigate to OTP verification screen
+                                context.push(
+                                  '/otp',
+                                  extra: emailController.text.trim(),
+                                );
+                              } else if (context.mounted) {
+                                // If OTP sending fails, still navigate to home
+                                context.go('/home');
+                              }
+                            }
+                          },
+                  child:
+                      auth.isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : Text('Continue', style: AppTextStyles.csub),
                 ),
               ),
               if (auth.error != null)

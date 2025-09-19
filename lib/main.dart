@@ -41,14 +41,7 @@ class CarAccessoriesApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Setup auth interceptor after the first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      try {
-        ref.read(apiServiceProvider).setupAuthInterceptor(ref);
-      } catch (e) {
-        print('🚨 Failed to setup auth interceptor: $e');
-      }
-    });
+    // Auth interceptor is already set up in ApiService constructor
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
