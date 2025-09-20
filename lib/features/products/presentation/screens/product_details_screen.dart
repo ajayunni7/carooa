@@ -13,6 +13,7 @@ import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fluttertoast/fluttertoast.dart';
 import 'package:go_router/go_router.dart';
 
 class ProductDetailsScreen extends ConsumerStatefulWidget {
@@ -611,87 +612,134 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
             ),
           ),
 
-          // Fixed "Add to Bag" button at the bottom
+          // Fixed action buttons at the bottom
           Positioned(
-            bottom: 20,
+            bottom: 0,
             left: 0,
             right: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(40),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                      horizontal: 24,
+            child: Container(
+              color: Colors.white,
+              padding: const EdgeInsets.all(16).copyWith(
+                top: 16,
+                bottom:
+                    MediaQuery.of(context).padding.bottom > 0 ? 32 : 16,
+              ),
+              child: Row(
+                children: [
+                  // Buy Now Button
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey[300],
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(40),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                          horizontal: 24,
+                        ),
+                      ),
+                      onPressed: () async {
+                        // 1. Check if size and width are selected
+                        if (state.selectedSize.isEmpty ||
+                            state.selectedWidth.isEmpty) {
+                          Fluttertoast.showToast(
+                            msg: "Please select size and width",
+                            toastLength: Toast.LENGTH_SHORT,
+                            gravity: ToastGravity.CENTER,
+                          );
+                          return;
+                        }
+
+                        // 2. Check if the product is already in the cart
+                        final isProductInCart =
+                            cartController.isInCart(widget.product);
+
+                        // 3. If not in cart, add it
+                        if (!isProductInCart) {
+                          try {
+                            await ref
+                                .read(cartControllerProvider.notifier)
+                                .addProductToCart(
+                                  widget.product,
+                                  state.quantity,
+                                  state.selectedSize,
+                                  state.selectedWidth,
+                                );
+                          } catch (e) {
+                            print(
+                                '❌ Failed to add to cart for Buy Now: ${e.toString()}');
+                            // Optionally show a toast or snackbar on failure
+                            return; // Stop if adding to cart fails
+                          }
+                        }
+
+                        // 4. Navigate to checkout
+                        context.go('/checkout');
+                      },
+                      child: Text(
+                        'Buy at ₹${widget.product.price}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Colors.black,
+                        ),
+                      ),
                     ),
                   ),
-                  onPressed: () async {
-                    if (isInCart) {
-                      // If product is already in cart, navigate to cart
-                      context.go('/cart');
-                    } else {
-                      // If product is not in cart, add it to cart
-                      // Validate size and width selection
-                      if (state.selectedSize.isEmpty ||
-                          state.selectedWidth.isEmpty) {
-                        return;
-                      }
-
-                      try {
-                        // Add to cart
-                        await ref
-                            .read(cartControllerProvider.notifier)
-                            .addProductToCart(
-                              widget.product,
-                              state.quantity,
-                              state.selectedSize,
-                              state.selectedWidth,
+                  const SizedBox(width: 16),
+                  // Add to Bag / View in Cart Button
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(40),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                          horizontal: 24,
+                        ),
+                      ),
+                      onPressed: () async {
+                        if (isInCart) {
+                          context.go('/cart');
+                        } else {
+                          if (state.selectedSize.isEmpty ||
+                              state.selectedWidth.isEmpty) {
+                            Fluttertoast.showToast(
+                              msg: "Please select size and width",
+                              toastLength: Toast.LENGTH_SHORT,
+                              gravity: ToastGravity.CENTER,
                             );
-                      } catch (e) {
-                        // Silent error handling - no popup
-                        print('❌ Failed to add to cart: ${e.toString()}');
-                      }
-                    }
-                  },
-                  child:
-                      isInCart
-                          ? Center(
-                            child: Text(
-                              'View in Cart',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w500,
-                                fontSize: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                          )
-                          : Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '₹${widget.product.price}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              const Text(
-                                'Add to Bag',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                ),
+                            return;
+                          }
+                          try {
+                            await ref
+                                .read(cartControllerProvider.notifier)
+                                .addProductToCart(
+                                  widget.product,
+                                  state.quantity,
+                                  state.selectedSize,
+                                  state.selectedWidth,
+                                );
+                          } catch (e) {
+                            print(
+                                '❌ Failed to add to cart: ${e.toString()}');
+                          }
+                        }
+                      },
+                      child: Text(
+                        isInCart ? 'View in Cart' : 'Add to Bag',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
