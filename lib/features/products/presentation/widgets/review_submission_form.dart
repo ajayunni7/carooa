@@ -191,7 +191,7 @@ class _ReviewSubmissionFormState extends ConsumerState<ReviewSubmissionForm> {
                   child: Icon(
                     Icons.star,
                     size: 32,
-                    color: isSelected ? Colors.amber : AppColors.grey,
+                    color: isSelected ? AppColors.primary : AppColors.grey,
                   ),
                 ),
               );

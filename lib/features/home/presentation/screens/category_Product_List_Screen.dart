@@ -68,15 +68,6 @@ class _CategoryProductsScreenState
             onPressed: () => context.pop(),
           ),
           elevation: 0,
-          actions: [
-            IconButton(
-              icon: Icon(Icons.search, color: AppColors.primary),
-              onPressed: () {
-                // Navigate to search screen
-                context.push('/search');
-              },
-            ),
-          ],
         ),
         backgroundColor: AppColors.bgColor,
         body: _buildBody(categoriesState, categoryId),

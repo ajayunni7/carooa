@@ -4,6 +4,7 @@ import 'package:caracess/features/Orders/presentation/widgets/OrderItemsCard.dar
 import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
 import 'package:caracess/features/profile/data/model/edit_profile_model.dart';
 import 'package:caracess/shared/services/api_service.dart';
+import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -396,7 +397,14 @@ class _OrdersScreenWithOrderNumberState
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Cancel Order'),
+          title: Text(
+            'Cancel Order',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              height: 1.8,
+            ),
+          ),
           content: const Text(
             'Are you sure you want to cancel this order? This action cannot be undone.',
           ),
@@ -431,8 +439,11 @@ class _OrdersScreenWithOrderNumberState
       if (ref.context.mounted) {
         ScaffoldMessenger.of(ref.context).showSnackBar(
           const SnackBar(
-            content: Text('Order cancelled successfully'),
-            backgroundColor: Colors.green,
+            content: Text(
+              'Order cancelled successfully',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppColors.primary,
           ),
         );
 

@@ -55,8 +55,11 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Address added successfully!'),
-              backgroundColor: Colors.green,
+              content: Text(
+                'Address added successfully!',
+                style: const TextStyle(color: Colors.white),
+              ),
+              backgroundColor: AppColors.primary,
             ),
           );
           Navigator.pop(context);

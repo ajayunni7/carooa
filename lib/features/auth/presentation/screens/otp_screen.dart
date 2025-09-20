@@ -53,8 +53,14 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           context: context,
           builder:
               (context) => AlertDialog(
-                backgroundColor: AppColors.white,
-                title: const Text('Success!'),
+                title: Text(
+                  'Success!',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    height: 1.8,
+                  ),
+                ),
                 content: const Text(
                   'Your email has been verified successfully.',
                 ),

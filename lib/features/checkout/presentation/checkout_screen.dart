@@ -604,7 +604,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         .then((_) {
           if (mounted) {
             Navigator.pop(context); // Close loading dialog
-            _showToast('Payment Successful!', Colors.green);
+            _showToast('Payment Successful!', AppColors.primary);
 
             // Navigate to success page
             context.pushReplacement(
@@ -703,6 +703,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       barrierDismissible: false,
       builder:
           (context) => AlertDialog(
+            title: Text(
+              'Processing',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                height: 1.8,
+              ),
+            ),
             content: Row(
               children: [
                 const CircularProgressIndicator(),
@@ -730,7 +738,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: const Text('Payment Timeout'),
+            title: Text(
+              'Payment Timeout',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                height: 1.8,
+              ),
+            ),
             content: const Text(
               'The payment took too long to process. Would you like to try again?',
             ),
@@ -965,7 +980,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         bold
             ? AppTextStyles.csubblack.copyWith(fontWeight: FontWeight.w600)
             : isDiscount
-            ? AppTextStyles.csubblack.copyWith(color: Colors.green)
+            ? AppTextStyles.csubblack.copyWith(color: AppColors.primary)
             : AppTextStyles.csubblack;
 
     return Padding(

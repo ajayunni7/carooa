@@ -6,6 +6,7 @@ import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/wishlist/data/services/wishlist_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 import 'package:caracess/shared/services/api_service.dart';
+import 'package:caracess/shared/themes/colors.dart';
 
 final wishlistServiceProvider = Provider<WishlistService>((ref) {
   final apiService = ref.watch(apiServiceProvider);
@@ -164,8 +165,8 @@ class WishlistController extends StateNotifier<WishlistState> {
   void showSnack(String message, {bool isError = false}) {
     scaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? Colors.red : Colors.green,
+        content: Text(message, style: const TextStyle(color: Colors.white)),
+        backgroundColor: isError ? Colors.red : AppColors.primary,
         duration: const Duration(seconds: 2),
       ),
     );

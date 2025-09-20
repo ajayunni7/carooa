@@ -15,7 +15,14 @@ class AdressTile extends ConsumerWidget {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Delete Address'),
+          title: Text(
+            'Delete Address',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              height: 1.8, // Increased line height for more vertical space
+            ),
+          ),
           content: const Text('Are you sure you want to delete this address?'),
           actions: [
             TextButton(

@@ -180,7 +180,14 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Cancel Order'),
+          title: Text(
+            'Cancel Order',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              height: 1.8,
+            ),
+          ),
           content: const Text(
             'Are you sure you want to cancel this order? This action cannot be undone.',
           ),
@@ -218,8 +225,11 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Order cancelled successfully'),
-            backgroundColor: Colors.green,
+            content: Text(
+              'Order cancelled successfully',
+              style: TextStyle(color: Colors.white),
+            ),
+            backgroundColor: AppColors.primary,
           ),
         );
 
@@ -260,7 +270,14 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
           context: context,
           builder:
               (context) => AlertDialog(
-                title: const Text('Order Tracking'),
+                title: Text(
+                  'Order Tracking',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    height: 1.8,
+                  ),
+                ),
                 content: Text('Tracking data: ${trackingData.toString()}'),
                 actions: [
                   TextButton(
