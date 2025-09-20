@@ -7,6 +7,7 @@ import 'package:caracess/shared/services/api_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:math';
 import 'dart:convert';
 import 'dart:convert' show base64Url, utf8;
 
@@ -235,6 +236,18 @@ class AuthNotifier extends StateNotifier<AuthState> {
       } catch (_) {
         // As a last resort, use a stable placeholder so backend field is present
         deviceToken = null;
+      }
+
+      // If still unavailable, generate a deterministic fallback for simulator/testing
+      if (deviceToken == null || deviceToken.isEmpty) {
+        final random = Random();
+        deviceToken =
+            'sim-${DateTime.now().millisecondsSinceEpoch}-${random.nextInt(1 << 32)}';
+        if (kDebugMode) {
+          print(
+            '⚠️ Using fallback device token for simulator/testing: $deviceToken',
+          );
+        }
       }
 
       await _apiService.register(
