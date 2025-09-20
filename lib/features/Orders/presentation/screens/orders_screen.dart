@@ -1,9 +1,10 @@
 import 'package:caracess/features/Orders/presentation/widgets/OrdersScreenWithOrderNumber.dart'
     show OrdersScreenWithOrderNumber;
-import 'package:caracess/features/Orders/presentation/widgets/buildStatusChip.dart';
-import 'package:caracess/features/Orders/presentation/screens/order_details_with_orderNumber.dart';
 import 'package:caracess/features/Orders/controller/order_controller.dart';
 import 'package:caracess/features/Orders/data/model/order_model.dart';
+import 'package:caracess/features/products/controller/product_list_controller.dart';
+import 'package:caracess/features/products/presentation/screens/product_details_screen.dart';
+import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,27 +48,43 @@ class OrderItem extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                imageAsset,
-                width: 50,
-                height: 50,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      color: Colors.grey[200],
-                    ),
-                    child: Icon(
-                      Icons.image_not_supported,
-                      color: Colors.grey[400],
-                      size: 20,
-                    ),
-                  );
-                },
-              ),
+              child:
+                  imageAsset.isNotEmpty &&
+                          Uri.tryParse(imageAsset)?.hasAbsolutePath == true
+                      ? Image.network(
+                        imageAsset,
+                        width: 50,
+                        height: 50,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              color: Colors.grey[200],
+                            ),
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: Colors.grey[400],
+                              size: 20,
+                            ),
+                          );
+                        },
+                      )
+                      : Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          color: Colors.grey[200],
+                        ),
+                        child: Icon(
+                          Icons.shopping_bag_outlined,
+                          color: Colors.grey[400],
+                          size: 20,
+                        ),
+                      ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -94,7 +111,7 @@ class OrderItem extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Paid - $paid',
+                        paid,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.black87,
@@ -114,7 +131,7 @@ class OrderItem extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Items - $items',
+                        items,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.black87,
@@ -144,6 +161,197 @@ class OrderItem extends StatelessWidget {
   }
 }
 
+class OrderItemWithImage extends ConsumerWidget {
+  final String orderId;
+  final String title;
+  final String paid;
+  final String status;
+  final String items;
+  final String date;
+  final Order order;
+  final VoidCallback onPressed;
+
+  const OrderItemWithImage({
+    super.key,
+    required this.orderId,
+    required this.title,
+    required this.paid,
+    required this.status,
+    required this.items,
+    required this.date,
+    required this.order,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image - try to get from order first, then from products
+            FutureBuilder<String>(
+              future: _getProductImage(ref),
+              builder: (context, snapshot) {
+                final imageUrl = snapshot.data ?? '';
+                return Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.black, width: 1),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child:
+                        imageUrl.isNotEmpty &&
+                                Uri.tryParse(imageUrl)?.hasAbsolutePath == true
+                            ? Image.network(
+                              imageUrl,
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  width: 50,
+                                  height: 50,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(8),
+                                    color: Colors.grey[200],
+                                  ),
+                                  child: Icon(
+                                    Icons.image_not_supported,
+                                    color: Colors.grey[400],
+                                    size: 20,
+                                  ),
+                                );
+                              },
+                            )
+                            : Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                color: Colors.grey[200],
+                              ),
+                              child: Icon(
+                                Icons.shopping_bag_outlined,
+                                color: Colors.grey[400],
+                                size: 20,
+                              ),
+                            ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Order $orderId',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        paid,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      Text(
+                        'Status - $status',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        items,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      Text(
+                        'Date - $date',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<String> _getProductImage(WidgetRef ref) async {
+    // First try to get image from order item
+    if (order.items.isNotEmpty) {
+      final firstItem = order.items.first;
+      if (firstItem.productImage != null &&
+          firstItem.productImage!.isNotEmpty) {
+        return firstItem.productImage!;
+      }
+    }
+
+    // If not available in order, try to get from products
+    try {
+      final productsState = ref.read(productListControllerProvider);
+      if (productsState.hasValue) {
+        final products = productsState.value!;
+        if (order.items.isNotEmpty) {
+          final productId = order.items.first.product;
+          final product = products.firstWhere(
+            (p) => p.id == productId,
+            orElse: () => products.first,
+          );
+          return product.image ?? '';
+        }
+      }
+    } catch (e) {
+      print('Error fetching product image: $e');
+    }
+    return '';
+  }
+}
+
 class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
 
@@ -152,7 +360,7 @@ class OrdersScreen extends ConsumerStatefulWidget {
 }
 
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
-  String selectedStatus = 'All';
+  String selectedStatus = 'Processing';
 
   @override
   void initState() {
@@ -168,33 +376,60 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   Widget build(BuildContext context) {
     final orderState = ref.watch(orderControllerProvider);
     final orderController = ref.read(orderControllerProvider.notifier);
+    final productsState = ref.watch(productListControllerProvider);
+
+    // Debug: Print all orders and their statuses
+    print('🔍 All orders fetched: ${orderState.orders.length}');
+    for (var order in orderState.orders) {
+      print('📦 Order ID: ${order.id}, Status: "${order.status}"');
+    }
+    print('🔍 Current filter: "$selectedStatus"');
 
     final filteredOrders =
-        selectedStatus == 'All'
-            ? orderState.orders
-            : orderState.orders.where((order) {
-              final orderStatus = order.status.toLowerCase().trim();
-              final filterStatus = selectedStatus.toLowerCase().trim();
+        orderState.orders.where((order) {
+          final orderStatus = order.status.toLowerCase().trim();
+          final filterStatus = selectedStatus.toLowerCase().trim();
 
-              switch (filterStatus) {
-                case 'processing':
-                  return orderStatus == 'processing' ||
-                      orderStatus == 'pending' ||
-                      orderStatus == 'paid';
-                case 'shipped':
-                  return orderStatus == 'shipped' || orderStatus == 'shipping';
-                case 'delivered':
-                  return orderStatus == 'delivered' ||
-                      orderStatus == 'completed';
-                case 'returned':
-                  return orderStatus == 'returned' || orderStatus == 'refunded';
-                case 'cancelled':
-                  return orderStatus == 'cancelled' ||
-                      orderStatus == 'canceled';
-                default:
-                  return orderStatus == filterStatus;
-              }
-            }).toList();
+          print(
+            '🔍 Checking order ${order.id}: status="$orderStatus" vs filter="$filterStatus"',
+          );
+
+          switch (filterStatus) {
+            case 'processing':
+              final matches =
+                  orderStatus == 'processing' ||
+                  orderStatus == 'pending' ||
+                  orderStatus == 'paid';
+              print('🔍 Processing filter: $matches');
+              return matches;
+            case 'shipped':
+              final matches =
+                  orderStatus == 'shipped' || orderStatus == 'shipping';
+              print('🔍 Shipped filter: $matches');
+              return matches;
+            case 'delivered':
+              final matches =
+                  orderStatus == 'delivered' || orderStatus == 'completed';
+              print('🔍 Delivered filter: $matches');
+              return matches;
+            case 'returned':
+              final matches =
+                  orderStatus == 'returned' || orderStatus == 'refunded';
+              print('🔍 Returned filter: $matches');
+              return matches;
+            case 'cancelled':
+              final matches =
+                  orderStatus == 'cancelled' || orderStatus == 'canceled';
+              print('🔍 Cancelled filter: $matches');
+              return matches;
+            default:
+              final matches = orderStatus == filterStatus;
+              print('🔍 Default filter: $matches');
+              return matches;
+          }
+        }).toList();
+
+    print('🔍 Filtered orders count: ${filteredOrders.length}');
 
     return Container(
       color: const Color(0xFFF3F3F7),
@@ -262,7 +497,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: () {},
+                          onPressed: () {
+                            // Navigate to products section
+                            context.go('/products');
+                          },
                           child: const Text(
                             'See More',
                             style: TextStyle(
@@ -276,27 +514,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
-                      height: 80,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          _buildBuyAgainItem(
-                            'assets/images/car_accessories1.jpg',
-                          ),
-                          _buildBuyAgainItem(
-                            'assets/images/car_accessories2.jpg',
-                          ),
-                          _buildBuyAgainItem(
-                            'assets/images/car_accessories3.jpg',
-                          ),
-                          _buildBuyAgainItem(
-                            'assets/images/car_accessories1.jpg',
-                          ),
-                          _buildBuyAgainItem(
-                            'assets/images/car_accessories2.jpg',
-                          ),
-                        ],
-                      ),
+                      height: 120,
+                      child: _buildBuyAgainProducts(productsState),
                     ),
                   ],
                 ),
@@ -311,7 +530,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    _buildStatusChip('All', selectedStatus == 'All'),
                     _buildStatusChip(
                       'Processing',
                       selectedStatus == 'Processing',
@@ -492,19 +710,6 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               'No $selectedStatus orders',
               style: TextStyle(fontSize: 18, color: Colors.grey[600]),
             ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  selectedStatus = 'All';
-                });
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Show All Orders'),
-            ),
           ],
         ),
       );
@@ -518,14 +723,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         itemCount: filteredOrders.length,
         itemBuilder: (context, index) {
           final order = filteredOrders[index];
-          return OrderItem(
+          return OrderItemWithImage(
             orderId: '#${order.id}',
             title: _getOrderTitle(order),
             paid: _getOrderTotal(order),
             status: order.status,
             items: _getOrderItemsCount(order),
             date: _formatDate(order.createdAt),
-            imageAsset: _getOrderImage(order),
+            order: order,
             onPressed: () {
               orderController.selectOrder(order);
               Navigator.push(
@@ -570,31 +775,178 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     );
   }
 
-  Widget _buildBuyAgainItem(String imageAsset) {
-    return Container(
-      width: 100,
-      height: 100,
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+  Widget _buildBuyAgainProducts(AsyncValue<List<Product>> productsState) {
+    return productsState.when(
+      data: (products) {
+        if (products.isEmpty) {
+          return const Center(
+            child: Text(
+              'No products available',
+              style: TextStyle(color: Colors.grey),
+            ),
+          );
+        }
+
+        // Take first 5 products for Buy Again section
+        final buyAgainProducts = products.take(5).toList();
+
+        return ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: buyAgainProducts.length,
+          itemBuilder: (context, index) {
+            final product = buyAgainProducts[index];
+            return _buildBuyAgainProductCard(
+              product,
+              product.name,
+              '₹${product.price.toStringAsFixed(1)}',
+              product.image ?? '',
+            );
+          },
+        );
+      },
+      loading:
+          () => const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Image.asset(imageAsset, fit: BoxFit.cover),
+      error:
+          (error, stack) => Center(
+            child: Text(
+              'Failed to load products',
+              style: TextStyle(color: Colors.red[600]),
+            ),
+          ),
+    );
+  }
+
+  Widget _buildBuyAgainProductCard(
+    Product product,
+    String name,
+    String price,
+    String imageUrl,
+  ) {
+    return GestureDetector(
+      onTap: () {
+        // Navigate to product details page
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProductDetailsScreen(product: product),
+          ),
+        );
+      },
+      child: Container(
+        width: 100,
+        margin: const EdgeInsets.only(right: 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.black, width: 1),
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+              child: Container(
+                height: 60,
+                width: double.infinity,
+                child:
+                    imageUrl.isNotEmpty
+                        ? Image.network(
+                          imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: Colors.grey[300],
+                              child: Icon(
+                                Icons.image,
+                                color: Colors.grey[600],
+                                size: 24,
+                              ),
+                            );
+                          },
+                        )
+                        : Container(
+                          color: Colors.grey[300],
+                          child: Icon(
+                            Icons.image,
+                            color: Colors.grey[600],
+                            size: 24,
+                          ),
+                        ),
+              ),
+            ),
+            // Product Info
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   String _getOrderTitle(Order order) {
-    return 'Car Brake Pad (Bosch), Alloy Wheel 16" (X....)';
+    if (order.items.isEmpty) {
+      return 'Empty Order';
+    }
+
+    // Try to get product names from order items
+    final firstItem = order.items.first;
+    if (firstItem.productName != null && firstItem.productName!.isNotEmpty) {
+      if (order.items.length == 1) {
+        return firstItem.productName!;
+      } else {
+        return '${firstItem.productName!} + ${order.items.length - 1} more items';
+      }
+    }
+
+    // Use the product name from the enhanced OrderItem model
+    final firstProductName =
+        (firstItem.productName?.isNotEmpty == true)
+            ? firstItem.productName!
+            : 'Product #${firstItem.product}';
+
+    if (order.items.length == 1) {
+      return firstProductName;
+    } else {
+      return '$firstProductName + ${order.items.length - 1} more items';
+    }
   }
 
   String _formatDate(DateTime date) {
@@ -616,19 +968,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   }
 
   String _getOrderTotal(Order order) {
-    return '4973₹';
+    return 'Paid - ${order.formattedTotalPrice}';
   }
 
   String _getOrderItemsCount(Order order) {
-    return '7';
-  }
-
-  String _getOrderImage(Order order) {
-    final images = [
-      'assets/images/car_accessories1.jpg',
-      'assets/images/car_accessories2.jpg',
-      'assets/images/car_accessories3.jpg',
-    ];
-    return images[order.id % images.length];
+    return 'Items - ${order.totalItems}';
   }
 }

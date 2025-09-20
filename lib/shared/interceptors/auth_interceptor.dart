@@ -54,12 +54,16 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
       );
       print('🚨 Error details: ${err.message}');
       print('🚨 Error type: ${err.type}');
+      print('🚨 Error response: ${err.response?.data}');
     }
 
+    // Check if this is a 401 error and not a refresh token request
     if (err.response?.statusCode == 401 &&
-        !err.requestOptions.path.contains('/token/refresh/')) {
+        !err.requestOptions.path.contains('/token/refresh/') &&
+        !err.requestOptions.path.contains('/api/token/refresh/')) {
       if (kDebugMode) {
         print('🔐 401 Unauthorized detected - attempting token refresh');
+        print('🔐 Request path: ${err.requestOptions.path}');
       }
 
       // If we're already refreshing, queue this request
@@ -147,8 +151,8 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
       final refreshDio = Dio(
         BaseOptions(
           baseUrl: dio.options.baseUrl,
-          connectTimeout: dio.options.connectTimeout,
-          receiveTimeout: dio.options.receiveTimeout,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
         ),
       );
 
@@ -182,6 +186,11 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
             ),
           );
 
+          if (kDebugMode) {
+            print('🔄 Refresh response status: ${response.statusCode}');
+            print('🔄 Refresh response data: ${response.data}');
+          }
+
           if (response.statusCode == 200) {
             final data = response.data as Map<String, dynamic>;
 
@@ -214,6 +223,16 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
                 );
               }
               return true;
+            } else {
+              if (kDebugMode) {
+                print('❌ No access token in refresh response');
+              }
+            }
+          } else {
+            if (kDebugMode) {
+              print(
+                '❌ Refresh endpoint $endpoint returned status ${response.statusCode}',
+              );
             }
           }
         } catch (e) {
@@ -316,6 +335,10 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
   /// Handle refresh token failure - logout user
   Future<void> _handleRefreshFailure() async {
     try {
+      if (kDebugMode) {
+        print('🔓 Handling refresh failure - logging out user');
+      }
+
       // Clear all stored auth data
       await StorageService.clearAllAuthData();
 

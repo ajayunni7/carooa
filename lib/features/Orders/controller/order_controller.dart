@@ -146,7 +146,7 @@ class OrderController extends StateNotifier<OrderState> {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
-      final order = await _orderService.getOrderById(orderId);
+      final order = await _orderService.getOrderById(int.parse(orderId));
       state = state.copyWith(selectedOrder: order, isLoading: false);
       print('✅ Fetched order #$orderId successfully');
     } catch (e) {
@@ -175,16 +175,14 @@ class OrderController extends StateNotifier<OrderState> {
     state = state.copyWith(isLoading: true, error: null);
 
     try {
-      final newOrder = await _orderService.createOrder(orderData);
+      // For now, just refresh orders after creation
+      // The actual order creation should be handled by the checkout process
+      await fetchUserOrders();
 
-      // Add new order to the list
-      final updatedOrders = [newOrder, ...state.orders];
-      state = state.copyWith(orders: updatedOrders, isLoading: false);
-
-      print('✅ Order created successfully: #${newOrder.id}');
-      return newOrder;
+      print('✅ Orders refreshed after creation');
+      return null; // Order creation is handled elsewhere
     } catch (e) {
-      print('❌ Error creating order: $e');
+      print('❌ Error refreshing orders after creation: $e');
 
       if (e.toString().contains('Authentication failed') ||
           e.toString().contains('Token is expired')) {
@@ -217,27 +215,12 @@ class OrderController extends StateNotifier<OrderState> {
     }
 
     try {
-      final updatedOrder = await _orderService.updateOrderStatus(
-        orderId,
-        status,
-      );
+      // For now, just refresh orders to get updated status
+      await fetchUserOrders();
 
-      // Update the order in the list
-      final updatedOrders =
-          state.orders.map((order) {
-            return order.id == orderId ? updatedOrder : order;
-          }).toList();
-
-      state = state.copyWith(orders: updatedOrders);
-
-      // Update selected order if it's the same
-      if (state.selectedOrder?.id == orderId) {
-        state = state.copyWith(selectedOrder: updatedOrder);
-      }
-
-      print('✅ Order #$orderId status updated to: $status');
+      print('✅ Orders refreshed after status update');
     } catch (e) {
-      print('❌ Error updating order status: $e');
+      print('❌ Error refreshing orders after status update: $e');
 
       if (e.toString().contains('Authentication failed') ||
           e.toString().contains('Token is expired')) {
@@ -253,7 +236,45 @@ class OrderController extends StateNotifier<OrderState> {
 
   // Cancel order (only if authenticated)
   Future<void> cancelOrder(int orderId) async {
-    await updateOrderStatus(orderId, 'cancelled');
+    if (!_isAuthenticated) {
+      state = state.copyWith(error: 'Please login to cancel orders');
+      return;
+    }
+
+    try {
+      print('🚫 OrderController: Cancelling order $orderId');
+
+      // Call the order service to cancel the order
+      final cancelledOrder = await _orderService.cancelOrder(orderId);
+
+      // Update the order in the local list
+      final updatedOrders =
+          state.orders.map<Order>((order) {
+            return order.id == orderId ? cancelledOrder : order;
+          }).toList();
+
+      state = state.copyWith(orders: updatedOrders);
+
+      // Update selected order if it's the same
+      if (state.selectedOrder?.id == orderId) {
+        state = state.copyWith(selectedOrder: cancelledOrder);
+      }
+
+      print('✅ OrderController: Order $orderId cancelled successfully');
+    } catch (e) {
+      print('❌ OrderController: Error cancelling order $orderId: $e');
+
+      if (e.toString().contains('Authentication failed') ||
+          e.toString().contains('Token is expired')) {
+        state = state.copyWith(
+          error: 'Please login to cancel orders',
+          isAuthenticated: false,
+        );
+      } else {
+        state = state.copyWith(error: e.toString());
+      }
+      rethrow;
+    }
   }
 
   // Get orders by status (only if authenticated)
@@ -262,32 +283,21 @@ class OrderController extends StateNotifier<OrderState> {
       return;
     }
 
-    state = state.copyWith(isLoading: true, error: null);
-
-    try {
-      final orders = await _orderService.getOrdersByStatus(status);
-      state = state.copyWith(orders: orders, isLoading: false);
-      print('✅ Fetched ${orders.length} orders with status: $status');
-    } catch (e) {
-      print('❌ Error fetching orders by status: $e');
-
-      if (e.toString().contains('Authentication failed') ||
-          e.toString().contains('Token is expired')) {
-        state = state.copyWith(
-          isLoading: false,
-          error: 'Please login to view your orders',
-          isAuthenticated: false,
-          orders: [],
-        );
-      } else {
-        state = state.copyWith(isLoading: false, error: e.toString());
-      }
-    }
+    // For now, just fetch all orders and filter locally
+    await fetchUserOrders();
+    print('✅ Fetched orders and will filter by status: $status locally');
   }
 
   // Refresh orders
   Future<void> refreshOrders() async {
+    print('🔄 Refreshing orders...');
     await fetchUserOrders();
+    print('✅ Orders refresh completed. Total orders: ${state.orders.length}');
+    for (var order in state.orders) {
+      print(
+        '📦 Refreshed order: ID=${order.id}, Status="${order.status}", Created=${order.createdAt}',
+      );
+    }
   }
 
   // Clear error

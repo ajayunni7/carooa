@@ -48,8 +48,11 @@ class CheckoutController extends StateNotifier<CheckoutState> {
         ),
       );
 
-  void setShippingAddress(String address) {
-    state = state.copyWith(shippingAddress: address);
+  void setShippingAddress(String address, {int? addressId}) {
+    state = state.copyWith(
+      shippingAddress: address,
+      shippingAddressId: addressId,
+    );
   }
 
   void setPaymentMethod(String method) {

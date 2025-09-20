@@ -175,6 +175,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 ),
                 TextButton(
                   onPressed: () {},
+                  // auth.isLoading ? null : _resendOtp,
                   child: Text('Resend OTP', style: AppTextStyles.purplebody),
                 ),
               ],

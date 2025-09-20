@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:caracess/features/Orders/data/model/order_model.dart';
 import 'package:dio/dio.dart';
 
-import 'package:caracess/shared/services/storage_service.dart'; // Import your storage service
-
 class OrderService {
   final Dio _dio;
 
@@ -19,336 +17,249 @@ class OrderService {
   Future<List<Order>> getUserOrders() async {
     try {
       print('🔍 Platform: ${Platform.operatingSystem}');
-      print('🔍 Fetching user orders from: /api/orders/user-orders/');
 
       final response = await _dio.get(
         '/api/orders/user-orders/',
-        options: Options(receiveTimeout: Duration(seconds: 10)),
+        options: Options(receiveTimeout: Duration(seconds: 15)),
       );
 
-      print('📡 Response status: ${response.statusCode}');
-      if (response.statusCode != 200) {
+      print('📡 Orders API response status: ${response.statusCode}');
+      print('📋 Orders API response data: ${response.data}');
+
+      if (response.statusCode == 200) {
+        final ordersData = response.data as List<dynamic>;
+        print('📦 Found ${ordersData.length} orders');
+
+        final orders = <Order>[];
+        for (var rawOrder in ordersData) {
+          final order = Order.fromJson(rawOrder);
+          orders.add(order);
+        }
+
+        print(
+          '✅ OrderController: Fetched ${orders.length} orders successfully',
+        );
+        return orders;
+      } else {
+        print('❌ Orders API returned status: ${response.statusCode}');
         throw Exception('Failed to fetch orders: ${response.statusCode}');
       }
-
-      final dynamic responseData = response.data;
-      List<dynamic> ordersData;
-
-      print('📋 Response type: ${responseData.runtimeType}');
-      print(
-        '📋 Response keys: ${responseData is Map ? responseData.keys.toList() : 'Not a Map'}',
-      );
-
-      if (responseData is Map && responseData.containsKey('results')) {
-        // Paginated response (DRF pagination)
-        ordersData = responseData['results'] as List<dynamic>;
-        print('📋 Using paginated results: ${ordersData.length} orders');
-      } else if (responseData is Map && responseData.containsKey('data')) {
-        // Response wrapped in 'data' key
-        ordersData = responseData['data'] as List<dynamic>;
-        print('📋 Using data key: ${ordersData.length} orders');
-      } else if (responseData is List) {
-        // Direct array response
-        ordersData = responseData;
-        print('📋 Using direct array: ${ordersData.length} orders');
-      } else if (responseData is Map) {
-        // Try to find any array in the response
-        String? arrayKey;
-        for (var key in responseData.keys) {
-          if (responseData[key] is List) {
-            arrayKey = key;
-            break;
-          }
-        }
-        if (arrayKey != null) {
-          ordersData = responseData[arrayKey] as List<dynamic>;
-          print(
-            '📋 Using array from key "$arrayKey": ${ordersData.length} orders',
-          );
-        } else {
-          print(
-            '❌ No array found in response keys: ${responseData.keys.toList()}',
-          );
-          return [];
-        }
-      } else {
-        print('❌ Unexpected response format: ${responseData.runtimeType}');
-        return [];
-      }
-
-      return ordersData.map((rawOrder) => Order.fromJson(rawOrder)).toList();
     } on DioException catch (e) {
-      print('❌ DioException type: ${e.type}');
-      print('❌ DioException message: ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
-        );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
-        );
+      print('❌ DioException in getUserOrders: ${e.message}');
+      if (e.response != null) {
+        print('❌ Response data: ${e.response!.data}');
+        print('❌ Response status: ${e.response!.statusCode}');
       }
-      throw Exception('Network error: ${e.message}');
+      rethrow;
     } catch (e) {
-      print('❌ General exception: $e');
+      print('❌ Unexpected error in getUserOrders: $e');
       rethrow;
     }
   }
 
   // Get order by ID
-  Future<Order> getOrderById(String orderId) async {
+  Future<Order> getOrderById(int orderId) async {
     try {
-      print(
-        '🔍 Fetching order ID: $orderId from: /api/orders/user-orders/$orderId/',
-      );
-
       final response = await _dio.get(
         '/api/orders/user-orders/$orderId/',
-        options: Options(receiveTimeout: Duration(seconds: 10)),
-      );
-
-      print('📡 Response status: ${response.statusCode}');
-      if (response.statusCode == 404) {
-        throw Exception('Order not found.');
-      }
-      if (response.statusCode != 200) {
-        throw Exception('Failed to fetch order: ${response.statusCode}');
-      }
-
-      return Order.fromJson(response.data);
-    } on DioException catch (e) {
-      print('❌ DioException fetching order $orderId: ${e.type} - ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
-        );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
-        );
-      }
-      throw Exception('Network error: ${e.message}');
-    } catch (e) {
-      print('❌ Error fetching order $orderId: $e');
-      rethrow;
-    }
-  }
-
-  // Create new order
-  Future<Order> createOrder(Map<String, dynamic> orderData) async {
-    try {
-      print('🛒 Creating new order');
-      print('📡 POST request to: /api/orders/');
-      print('📋 Order data: $orderData');
-
-      final response = await _dio.post(
-        '/api/orders/',
-        data: orderData,
         options: Options(receiveTimeout: Duration(seconds: 15)),
       );
 
-      print('📡 Create order response status: ${response.statusCode}');
-      print('📋 Create order response data: ${response.data}');
-      if (response.statusCode != 201 && response.statusCode != 200) {
-        throw Exception('Failed to create order: ${response.statusCode}');
-      }
-
-      print('✅ Order created successfully');
-      return Order.fromJson(response.data);
-    } on DioException catch (e) {
-      print('❌ DioException creating order: ${e.type} - ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
+      if (response.statusCode == 200) {
+        final orderData = response.data as Map<String, dynamic>;
+        print('🔍 getOrderById - Raw API response: $orderData');
+        print(
+          '🔍 getOrderById - Payment method from API: ${orderData['payment_method']}',
         );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
+        final order = Order.fromJson(orderData);
+        print(
+          '🔍 getOrderById - Parsed order payment method: ${order.paymentMethod}',
         );
-      }
-      throw Exception('Network error: ${e.message}');
-    } catch (e) {
-      print('❌ Error creating order: $e');
-      rethrow;
-    }
-  }
-
-  // Update order status
-  Future<Order> updateOrderStatus(int orderId, String status) async {
-    try {
-      print('📝 Updating order $orderId status to: $status');
-      print('📡 PATCH request to: /api/orders/$orderId/');
-
-      final response = await _dio.patch(
-        '/api/orders/$orderId/',
-        data: {'status': status},
-        options: Options(receiveTimeout: Duration(seconds: 10)),
-      );
-
-      print('📡 Update status response: ${response.statusCode}');
-      print('📋 Update status response data: ${response.data}');
-      if (response.statusCode == 404) {
-        throw Exception('Order not found.');
-      }
-      if (response.statusCode != 200) {
-        throw Exception('Failed to update order: ${response.statusCode}');
-      }
-
-      print('✅ Order status updated successfully');
-      return Order.fromJson(response.data);
-    } on DioException catch (e) {
-      print('❌ DioException updating order $orderId: ${e.type} - ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
-        );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
-        );
-      }
-      throw Exception('Network error: ${e.message}');
-    } catch (e) {
-      print('❌ Error updating order $orderId: $e');
-      rethrow;
-    }
-  }
-
-  // Get orders by status
-  Future<List<Order>> getOrdersByStatus(String status) async {
-    try {
-      print('🔍 Fetching orders with status: $status');
-      print('📡 GET request to: /api/orders/user-orders/?status=$status');
-
-      final response = await _dio.get(
-        '/api/orders/user-orders/',
-        queryParameters: {'status': status},
-        options: Options(receiveTimeout: Duration(seconds: 10)),
-      );
-
-      print('📡 Response status: ${response.statusCode}');
-      if (response.statusCode != 200) {
-        throw Exception(
-          'Failed to fetch orders by status: ${response.statusCode}',
-        );
-      }
-
-      final dynamic responseData = response.data;
-      List<dynamic> ordersData;
-
-      if (responseData is Map && responseData.containsKey('results')) {
-        ordersData = responseData['results'] as List<dynamic>;
-      } else if (responseData is List) {
-        ordersData = responseData;
+        return order;
       } else {
-        ordersData = [];
+        throw Exception('Failed to fetch order: ${response.statusCode}');
       }
-
-      return ordersData.map((rawOrder) => Order.fromJson(rawOrder)).toList();
     } on DioException catch (e) {
-      print(
-        '❌ DioException fetching orders by status: ${e.type} - ${e.message}',
-      );
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
-        );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
-        );
+      print('❌ DioException in getOrderById: ${e.message}');
+      if (e.response != null) {
+        print('❌ Response data: ${e.response!.data}');
+        print('❌ Response status: ${e.response!.statusCode}');
       }
-      throw Exception('Network error: ${e.message}');
+      rethrow;
     } catch (e) {
-      print('❌ Error fetching orders by status: $e');
+      print('❌ Unexpected error in getOrderById: $e');
       rethrow;
     }
   }
 
-  // Check authentication status
-  Future<bool> isAuthenticated() async {
+  // Get detailed order with items by ID
+  Future<Order> getOrderWithItems(int orderId) async {
     try {
-      final token = await StorageService.getToken();
-      if (token == null || token.isEmpty) {
-        return false;
+      final response = await _dio.get(
+        '/api/orders/user-orders/$orderId/',
+        options: Options(receiveTimeout: Duration(seconds: 15)),
+      );
+      if (response.statusCode == 200) {
+        final orderData = response.data as Map<String, dynamic>;
+        final order = Order.fromJson(orderData);
+        return order;
+      } else {
+        throw Exception(
+          'Failed to fetch order details: ${response.statusCode}',
+        );
       }
-      // Let the AuthInterceptor handle token expiration and refresh
-      // Just check if we have a token
-      return true;
+    } on DioException catch (e) {
+      print('❌ DioException in getOrderWithItems: ${e.message}');
+      if (e.response != null) {
+        print('❌ Response data: ${e.response!.data}');
+        print('❌ Response status: ${e.response!.statusCode}');
+      }
+      rethrow;
     } catch (e) {
-      return false;
+      print('❌ Unexpected error in getOrderWithItems: $e');
+      rethrow;
     }
   }
 
   // Cancel order
-  Future<void> cancelOrder(String orderId) async {
+  Future<Order> cancelOrder(int orderId) async {
     try {
-      print('🔍 Cancelling order ID: $orderId');
-      print('🔍 Cancelling at: /api/orders/user-orders/$orderId/cancel/');
+      print('🚫 Cancelling order: $orderId');
 
       final response = await _dio.post(
         '/api/orders/user-orders/$orderId/cancel/',
+        options: Options(receiveTimeout: Duration(seconds: 15)),
       );
 
       print('📡 Cancel order response status: ${response.statusCode}');
+      print('📋 Cancel order response data: ${response.data}');
 
-      if (response.statusCode == 200 || response.statusCode == 204) {
-        print('✅ Order cancelled successfully');
+      if (response.statusCode == 200) {
+        final responseData = response.data;
+
+        // Check if response contains full order data or just a message
+        if (responseData is Map<String, dynamic> &&
+            responseData.containsKey('id')) {
+          // Full order data returned
+          final order = Order.fromJson(responseData);
+          print('✅ Order cancelled successfully: ${order.id}');
+          return order;
+        } else {
+          // Only message returned, fetch the updated order
+          print(
+            '📝 Cancel response contains message only, fetching updated order...',
+          );
+          final updatedOrder = await getOrderById(orderId);
+          print('✅ Order cancelled successfully: ${updatedOrder.id}');
+          return updatedOrder;
+        }
       } else {
         throw Exception('Failed to cancel order: ${response.statusCode}');
       }
     } on DioException catch (e) {
-      print('❌ DioException cancelling order: ${e.type} - ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
-        );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
-        );
+      print('❌ DioException in cancelOrder: ${e.message}');
+      if (e.response != null) {
+        print('❌ Response data: ${e.response!.data}');
+        print('❌ Response status: ${e.response!.statusCode}');
       }
-      throw Exception('Network error: ${e.message}');
+      rethrow;
     } catch (e) {
-      print('❌ Error cancelling order: $e');
+      print('❌ Unexpected error in cancelOrder: $e');
       rethrow;
     }
   }
 
-  // Track order
-  Future<Map<String, dynamic>> trackOrder(String orderId) async {
+  // Get product details by ID
+  Future<Map<String, dynamic>?> getProductById(int productId) async {
     try {
-      print('🔍 Tracking order ID: $orderId');
-      print('🔍 Tracking at: /api/orders/user-orders/$orderId/track/');
+      print('🛍️ Fetching product details for ID: $productId');
+      print('🛍️ API URL: ${_dio.options.baseUrl}/api/products/products/');
 
       final response = await _dio.get(
-        '/api/orders/user-orders/$orderId/track/',
+        '/api/products/products/',
+        options: Options(receiveTimeout: Duration(seconds: 15)),
       );
 
-      print('📡 Track order response status: ${response.statusCode}');
+      print('🛍️ Product API response status: ${response.statusCode}');
 
       if (response.statusCode == 200) {
-        print('✅ Order tracking data retrieved successfully');
-        return response.data as Map<String, dynamic>;
+        final productsList = response.data as List<dynamic>;
+        print('🛍️ Found ${productsList.length} products in API response');
+
+        // Find the product with matching ID
+        for (final productData in productsList) {
+          final product = productData as Map<String, dynamic>;
+          if (product['id'] == productId) {
+            print('✅ Product found: ${product['name']}');
+            print('✅ Product price: ${product['price']}');
+
+            // Extract image URL from image_list
+            String imageUrl = '';
+            if (product['image_list'] != null &&
+                (product['image_list'] as List).isNotEmpty) {
+              final imageList = product['image_list'] as List<dynamic>;
+              if (imageList.isNotEmpty) {
+                final firstImage = imageList[0] as Map<String, dynamic>;
+                imageUrl = firstImage['image'] ?? '';
+              }
+            }
+            print('✅ Product image: $imageUrl');
+
+            // Return product data with image URL
+            return {
+              'id': product['id'],
+              'name': product['name'],
+              'price': product['price'],
+              'image': imageUrl,
+              'description': product['description'],
+              'stock': product['stock'],
+            };
+          }
+        }
+
+        print('❌ Product with ID $productId not found in API response');
+        return null;
       } else {
-        throw Exception('Failed to get tracking data: ${response.statusCode}');
+        print('❌ Failed to fetch products: ${response.statusCode}');
+        return null;
       }
     } on DioException catch (e) {
-      print('❌ DioException tracking order: ${e.type} - ${e.message}');
-      if (e.type == DioExceptionType.connectionTimeout) {
-        throw Exception(
-          'Connection timeout. Please check your network connection.',
-        );
-      } else if (e.type == DioExceptionType.connectionError) {
-        throw Exception(
-          'Connection error. Please check if your server is running and accessible.',
-        );
+      print('❌ DioException fetching product $productId: ${e.message}');
+      if (e.response != null) {
+        print('❌ Response data: ${e.response!.data}');
+        print('❌ Response status: ${e.response!.statusCode}');
       }
-      throw Exception('Network error: ${e.message}');
+      return null;
     } catch (e) {
-      print('❌ Error tracking order: $e');
-      rethrow;
+      print('❌ Unexpected error fetching product $productId: $e');
+      return null;
+    }
+  }
+
+  // Get address details by ID
+  Future<Map<String, dynamic>?> getAddressById(int addressId) async {
+    try {
+      print('🏠 Fetching address details for ID: $addressId');
+
+      final response = await _dio.get(
+        '/api/auth/addresses/$addressId/',
+        options: Options(receiveTimeout: Duration(seconds: 15)),
+      );
+
+      if (response.statusCode == 200) {
+        final addressData = response.data as Map<String, dynamic>;
+        print('✅ Address fetched successfully: $addressData');
+        return addressData;
+      } else {
+        print('❌ Failed to fetch address: ${response.statusCode}');
+        return null;
+      }
+    } on DioException catch (e) {
+      print('❌ Error fetching address $addressId: $e');
+      return null;
+    } catch (e) {
+      print('❌ Unexpected error fetching address $addressId: $e');
+      return null;
     }
   }
 }

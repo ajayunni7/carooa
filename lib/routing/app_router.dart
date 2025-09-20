@@ -62,7 +62,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/notification',
         builder: (context, state) => NotificationsScreen(),
       ),
-      GoRoute(path: '/otp', builder: (context, state) => OtpScreen()),
+      GoRoute(
+        path: '/otp',
+        builder: (context, state) {
+          final email = state.extra as String?;
+          return OtpScreen(email: email);
+        },
+      ),
       GoRoute(
         path: '/product-details',
         builder: (context, state) {

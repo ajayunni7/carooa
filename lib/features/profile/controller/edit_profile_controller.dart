@@ -61,22 +61,7 @@ class EditProfileController extends StateNotifier<EditProfileState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      // First, upload image if selected
-      String? imageUrl;
-      if (state.selectedImage != null) {
-        imageUrl = await _editProfileService.uploadProfileImage(
-          state.selectedImage!,
-        );
-        if (imageUrl == null) {
-          state = state.copyWith(
-            isLoading: false,
-            error: 'Failed to upload profile image',
-          );
-          return false;
-        }
-      }
-
-      // Then update profile with all information
+      // Update profile with all information including image
       final response = await _editProfileService.updateProfile(
         username: username,
         firstName: firstName,
@@ -98,7 +83,10 @@ class EditProfileController extends StateNotifier<EditProfileState> {
               lastName: lastName ?? state.currentProfile?.lastName,
               email: email ?? state.currentProfile!.email,
               phoneNumber: phoneNumber ?? state.currentProfile?.phoneNumber,
-              profileImage: imageUrl ?? state.currentProfile?.profileImage,
+              profileImage:
+                  state.selectedImage != null
+                      ? 'updated'
+                      : state.currentProfile?.profileImage,
             );
 
         state = state.copyWith(
@@ -109,7 +97,8 @@ class EditProfileController extends StateNotifier<EditProfileState> {
           lastName: updatedProfile?.lastName ?? lastName,
           email: updatedProfile?.email ?? email,
           phoneNumber: updatedProfile?.phoneNumber ?? phoneNumber,
-          profileImageUrl: imageUrl ?? state.profileImageUrl,
+          profileImageUrl:
+              updatedProfile?.profileImage ?? state.profileImageUrl,
           hasUnsavedChanges: false,
           clearSelectedImage: true,
         );

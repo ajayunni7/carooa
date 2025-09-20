@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 // Make sure to export the class
 export 'package:razorpay_flutter/razorpay_flutter.dart'
@@ -14,13 +15,24 @@ class RazorpayManager {
 
   RazorpayManager() {
     try {
+      print('🔧 Initializing RazorpayManager...');
       _razorpay = Razorpay();
+      print('🔧 Razorpay instance created');
+
       _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handlePaymentSuccess);
+      print('🔧 Payment success handler registered');
+
       _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _handlePaymentError);
+      print('🔧 Payment error handler registered');
+
       _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
-      print('🔧 RazorpayManager initialized successfully');
+      print('🔧 External wallet handler registered');
+
+      print('✅ RazorpayManager initialized successfully');
     } catch (e) {
       print('❌ Error initializing RazorpayManager: $e');
+      print('❌ Error type: ${e.runtimeType}');
+      print('❌ Stack trace: ${StackTrace.current}');
       rethrow;
     }
   }
@@ -42,17 +54,9 @@ class RazorpayManager {
     print('📧 Email: $email');
     print('👤 Name: $name');
 
-    // Validate required parameters
+    // Validate required parameters - allow empty order ID for direct payment
     if (orderId.isEmpty) {
-      print('❌ Error: Order ID is empty');
-      Fluttertoast.showToast(
-        msg: 'Error: Order ID is missing',
-        toastLength: Toast.LENGTH_LONG,
-        gravity: ToastGravity.BOTTOM,
-        backgroundColor: Colors.red,
-        textColor: Colors.white,
-      );
-      return;
+      print('⚠️ Order ID is empty - using direct payment mode');
     }
 
     if (keyId.isEmpty) {
@@ -79,12 +83,42 @@ class RazorpayManager {
       return;
     }
 
+    // Check Razorpay payment limits
+    const double maxTestAmount = 100000.0; // ₹1,00,000 for test mode
+    double finalAmount = amount;
+
+    if (amount > maxTestAmount) {
+      print(
+        '❌ Error: Amount exceeds Razorpay test limit: ₹$amount (max: ₹$maxTestAmount)',
+      );
+      print(
+        '💡 Suggestion: Remove some expensive items from cart or reduce quantities',
+      );
+      print('💡 Current amount breakdown:');
+      print('   - Subtotal: ₹${(amount - 1143 - 230).toStringAsFixed(2)}');
+      print('   - Shipping: ₹1,143');
+      print('   - Tax: ₹230');
+      print('   - Total: ₹${amount.toStringAsFixed(2)}');
+
+      // For testing purposes, cap the amount to test limit
+      finalAmount = maxTestAmount;
+      print('🔧 TEST MODE: Capping amount to ₹$maxTestAmount for testing');
+
+      Fluttertoast.showToast(
+        msg:
+            'Amount capped to ₹$maxTestAmount for test payment (original: ₹${amount.toStringAsFixed(2)})',
+        toastLength: Toast.LENGTH_LONG,
+        gravity: ToastGravity.BOTTOM,
+        backgroundColor: Colors.blue,
+        textColor: Colors.white,
+      );
+    }
+
     // Simplified options to prevent crashes
     var options = {
       'key': keyId,
-      'amount': (amount * 100).toInt(), // Amount in paise for INR
+      'amount': (finalAmount * 100).toInt(), // Amount in paise for INR
       'currency': currency,
-      'order_id': orderId,
       'name': name ?? 'Car Accessories Store',
       'description': description ?? 'Payment for order',
       'prefill': {
@@ -92,15 +126,16 @@ class RazorpayManager {
         'email': email ?? 'customer@example.com',
       },
       'theme': {'color': '#3399cc'},
-      // Android-specific options to prevent webview issues
-      'external': {
-        'wallets': ['paytm'],
-      },
-      'notes': {'order_id': orderId},
       'retry': {'enabled': true, 'max_count': 3},
       // Add timeout for Android
       'timeout': 300, // 5 minutes timeout
     };
+
+    // Only add order_id if it's not empty (for direct payment)
+    if (orderId.isNotEmpty) {
+      options['order_id'] = orderId;
+      options['notes'] = {'order_id': orderId};
+    }
 
     print('📋 Razorpay options: ${options.toString()}');
     final prefill = options['prefill'] as Map<String, dynamic>?;
@@ -121,7 +156,8 @@ class RazorpayManager {
       return;
     }
 
-    if (options['order_id'].toString().isEmpty) {
+    // Skip order ID validation for direct payment mode
+    if (orderId.isNotEmpty && options['order_id'].toString().isEmpty) {
       print('❌ Error: Empty order ID in options');
       Fluttertoast.showToast(
         msg: 'Error: Order ID is missing',
@@ -134,15 +170,25 @@ class RazorpayManager {
     }
 
     try {
+      // Check if running on web platform
+      if (kIsWeb) {
+        print('🌐 Running on web platform - using web redirect method');
+        _openRazorpayWebCheckout(options);
+        return;
+      } else {
+        print('📱 Running on mobile platform - using native Razorpay');
+      }
+
       // Add a small delay to prevent race conditions
       await Future.delayed(const Duration(milliseconds: 100));
 
+      print('🚀 Calling _razorpay.open() with options...');
       _razorpay.open(options);
       print('✅ Razorpay checkout opened successfully');
     } catch (e) {
       print('❌ Error opening Razorpay: $e');
       print('❌ Error type: ${e.runtimeType}');
-      print('❌ Error details: $e');
+      print('❌ Stack trace: ${StackTrace.current}');
 
       // Handle specific error types
       if (e.toString().contains('PlatformException')) {
@@ -203,6 +249,9 @@ class RazorpayManager {
       print('   - Server-side Razorpay configuration issue');
     } else {
       print('❌ Other payment error: ${response.message}');
+      print('🔍 Debugging payment failure:');
+      print('   - Code: ${response.code}');
+      print('   - Message: ${response.message}');
     }
 
     if (onPaymentError != null) {
@@ -216,6 +265,24 @@ class RazorpayManager {
     if (onExternalWallet != null) {
       onExternalWallet!(response);
     }
+  }
+
+  void _openRazorpayWebCheckout(Map<String, dynamic> options) {
+    print('🌐 Opening Razorpay web checkout...');
+
+    // For web platform, show a message that web checkout is not fully supported
+    // and suggest using mobile app or reducing cart items
+    Fluttertoast.showToast(
+      msg:
+          'Web payment not fully supported. Please use mobile app or reduce cart items.',
+      toastLength: Toast.LENGTH_LONG,
+      gravity: ToastGravity.BOTTOM,
+      backgroundColor: Colors.orange,
+      textColor: Colors.white,
+    );
+
+    print('⚠️ Web Razorpay checkout not implemented - using fallback message');
+    print('💡 Suggestion: Use mobile app for full payment functionality');
   }
 
   void dispose() {

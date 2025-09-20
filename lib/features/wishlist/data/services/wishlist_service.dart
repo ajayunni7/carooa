@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'dart:convert';
 import 'dart:io';
 import 'package:caracess/features/wishlist/data/models/wishlist_model.dart';
 import 'package:caracess/data/models/product_model.dart';
@@ -27,22 +26,11 @@ class WishlistService {
         data: {
           'products': [productId],
         },
-        options: Options(
-          validateStatus: (status) => true,
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('🔍 Add to wishlist response status: ${response.statusCode}');
       print('🔍 Add to wishlist response data: ${response.data}');
-
-      // Remove 401 handling - let interceptor handle it
-
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw Exception(
-          'Failed to add to wishlist: ${response.statusCode} - ${response.data}',
-        );
-      }
 
       print('✅ Product added to wishlist successfully');
     } on DioException catch (e) {
@@ -65,11 +53,6 @@ class WishlistService {
 
   Future<void> removeFromWishlist(int productId) async {
     try {
-      final token = await StorageService.getToken();
-      if (token == null || token.isEmpty) {
-        throw Exception('Authentication required.');
-      }
-
       print('🗑️ Removing product $productId from wishlist');
 
       final wishlistItems = await fetchWishlist();
@@ -90,23 +73,13 @@ class WishlistService {
       final updatedProducts = List<int>.from(targetWishlistItem.products)
         ..remove(productId);
 
-      final url = '$baseUrl/api/wishlist/$wishlistItemId/';
-      print('📡 PATCH request to: $url');
+      print('📡 PATCH request to: /api/wishlist/$wishlistItemId/');
       print('📋 Request data: {"products": $updatedProducts}');
 
       final response = await _dio.patch(
-        url,
-        data: jsonEncode({'products': updatedProducts}),
-        options: Options(
-          headers: {
-            'Authorization': 'JWT $token',
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          },
-          validateStatus: (status) => true,
-          //connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 30),
-        ),
+        '/api/wishlist/$wishlistItemId/',
+        data: {'products': updatedProducts},
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('📡 Remove from wishlist response status: ${response.statusCode}');
@@ -127,35 +100,15 @@ class WishlistService {
 
   Future<List<WishlistItem>> fetchWishlist() async {
     try {
-      final token = await StorageService.getToken();
-      if (token == null || token.isEmpty) {
-        throw Exception('No authentication token found. Please login first.');
-      }
-
-      if (await _isTokenExpired(token)) {
-        throw Exception('Token is expired. Please login again.');
-      }
-
       print('🔍 Platform: ${Platform.operatingSystem}');
       print('🔍 Fetching wishlist from: $baseUrl/api/wishlist/');
-      print('🔍 Fetching wishlist with token: ${token.substring(0, 20)}...');
 
       final response = await _dio.get(
-        '$baseUrl/api/wishlist/',
-        options: Options(
-          headers: {'Authorization': 'JWT $token'},
-          validateStatus: (status) => true,
-          receiveTimeout: const Duration(seconds: 30),
-          // connectTimeout: const Duration(seconds: 10),
-        ),
+        '/api/wishlist/',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
       );
 
       print('🔍 Wishlist API response status: ${response.statusCode}');
-
-      // Remove 401 handling - let interceptor handle it
-      if (response.statusCode != 200) {
-        throw Exception('Failed to fetch wishlist: ${response.statusCode}');
-      }
 
       final List<dynamic> responseData = response.data as List<dynamic>;
       print('✅ Successfully fetched ${responseData.length} wishlist items');
@@ -228,31 +181,6 @@ class WishlistService {
     } catch (e) {
       print('❌ Error fetching product: $e');
       return null;
-    }
-  }
-
-  Future<bool> _isTokenExpired(String token) async {
-    try {
-      final parts = token.split('.');
-      if (parts.length != 3) {
-        return false;
-      }
-
-      final payload = parts[1];
-      final normalized = payload.padRight(
-        payload.length + (4 - payload.length % 4) % 4,
-        '=',
-      );
-      final decoded = utf8.decode(base64Url.decode(normalized));
-      final claims = json.decode(decoded);
-
-      final exp = claims['exp'] as int?;
-      if (exp == null) return false;
-
-      final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      return now > exp;
-    } catch (_) {
-      return false;
     }
   }
 }

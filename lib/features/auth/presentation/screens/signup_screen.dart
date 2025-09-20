@@ -96,7 +96,7 @@ class SignupScreen extends ConsumerWidget {
               ),
               SizedBox(height: SizeConfig.width(10)),
               TextField(
-                controller: passwordController,
+                controller: confirmpasswordController,
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   filled: true,
@@ -119,7 +119,10 @@ class SignupScreen extends ConsumerWidget {
                           passwordController.text.trim(),
                         );
                     if (success) {
-                      context.pushNamed('email-verification', extra: emailController.text.trim());
+                      context.pushNamed(
+                        'email-verification',
+                        extra: emailController.text.trim(),
+                      );
                     }
                   },
                   child: Text('Continue', style: AppTextStyles.csub),

@@ -3,6 +3,7 @@ import 'package:caracess/features/cart/controller/cart_state.dart';
 class CheckoutState {
   final List<CartItemState> items;
   final String shippingAddress;
+  final int? shippingAddressId; // Add address ID
   final String paymentMethod;
   final double selectedCouponDiscount; // Coupon discount amount
   final String selectedCouponName; // Coupon name for display
@@ -10,6 +11,7 @@ class CheckoutState {
   const CheckoutState({
     this.items = const [],
     this.shippingAddress = '',
+    this.shippingAddressId,
     this.paymentMethod = '',
     this.selectedCouponDiscount = 0.0,
     this.selectedCouponName = '',
@@ -18,6 +20,7 @@ class CheckoutState {
   CheckoutState copyWith({
     List<CartItemState>? items,
     String? shippingAddress,
+    int? shippingAddressId,
     String? paymentMethod,
     double? selectedCouponDiscount,
     String? selectedCouponName,
@@ -25,6 +28,7 @@ class CheckoutState {
     return CheckoutState(
       items: items ?? this.items,
       shippingAddress: shippingAddress ?? this.shippingAddress,
+      shippingAddressId: shippingAddressId ?? this.shippingAddressId,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       selectedCouponDiscount:
           selectedCouponDiscount ?? this.selectedCouponDiscount,

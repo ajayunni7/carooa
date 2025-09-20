@@ -94,7 +94,7 @@ class OrderItem extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Paid - $paid',
+                        paid,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.black87,
@@ -116,7 +116,7 @@ class OrderItem extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Items - $items',
+                        items,
                         style: const TextStyle(
                           fontSize: 12,
                           color: Colors.black87,

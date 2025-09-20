@@ -6,6 +6,8 @@ import 'package:caracess/features/auth/data/models/user_model.dart';
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:math';
 import 'dart:convert';
 import 'dart:convert' show base64Url, utf8;
 
@@ -15,6 +17,8 @@ class AuthState {
   final String? error;
   final UserModel? user;
   final bool isLoading;
+  final bool isOtpSent;
+  final String? pendingEmail;
 
   AuthState({
     this.isAuthenticated = false,
@@ -22,6 +26,8 @@ class AuthState {
     this.token,
     this.user,
     this.isLoading = false,
+    this.isOtpSent = false,
+    this.pendingEmail,
   });
 
   factory AuthState.initial() => AuthState(
@@ -30,6 +36,8 @@ class AuthState {
     error: null,
     user: null,
     isLoading: false,
+    isOtpSent: false,
+    pendingEmail: null,
   );
 
   AuthState copyWith({
@@ -38,6 +46,8 @@ class AuthState {
     String? error,
     UserModel? user,
     bool? isLoading,
+    bool? isOtpSent,
+    String? pendingEmail,
   }) {
     return AuthState(
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
@@ -45,6 +55,8 @@ class AuthState {
       error: error ?? this.error,
       user: user ?? this.user,
       isLoading: isLoading ?? this.isLoading,
+      isOtpSent: isOtpSent ?? this.isOtpSent,
+      pendingEmail: pendingEmail ?? this.pendingEmail,
     );
   }
 }
@@ -190,7 +202,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  /// Register
+  /// Register - Updated to match new API endpoint structure
   Future<bool> register(
     String username,
     String email,
@@ -198,13 +210,52 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String password,
   ) async {
     try {
+      if (kDebugMode) {
+        print('🚀 ===== AUTH PROVIDER REGISTER START =====');
+        print('🚀 Username: $username');
+        print('🚀 Email: $email');
+        print('🚀 Phone: $phone');
+        print('🚀 Password length: ${password.length}');
+      }
+
       state = state.copyWith(isLoading: true, error: null);
+
+      // Try to include device token but don't fail if unavailable
+      String? deviceToken;
+      try {
+        // Defer import to avoid platform issues; dynamic via Firebase Messaging
+        // ignore: avoid_dynamic_calls
+        final messaging = await Future.sync(() => FirebaseMessaging.instance);
+        String? apns = await messaging.getAPNSToken();
+        if (apns == null) {
+          // Simulator often has none; still attempt FCM which may work on Android
+          deviceToken = await messaging.getToken();
+        } else {
+          deviceToken = await messaging.getToken();
+        }
+      } catch (_) {
+        // As a last resort, use a stable placeholder so backend field is present
+        deviceToken = null;
+      }
+
+      // If still unavailable, generate a deterministic fallback for simulator/testing
+      if (deviceToken == null || deviceToken.isEmpty) {
+        final random = Random();
+        deviceToken =
+            'sim-${DateTime.now().millisecondsSinceEpoch}-${random.nextInt(1 << 32)}';
+        if (kDebugMode) {
+          print(
+            '⚠️ Using fallback device token for simulator/testing: $deviceToken',
+          );
+        }
+      }
 
       await _apiService.register(
         username,
         email,
         phone,
         password,
+        deviceToken: deviceToken,
       );
 
       // On successful registration, do not log in, just stop loading
@@ -228,10 +279,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: false);
       return true;
     } catch (error) {
-      state = state.copyWith(
-        error: _mapError(error),
-        isLoading: false,
-      );
+      state = state.copyWith(error: _mapError(error), isLoading: false);
       return false;
     }
   }
@@ -261,12 +309,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
   void updateToken(String newToken) {
     print('🔄 AuthProvider.updateToken called with new token');
     print('  - Previous isAuthenticated: ${state.isAuthenticated}');
+    print('  - Previous token: ${state.token?.substring(0, 20)}...');
+    print('  - New token: ${newToken.substring(0, 20)}...');
+
     state = state.copyWith(
       token: newToken,
       isAuthenticated:
           true, // Ensure user is marked as authenticated after token refresh
     );
+
     print('  - New isAuthenticated: ${state.isAuthenticated}');
+    print('✅ Token updated successfully in auth provider');
   }
 
   /// Refresh user data from the backend

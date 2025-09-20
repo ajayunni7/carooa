@@ -26,6 +26,19 @@ class CartController extends StateNotifier<CartState> {
   Future<void> fetchCartData() async {
     try {
       print('🔄 Starting fetchCartData...');
+
+      // Check if user is authenticated
+      final token = await StorageService.getToken();
+      if (token == null || token.isEmpty) {
+        print('❌ No authentication token found');
+        state = state.copyWith(
+          status: CartStatus.error,
+          isLoading: false,
+          errorMessage: 'User not authenticated',
+        );
+        return;
+      }
+
       state = state.copyWith(status: CartStatus.loading, isLoading: true);
 
       final cartItems = await _cartService.fetchCartItems();
@@ -45,7 +58,14 @@ class CartController extends StateNotifier<CartState> {
         final product = await _cartService.fetchProductById(item.product);
         if (product != null) {
           fetchedItems.add(
-            CartItemState(product: product, quantity: item.quantity),
+            CartItemState(
+              product: product,
+              quantity: item.quantity,
+              selectedSize:
+                  '15"', // Default size since backend doesn't store this
+              selectedWidth:
+                  '6.5J', // Default width since backend doesn't store this
+            ),
           );
         }
       }
@@ -57,6 +77,15 @@ class CartController extends StateNotifier<CartState> {
       );
     } catch (e) {
       print('❌ Error in fetchCartData: $e');
+
+      // Check if it's an authentication error
+      if (e.toString().contains('401') ||
+          e.toString().contains('Authentication')) {
+        print('🔐 Authentication error - clearing tokens');
+        await StorageService.clearTokens();
+        await StorageService.clearUserData();
+      }
+
       state = state.copyWith(
         status: CartStatus.error,
         errorMessage: e.toString(),
@@ -79,6 +108,14 @@ class CartController extends StateNotifier<CartState> {
       print(
         '🛒 Adding product ${product.name} to cart with quantity $quantity, size: $selectedSize, width: $selectedWidth',
       );
+
+      // Check if product is already in cart
+      if (isInCart(product)) {
+        print(
+          '⚠️ Product ${product.name} is already in cart, skipping duplicate',
+        );
+        return;
+      }
 
       // Add to backend first
       await _cartService.addCartItem(product.id, quantity);
@@ -199,5 +236,25 @@ class CartController extends StateNotifier<CartState> {
     } catch (e) {
       print('⚠️ Failed to update quantity on backend: $e');
     }
+  }
+
+  // Check if a product is in the cart
+  bool isInCart(Product product) {
+    print(
+      '🔍 Checking if product ${product.name} (ID: ${product.id}) is in cart',
+    );
+    print('🔍 Cart status: ${state.status}');
+    print('🔍 Cart items count: ${state.items.length}');
+
+    // If cart is still loading or in error state, assume not in cart
+    if (state.status == CartStatus.loading ||
+        state.status == CartStatus.error) {
+      print('🔍 Cart is loading or in error state, returning false');
+      return false;
+    }
+
+    final isInCart = state.items.any((item) => item.product.id == product.id);
+    print('🔍 Product ${product.name} is in cart: $isInCart');
+    return isInCart;
   }
 }
