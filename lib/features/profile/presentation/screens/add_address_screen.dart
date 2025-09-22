@@ -43,7 +43,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
         city: _cityController.text.trim(),
         state: _stateController.text.trim(),
         postalCode: _zipCodeController.text.trim(),
-        country: '', // You can make this dynamic if needed
+        country: 'India', // You can make this dynamic if needed
         isPrimary: _isPrimary,
       );
 
