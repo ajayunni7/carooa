@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:caracess/data/models/product_model.dart';
+import 'package:caracess/features/cart/controller/cart_state.dart';
+import 'package:caracess/features/checkout/controller/checkout_source_provider.dart';
 import 'package:caracess/features/checkout/controller/payment_controller.dart';
 import 'package:caracess/features/checkout/controller/user_service_provider.dart';
 import 'package:caracess/features/checkout/data/model/payment_models.dart';
@@ -74,6 +77,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
   @override
   void dispose() {
+    // Reset the buyNowItemProvider when the screen is disposed.
+    // This ensures the next checkout session starts fresh.
+    Future.microtask(() => ref.read(buyNowItemProvider.notifier).state = null);
     _paymentTimeoutTimer?.cancel();
     _razorpayManager?.dispose();
     super.dispose();
@@ -82,6 +88,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(checkoutControllerProvider);
+    final isBuyNow = ref.watch(buyNowItemProvider) != null;
 
     SizeConfig.init(context);
 
@@ -97,7 +104,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
                   GestureDetector(
-                    onTap: () => context.go('/cart'),
+                    onTap: () {
+                      if (isBuyNow) {
+                        context.pop(); // Go back to the product details screen.
+                      } else {
+                        context.go('/cart'); // Go back to the cart screen.
+                      }
+                    },
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppColors.white,

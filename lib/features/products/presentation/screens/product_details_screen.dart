@@ -2,6 +2,7 @@ import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/data/models/product_model.dart';
 import 'package:caracess/features/cart/controller/cart_controller.dart';
 import 'package:caracess/features/cart/controller/cart_state.dart';
+import 'package:caracess/features/checkout/controller/checkout_source_provider.dart';
 
 import 'package:caracess/features/products/controller/product_details_controller.dart';
 import 'package:caracess/features/products/controller/product_list_controller.dart';
@@ -626,7 +627,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           horizontal: 24,
                         ),
                       ),
-                      onPressed: () async {
+                      onPressed: () {
                         // 1. Check if size and width are required and selected
                         final needsSize = widget.product.sizes.isNotEmpty;
                         final needsWidth = widget.product.widths.isNotEmpty;
@@ -634,40 +635,28 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         if ((needsSize && state.selectedSize.isEmpty) ||
                             (needsWidth && state.selectedWidth.isEmpty)) {
                           Fluttertoast.showToast(
-                            msg: "Please select size and width",
+                            msg: "Please select all options",
                             toastLength: Toast.LENGTH_SHORT,
                             gravity: ToastGravity.CENTER,
                           );
                           return;
                         }
 
-                        // 2. Check if the product is already in the cart
-                        final isProductInCart =
-                            cartController.isInCart(widget.product);
+                        // 2. Create the item for the "Buy Now" flow.
+                        final buyNowItem = CartItemState(
+                          product: widget.product,
+                          quantity: state.quantity,
+                          selectedSize: state.selectedSize,
+                          selectedWidth: state.selectedWidth,
+                        );
 
-                        // 3. If not in cart, add it
-                        if (!isProductInCart) {
-                          try {
-                            await ref
-                                .read(cartControllerProvider.notifier)
-                                .addProductToCart(
-                                  widget.product,
-                                  state.quantity,
-                                  state.selectedSize,
-                                  state.selectedWidth,
-                                );
-                          } catch (e) {
-                            // Optionally show a toast or snackbar on failure
-                            return; // Stop if adding to cart fails
-                          }
-                        }
-
-                        // 4. Navigate to checkout
+                        // 3. Set the buyNowItemProvider and navigate.
+                        ref.read(buyNowItemProvider.notifier).state = buyNowItem;
                         context.go('/checkout');
                       },
-                      child: Text(
-                        'Buy at ₹${widget.product.price}',
-                        style: const TextStyle(
+                      child: const Text(
+                        'Buy Now',
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                           color: Colors.black,
@@ -699,7 +688,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           if ((needsSize && state.selectedSize.isEmpty) ||
                               (needsWidth && state.selectedWidth.isEmpty)) {
                             Fluttertoast.showToast(
-                              msg: "Please select size and width",
+                              msg: "Please select all options",
                               toastLength: Toast.LENGTH_SHORT,
                               gravity: ToastGravity.CENTER,
                             );

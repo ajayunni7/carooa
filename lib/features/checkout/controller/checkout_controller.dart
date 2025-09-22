@@ -1,36 +1,20 @@
-import 'package:caracess/features/cart/controller/cart_controller.dart';
 import 'package:caracess/features/cart/controller/cart_state.dart';
-import 'package:caracess/features/cart/controller/coupon_controller.dart';
+import 'package:caracess/features/checkout/controller/checkout_source_provider.dart';
 import 'package:caracess/features/checkout/controller/checkout_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final checkoutControllerProvider =
     StateNotifierProvider<CheckoutController, CheckoutState>((ref) {
-      final cartState = ref.watch(cartControllerProvider);
-      final couponState = ref.watch(couponControllerProvider);
+  // Depend on the checkoutSourceProvider to get the items and coupon info.
+  final checkoutSource = ref.watch(checkoutSourceProvider);
 
-      // Calculate discount from coupon
-      double discount = 0.0;
-      String couponName = '';
-
-      if (couponState.selectedCoupon != null) {
-        final subtotal = cartState.items.fold(
-          0.0,
-          (sum, item) => sum + (item.product.price * item.quantity),
-        );
-        final coupon = couponState.selectedCoupon!;
-
-        // Calculate discount based on coupon type
-        if (coupon.discountValue < 100) {
-          discount = subtotal * (coupon.discountValue / 100);
-        } else {
-          discount = coupon.discountValue;
-        }
-        couponName = coupon.name;
-      }
-
-      return CheckoutController(ref, cartState.items, discount, couponName);
-    });
+  return CheckoutController(
+    ref,
+    checkoutSource.items,
+    checkoutSource.couponDiscount,
+    checkoutSource.couponName,
+  );
+});
 
 class CheckoutController extends StateNotifier<CheckoutState> {
   final Ref ref;
