@@ -5,8 +5,8 @@ class ProductDetailsController extends StateNotifier<ProductDetailsState> {
   ProductDetailsController()
     : super(
         ProductDetailsState(
-          selectedSize: '15"', // Default size
-          selectedWidth: '6.5J', // Default width
+          selectedSize: '', // Default size
+          selectedWidth: '', // Default width
           quantity: 1,
         ),
       );
@@ -31,8 +31,8 @@ class ProductDetailsController extends StateNotifier<ProductDetailsState> {
 
   void resetState() {
     state = ProductDetailsState(
-      selectedSize: '15"', // Default size
-      selectedWidth: '6.5J', // Default width
+      selectedSize: '', // Default size
+      selectedWidth: '', // Default width
       quantity: 1,
     );
   }

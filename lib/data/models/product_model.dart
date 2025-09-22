@@ -10,6 +10,8 @@ class Product {
   final DateTime manufacturingDate;
   final List<String> tags;
   final String? size;
+  final List<String> sizes;
+  final List<String> widths;
   final Category? category;
   final List<ProductImage> imageList;
 
@@ -25,6 +27,8 @@ class Product {
     required this.manufacturingDate,
     required this.tags,
     this.size,
+    required this.sizes,
+    required this.widths,
     required this.category,
     required this.imageList,
   });
@@ -52,6 +56,14 @@ class Product {
               ? <String>[]
               : <String>[rawTag.toString()];
 
+      // Handle sizes and widths, expecting them as lists of strings
+      final List<String> sizes = (json['sizes'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList();
+      final List<String> widths = (json['widths'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList();
+
       return Product(
         id: json['id'] as int,
         name: json['name']?.toString() ?? 'No Name', // Handle potential null
@@ -73,6 +85,8 @@ class Product {
         ),
         tags: tags,
         size: json['size']?.toString(),
+        sizes: sizes,
+        widths: widths,
         category: Category.fromJson(json['category'] as Map<String, dynamic>),
         imageList:
             (json['image_list'] as List<dynamic>? ?? [])

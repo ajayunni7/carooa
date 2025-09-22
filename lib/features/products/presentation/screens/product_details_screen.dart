@@ -18,8 +18,6 @@ import 'package:go_router/go_router.dart';
 
 class ProductDetailsScreen extends ConsumerStatefulWidget {
   final Product product;
-  final List<String> sizes = const ['15"', '16"', '17"'];
-  final List<String> widths = const ['6.5J', '7J', '7.5J'];
 
   const ProductDetailsScreen({super.key, required this.product});
 
@@ -35,8 +33,20 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     // Reset the product details state and fetch cart data when screen initializes
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(productDetailsProvider.notifier).resetState();
+
+      // Set initial size and width if available
+      if (widget.product.sizes.isNotEmpty) {
+        ref
+            .read(productDetailsProvider.notifier)
+            .selectSize(widget.product.sizes.first);
+      }
+      if (widget.product.widths.isNotEmpty) {
+        ref
+            .read(productDetailsProvider.notifier)
+            .selectWidth(widget.product.widths.first);
+      }
+
       // Force fetch cart data to ensure accurate isInCart check
-      print('🔄 Product Details - Force fetching cart data on init');
       ref.read(cartControllerProvider.notifier).fetchCartData();
     });
   }
@@ -50,30 +60,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     final wishlistController = ref.read(wishlistControllerProvider.notifier);
     final isInWishlist = wishlistController.isInWishlist(widget.product);
 
-    // Debug: Print wishlist state changes
-    print('❤️ Product Details - Wishlist Status: ${wishlistState.status}');
-    print(
-      '❤️ Product Details - Wishlist Items Count: ${wishlistState.items.length}',
-    );
-    print('❤️ Product Details - Is in Wishlist: $isInWishlist');
     final cartState = ref.watch(cartControllerProvider);
     final cartController = ref.read(cartControllerProvider.notifier);
     final isInCart = cartController.isInCart(widget.product);
-
-    // Debug: Print cart state changes
-    print('🛒 Product Details - Cart Status: ${cartState.status}');
-    print('🛒 Product Details - Cart Items: ${cartState.items.length}');
-    print('🛒 Product Details - Is ${widget.product.name} in cart: $isInCart');
-
-    // Force rebuild when cart state changes
-    if (cartState.status == CartStatus.loaded) {
-      print(
-        '🛒 Product Details - Cart loaded, checking for product: ${widget.product.name}',
-      );
-      for (var item in cartState.items) {
-        print('🛒 Cart item: ${item.product.name} (ID: ${item.product.id})');
-      }
-    }
 
     SizeConfig.init(context);
     return Scaffold(
@@ -119,66 +108,64 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       right: SizeConfig.width(14),
                     ),
                     child: Container(
-                      height: SizeConfig.width(250),
                       color: AppColors.bgColor,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Size Selector
-                          Text(
-                            "Size (Diameter)",
-                            style: AppTextStyles.csubblack,
-                          ),
-                          SizedBox(height: 8),
-                          Wrap(
-                            spacing: 10,
-                            children:
-                                widget.sizes.map((size) {
-                                  final isSelected = state.selectedSize == size;
-                                  return ChoiceChip(
-                                    label: Text(size),
-                                    selected: isSelected,
-                                    onSelected:
-                                        (_) => controller.selectSize(size),
-                                    selectedColor: AppColors.primary,
-                                    backgroundColor: Colors.grey[200],
-                                    labelStyle: TextStyle(
-                                      color:
-                                          isSelected
-                                              ? Colors.white
-                                              : Colors.black,
-                                    ),
-                                  );
-                                }).toList(),
-                          ),
-                          SizedBox(height: 10),
+                          if (widget.product.sizes.isNotEmpty) ...[
+                            Text(
+                              "Size (Diameter)",
+                              style: AppTextStyles.csubblack,
+                            ),
+                            SizedBox(height: 8),
+                            Wrap(
+                              spacing: 10,
+                              children: widget.product.sizes.map((size) {
+                                final isSelected = state.selectedSize == size;
+                                return ChoiceChip(
+                                  label: Text(size),
+                                  selected: isSelected,
+                                  onSelected: (_) =>
+                                      controller.selectSize(size),
+                                  selectedColor: AppColors.primary,
+                                  backgroundColor: Colors.grey[200],
+                                  labelStyle: TextStyle(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Colors.black,
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            SizedBox(height: 10),
+                          ],
 
                           // Width Selector
-                          Text("Width", style: AppTextStyles.csubblack),
-                          SizedBox(height: 8),
-                          Wrap(
-                            spacing: 10,
-                            children:
-                                widget.widths.map((width) {
-                                  final isSelected =
-                                      state.selectedWidth == width;
-                                  return ChoiceChip(
-                                    label: Text(width),
-                                    selected: isSelected,
-                                    onSelected:
-                                        (_) => controller.selectWidth(width),
-                                    selectedColor: AppColors.primary,
-                                    backgroundColor: Colors.grey[200],
-                                    labelStyle: TextStyle(
-                                      color:
-                                          isSelected
-                                              ? Colors.white
-                                              : Colors.black,
-                                    ),
-                                  );
-                                }).toList(),
-                          ),
-                          SizedBox(height: 20),
+                          if (widget.product.widths.isNotEmpty) ...[
+                            Text("Width", style: AppTextStyles.csubblack),
+                            SizedBox(height: 8),
+                            Wrap(
+                              spacing: 10,
+                              children: widget.product.widths.map((width) {
+                                final isSelected = state.selectedWidth == width;
+                                return ChoiceChip(
+                                  label: Text(width),
+                                  selected: isSelected,
+                                  onSelected: (_) =>
+                                      controller.selectWidth(width),
+                                  selectedColor: AppColors.primary,
+                                  backgroundColor: Colors.grey[200],
+                                  labelStyle: TextStyle(
+                                    color: isSelected
+                                        ? Colors.white
+                                        : Colors.black,
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                            SizedBox(height: 20),
+                          ],
 
                           // Quantity Selector
                           Text("Quantity", style: AppTextStyles.csubblack),
@@ -640,9 +627,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         ),
                       ),
                       onPressed: () async {
-                        // 1. Check if size and width are selected
-                        if (state.selectedSize.isEmpty ||
-                            state.selectedWidth.isEmpty) {
+                        // 1. Check if size and width are required and selected
+                        final needsSize = widget.product.sizes.isNotEmpty;
+                        final needsWidth = widget.product.widths.isNotEmpty;
+
+                        if ((needsSize && state.selectedSize.isEmpty) ||
+                            (needsWidth && state.selectedWidth.isEmpty)) {
                           Fluttertoast.showToast(
                             msg: "Please select size and width",
                             toastLength: Toast.LENGTH_SHORT,
@@ -667,8 +657,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                   state.selectedWidth,
                                 );
                           } catch (e) {
-                            print(
-                                '❌ Failed to add to cart for Buy Now: ${e.toString()}');
                             // Optionally show a toast or snackbar on failure
                             return; // Stop if adding to cart fails
                           }
@@ -705,8 +693,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         if (isInCart) {
                           context.go('/cart');
                         } else {
-                          if (state.selectedSize.isEmpty ||
-                              state.selectedWidth.isEmpty) {
+                          final needsSize = widget.product.sizes.isNotEmpty;
+                          final needsWidth = widget.product.widths.isNotEmpty;
+
+                          if ((needsSize && state.selectedSize.isEmpty) ||
+                              (needsWidth && state.selectedWidth.isEmpty)) {
                             Fluttertoast.showToast(
                               msg: "Please select size and width",
                               toastLength: Toast.LENGTH_SHORT,
@@ -724,8 +715,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                   state.selectedWidth,
                                 );
                           } catch (e) {
-                            print(
-                                '❌ Failed to add to cart: ${e.toString()}');
+                            //
                           }
                         }
                       },

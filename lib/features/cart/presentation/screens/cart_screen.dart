@@ -250,8 +250,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                                           true
                                                   ? Image.network(
                                                     item.product.image!,
-                                                    width: 70,
-                                                    height: 70,
+                                                    width: 75,
+                                                    height: 75,
                                                     fit: BoxFit.cover,
                                                     errorBuilder: (
                                                       context,
@@ -259,8 +259,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                                       stackTrace,
                                                     ) {
                                                       return Container(
-                                                        width: 70,
-                                                        height: 70,
+                                                        width: 75,
+                                                        height: 75,
                                                         color: Colors.grey[300],
                                                         child: const Icon(
                                                           Icons
@@ -270,8 +270,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                                     },
                                                   )
                                                   : Container(
-                                                    width: 70,
-                                                    height: 70,
+                                                    width: 75,
+                                                    height: 75,
                                                     color: Colors.grey[300],
                                                     child: const Icon(
                                                       Icons.image_not_supported,
@@ -279,7 +279,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                                   ),
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 5),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
@@ -331,7 +331,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 10),
+                                  // const SizedBox(height: 2),
 
                                   // Quantity Control
                                   Row(
