@@ -125,20 +125,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ],
                       ),
                       SizedBox(height: SizeConfig.width(20)),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.start,
                         children: [
                           Text('Categories', style: AppTextStyles.heading),
-                          GestureDetector(
-                            onTap: () {
-                              // Navigate to categories screen or show all categories
-                              context.push('/categories');
-                            },
-                            child: Text(
-                              'See All',
-                              style: AppTextStyles.headingp,
-                            ),
-                          ),
                         ],
                       ),
                       SizedBox(height: SizeConfig.width(10)),
@@ -155,7 +145,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Deals For You', style: AppTextStyles.heading),
@@ -167,11 +157,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               // ✅ FIXED: Deals For You section
               Container(
                 height: SizeConfig.width(220),
-                padding: EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 color: AppColors.bgColor,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.only(left: 14, right: 14),
+                  padding: const EdgeInsets.only(left: 14, right: 14),
                   itemCount: 3,
                   itemBuilder: (context, index) {
                     return Container(
@@ -196,7 +186,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
@@ -220,7 +210,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
@@ -244,7 +234,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: Row(
+                child: const Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Big Savings', style: AppTextStyles.heading),
@@ -256,7 +246,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               // ✅ FIXED: Big Savings section
               Container(
                 height: SizeConfig.width(250),
-                padding: EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 color: AppColors.bgColor,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
@@ -307,7 +297,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       color: Colors.grey[300],
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Center(
+                    child: const Center(
                       child: SizedBox(
                         width: 20,
                         height: 20,

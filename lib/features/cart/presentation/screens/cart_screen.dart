@@ -228,6 +228,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Container(
+                                        width: 80,
+                                        height: 80,
                                         decoration: BoxDecoration(
                                           borderRadius: BorderRadius.circular(
                                             8,
@@ -279,7 +281,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                                   ),
                                         ),
                                       ),
-                                      const SizedBox(width: 5),
+                                      const SizedBox(width: 10),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
