@@ -652,7 +652,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
                         // 3. Set the buyNowItemProvider and navigate.
                         ref.read(buyNowItemProvider.notifier).state = buyNowItem;
-                        context.go('/checkout');
+                        context.push('/checkout');
                       },
                       child: const Text(
                         'Buy Now',
