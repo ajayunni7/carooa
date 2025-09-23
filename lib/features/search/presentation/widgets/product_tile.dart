@@ -68,7 +68,7 @@ class ProductTile extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                '\$${product.price}',
+                '\₹${product.price}',
                 style: const TextStyle(
                   color: Colors.deepPurple,
                   fontWeight: FontWeight.bold,
