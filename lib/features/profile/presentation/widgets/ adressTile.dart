@@ -39,7 +39,10 @@ class AdressTile extends ConsumerWidget {
                 if (success) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Address deleted successfully!'),
+                      content: Text(
+                        'Address deleted successfully!',
+                        style: TextStyle(color: AppColors.white),
+                      ),
                       backgroundColor: AppColors.primary,
                     ),
                   );

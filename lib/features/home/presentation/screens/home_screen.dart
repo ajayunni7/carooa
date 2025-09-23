@@ -145,15 +145,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Deals For You', style: AppTextStyles.heading),
+                    const Text('Deals For You', style: AppTextStyles.heading),
                     GestureDetector(
                       onTap: () {
                         context.push('/products');
                       },
-                      child: Text('See All', style: AppTextStyles.headingp),
+                      child: const Text(
+                        'See All',
+                        style: AppTextStyles.headingp,
+                      ),
                     ),
                   ],
                 ),
@@ -191,10 +194,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    const Text(
                       'Pickup Where You Left Off',
                       style: AppTextStyles.heading,
                     ),
@@ -202,7 +205,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTap: () {
                         context.push('/products');
                       },
-                      child: Text('See All', style: AppTextStyles.headingp),
+                      child: const Text(
+                        'See All',
+                        style: AppTextStyles.headingp,
+                      ),
                     ),
                   ],
                 ),
@@ -220,10 +226,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    const Text(
                       'Smart Picks For Your Garage',
                       style: AppTextStyles.heading,
                     ),
@@ -231,7 +237,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       onTap: () {
                         context.push('/products');
                       },
-                      child: Text('See All', style: AppTextStyles.headingp),
+                      child: const Text(
+                        'See All',
+                        style: AppTextStyles.headingp,
+                      ),
                     ),
                   ],
                 ),
@@ -249,15 +258,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   left: SizeConfig.width(14),
                   right: SizeConfig.width(14),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Big Savings', style: AppTextStyles.heading),
+                    const Text('Big Savings', style: AppTextStyles.heading),
                     GestureDetector(
                       onTap: () {
                         context.push('/products');
                       },
-                      child: Text('See All', style: AppTextStyles.headingp),
+                      child: const Text(
+                        'See All',
+                        style: AppTextStyles.headingp,
+                      ),
                     ),
                   ],
                 ),
