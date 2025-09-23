@@ -27,11 +27,18 @@ class TokenExpiredHandler extends ConsumerWidget {
       barrierDismissible: false,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.warning, color: Colors.orange),
               SizedBox(width: 8),
-              Text('Session Expired'),
+              Text(
+                'Session Expired',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  height: 1.8,
+                ),
+              ),
             ],
           ),
           content: const Text(

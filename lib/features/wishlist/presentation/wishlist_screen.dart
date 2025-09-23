@@ -81,7 +81,14 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                           context: context,
                           builder: (BuildContext context) {
                             return AlertDialog(
-                              title: const Text('Remove All Items'),
+                              title: Text(
+                                'Remove All Items',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.8,
+                                ),
+                              ),
                               content: const Text(
                                 'Are you sure you want to remove all items from your wishlist? This action cannot be undone.',
                               ),
@@ -89,7 +96,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                 TextButton(
                                   onPressed:
                                       () => Navigator.of(context).pop(false),
-                                  child: const Text('Cancel'),
+                                  child: const Text(
+                                    'Cancel',
+                                    style: TextStyle(color: Colors.black),
+                                  ),
                                 ),
                                 TextButton(
                                   onPressed:
@@ -97,7 +107,10 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                   style: TextButton.styleFrom(
                                     foregroundColor: Colors.red,
                                   ),
-                                  child: const Text('Remove All'),
+                                  child: const Text(
+                                    'Remove All',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
                                 ),
                               ],
                             );
@@ -370,8 +383,13 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                       context: context,
                                       builder:
                                           (context) => AlertDialog(
-                                            title: const Text(
+                                            title: Text(
                                               'Remove from Wishlist',
+                                              style: TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.w600,
+                                                height: 1.8,
+                                              ),
                                             ),
                                             content: Text(
                                               'Remove "${product.name}" from your wishlist?',
@@ -383,15 +401,27 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                                       context,
                                                       false,
                                                     ),
-                                                child: const Text('Cancel'),
+                                                child: const Text(
+                                                  'Cancel',
+                                                  style: TextStyle(
+                                                    color: Colors.black,
+                                                  ),
+                                                ),
                                               ),
                                               TextButton(
-                                                onPressed:
-                                                    () => Navigator.pop(
-                                                      context,
-                                                      true,
-                                                    ),
-                                                child: const Text('Remove'),
+                                                onPressed: () => Navigator.pop(
+                                                  context,
+                                                  true,
+                                                ),
+                                                style: TextButton.styleFrom(
+                                                  foregroundColor: Colors.red,
+                                                ),
+                                                child: const Text(
+                                                  'Remove',
+                                                  style: TextStyle(
+                                                    color: Colors.red,
+                                                  ),
+                                                ),
                                               ),
                                             ],
                                           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:caracess/shared/themes/colors.dart';
 
 class CustomFormField extends StatelessWidget {
   final String hintText;
@@ -61,7 +62,7 @@ class CustomFormField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.blue, width: 2),
+            borderSide: const BorderSide(color: AppColors.primary, width: 2),
           ),
           errorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),

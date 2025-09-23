@@ -169,7 +169,14 @@ class Vehicles extends ConsumerWidget {
                                     context: context,
                                     builder:
                                         (context) => AlertDialog(
-                                          title: const Text('Delete Vehicle'),
+                                          title: Text(
+                                            'Delete Vehicle',
+                                            style: TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w600,
+                                              height: 1.8,
+                                            ),
+                                          ),
                                           content: Text(
                                             'Are you sure you want to remove "${vehicle.year} ${vehicle.make} ${vehicle.model}" from your list?',
                                           ),
@@ -216,9 +223,12 @@ class Vehicles extends ConsumerWidget {
                                                     SnackBar(
                                                       content: Text(
                                                         '${vehicle.year} ${vehicle.make} ${vehicle.model} removed successfully',
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                        ),
                                                       ),
                                                       backgroundColor:
-                                                          Colors.green,
+                                                          AppColors.primary,
                                                       duration: const Duration(
                                                         seconds: 2,
                                                       ),
@@ -412,8 +422,11 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
                                         const SnackBar(
                                           content: Text(
                                             'Vehicle added successfully!',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                            ),
                                           ),
-                                          backgroundColor: Colors.green,
+                                          backgroundColor: AppColors.primary,
                                           duration: Duration(seconds: 2),
                                         ),
                                       );

@@ -399,7 +399,7 @@ class _ProductCardState extends State<_ProductCard> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star, size: 16, color: Colors.orange),
+                    const Icon(Icons.star, size: 16, color: AppColors.primary),
                     const SizedBox(width: 2),
                     Text(
                       widget.item.rating.toStringAsFixed(1),
@@ -446,7 +446,7 @@ class _ProductCardState extends State<_ProductCard> {
                     },
                     child: Icon(
                       index < _selectedRating ? Icons.star : Icons.star_border,
-                      color: Colors.orange,
+                      color: AppColors.primary,
                       size: 32,
                     ),
                   );
@@ -615,8 +615,11 @@ class _ProductCardState extends State<_ProductCard> {
       // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Thank you for rating ${widget.item.name}!'),
-          backgroundColor: Colors.green,
+          content: Text(
+            'Thank you for rating ${widget.item.name}!',
+            style: const TextStyle(color: Colors.white),
+          ),
+          backgroundColor: AppColors.primary,
           action: SnackBarAction(
             label: 'OK',
             textColor: Colors.white,

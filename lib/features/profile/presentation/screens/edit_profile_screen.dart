@@ -170,7 +170,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             'Profile updated successfully!',
             style: TextStyle(color: Colors.white),
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.primary,
         ),
       );
       Navigator.pop(context);

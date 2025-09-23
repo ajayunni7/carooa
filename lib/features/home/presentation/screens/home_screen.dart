@@ -149,7 +149,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Deals For You', style: AppTextStyles.heading),
-                    Text('See All', style: AppTextStyles.headingp),
+                    GestureDetector(
+                      onTap: () {
+                        context.push('/products');
+                      },
+                      child: Text('See All', style: AppTextStyles.headingp),
+                    ),
                   ],
                 ),
               ),
@@ -193,7 +198,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       'Pickup Where You Left Off',
                       style: AppTextStyles.heading,
                     ),
-                    Text('See All', style: AppTextStyles.headingp),
+                    GestureDetector(
+                      onTap: () {
+                        context.push('/products');
+                      },
+                      child: Text('See All', style: AppTextStyles.headingp),
+                    ),
                   ],
                 ),
               ),
@@ -217,7 +227,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       'Smart Picks For Your Garage',
                       style: AppTextStyles.heading,
                     ),
-                    Text('See All', style: AppTextStyles.headingp),
+                    GestureDetector(
+                      onTap: () {
+                        context.push('/products');
+                      },
+                      child: Text('See All', style: AppTextStyles.headingp),
+                    ),
                   ],
                 ),
               ),
@@ -238,7 +253,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Big Savings', style: AppTextStyles.heading),
-                    Text('See All', style: AppTextStyles.headingp),
+                    GestureDetector(
+                      onTap: () {
+                        context.push('/products');
+                      },
+                      child: Text('See All', style: AppTextStyles.headingp),
+                    ),
                   ],
                 ),
               ),

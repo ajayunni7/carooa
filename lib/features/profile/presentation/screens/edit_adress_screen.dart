@@ -70,8 +70,11 @@ class _EditAddressScreenState extends ConsumerState<EditAddressScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Address updated successfully!'),
-              backgroundColor: Colors.green,
+              content: Text(
+                'Address updated successfully!',
+                style: TextStyle(color: Colors.white),
+              ),
+              backgroundColor: AppColors.primary,
             ),
           );
           context.pop();

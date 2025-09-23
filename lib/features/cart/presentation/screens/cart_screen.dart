@@ -31,7 +31,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Remove Item'),
+          title: Text(
+            'Remove Item',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              height: 1.8,
+            ),
+          ),
           content: Text(
             'Are you sure you want to remove "${item.product.name}" from your cart?',
           ),
@@ -46,7 +53,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 ref.read(cartControllerProvider.notifier).removeFromCart(item);
               },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Remove'),
+              child: const Text('Remove', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -449,8 +456,11 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       SnackBar(
                                         content: Text(
                                           'Applied coupon: ${coupon.name}',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                          ),
                                         ),
-                                        backgroundColor: Colors.green,
+                                        backgroundColor: AppColors.primary,
                                         behavior: SnackBarBehavior.floating,
                                       ),
                                     );
@@ -466,13 +476,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           decoration: BoxDecoration(
                             color:
                                 selectedCoupon != null
-                                    ? Colors.green.shade50
+                                    ? AppColors.primary.withOpacity(0.1)
                                     : AppColors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border:
-                                selectedCoupon != null
-                                    ? Border.all(color: Colors.green.shade300)
-                                    : null,
+                            border: Border.all(
+                              color:
+                                  selectedCoupon != null
+                                      ? AppColors.primary.withOpacity(1)
+                                      : AppColors.primary.withOpacity(0.3),
+                              width: 2.0,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -493,7 +506,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                               'Coupon Applied: ${selectedCoupon.name}',
                                               style: AppTextStyles.blackbody
                                                   .copyWith(
-                                                    color: Colors.green,
+                                                    color: AppColors.primary,
                                                   ),
                                             ),
                                             Text(
@@ -673,7 +686,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       fontWeight: FontWeight.w600,
                     )
                     : isDiscount
-                    ? AppTextStyles.csubblack.copyWith(color: Colors.green)
+                    ? AppTextStyles.csubblack.copyWith(color: AppColors.primary)
                     : AppTextStyles.csubblack,
           ),
           Text(
@@ -684,7 +697,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       fontWeight: FontWeight.w600,
                     )
                     : isDiscount
-                    ? AppTextStyles.csubblack.copyWith(color: Colors.green)
+                    ? AppTextStyles.csubblack.copyWith(color: AppColors.primary)
                     : AppTextStyles.csubblack,
           ),
         ],
