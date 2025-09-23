@@ -569,12 +569,166 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                     // Wishlist Heart Icon
                     GestureDetector(
                       onTap: () async {
+                        // Check if user is authenticated
+                        final authState = ref.read(authProvider);
+                        if (!authState.isAuthenticated) {
+                          // Show login dialog
+                          final shouldLogin = await showDialog<bool>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (BuildContext context) {
+                              return Dialog(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                elevation: 0,
+                                backgroundColor: Colors.transparent,
+                                child: Container(
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.1),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Icon
+                                      Container(
+                                        width: 80,
+                                        height: 80,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary.withOpacity(0.1),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.favorite_border_rounded,
+                                          size: 40,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 20),
+
+                                      // Title
+                                      Text(
+                                        'Save for Later',
+                                        style: AppTextStyles.cheading.copyWith(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.black87,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+
+                                      const SizedBox(height: 12),
+
+                                      // Description
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                        child: Text(
+                                          'Sign in to save items to your wishlist and access them anytime.',
+                                          style: AppTextStyles.greybody.copyWith(
+                                            fontSize: 15,
+                                            height: 1.4,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 32),
+
+                                      // Buttons
+                                      Row(
+                                        children: [
+                                          // Cancel Button
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: () => Navigator.of(context).pop(false),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: Colors.grey.shade700,
+                                                side: BorderSide(
+                                                  color: Colors.grey.shade300,
+                                                  width: 1.5,
+                                                ),
+                                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: const Text(
+                                                'Not Now',
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                          const SizedBox(width: 12),
+
+                                          // Sign In Button
+                                          Expanded(
+                                            child: ElevatedButton(
+                                              onPressed: () {
+                                                Navigator.of(context).pop(true);
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.primary,
+                                                foregroundColor: Colors.white,
+                                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                                elevation: 0,
+                                                shadowColor: Colors.transparent,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  const Icon(Icons.login_rounded, size: 18),
+                                                  const SizedBox(width: 8),
+                                                  const Text(
+                                                    'Sign In',
+                                                    style: TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+
+                          if (shouldLogin == true && mounted) {
+                            context.go('/login');
+                          }
+                          return;
+                        }
+
+                        // User is authenticated, toggle wishlist
                         try {
                           await wishlistController.toggleWishlist(
                             widget.product,
                           );
                         } catch (e) {
-                          // Error handling with snackbar
+                          // Handle any errors
                         }
                       },
                       child: Container(
