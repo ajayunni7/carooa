@@ -633,7 +633,162 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           horizontal: 24,
                         ),
                       ),
-                      onPressed: () {
+                      onPressed: () async {
+                        // Check if user is authenticated
+                        final authState = ref.read(authProvider);
+                        if (!authState.isAuthenticated) {
+                          // Show login dialog
+                          final shouldLogin = await showDialog<bool>(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (BuildContext context) {
+                              return Dialog(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                elevation: 0,
+                                backgroundColor: Colors.transparent,
+                                child: Container(
+                                  padding: const EdgeInsets.all(24),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(20),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withOpacity(0.1),
+                                        blurRadius: 20,
+                                        offset: const Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Icon
+                                      Container(
+                                        width: 80,
+                                        height: 80,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primary.withOpacity(0.1),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.shopping_cart_outlined,
+                                          size: 40,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 20),
+
+                                      // Title
+                                      Text(
+                                        'Sign in to Continue',
+                                        style: AppTextStyles.cheading.copyWith(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.black87,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+
+                                      const SizedBox(height: 12),
+
+                                      // Description
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                        child: Text(
+                                          'Please sign in to proceed with your purchase and enjoy a secure checkout experience.',
+                                          style: AppTextStyles.greybody.copyWith(
+                                            fontSize: 15,
+                                            height: 1.4,
+                                            color: Colors.grey.shade600,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 32),
+
+                                      // Buttons
+                                      Row(
+                                        children: [
+                                          // Cancel Button
+                                          Expanded(
+                                            child: OutlinedButton(
+                                              onPressed: () => Navigator.of(context).pop(false),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: Colors.grey.shade700,
+                                                side: BorderSide(
+                                                  color: Colors.grey.shade300,
+                                                  width: 1.5,
+                                                ),
+                                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: const Text(
+                                                'Cancel',
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+
+                                          const SizedBox(width: 12),
+
+                                          // Sign In Button
+                                          Expanded(
+                                            child: ElevatedButton(
+                                              onPressed: () {
+                                                Navigator.of(context).pop(true);
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: AppColors.primary,
+                                                foregroundColor: Colors.white,
+                                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                                elevation: 0,
+                                                shadowColor: Colors.transparent,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(12),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment: MainAxisAlignment.center,
+                                                children: [
+                                                  const Icon(Icons.login_rounded, size: 18),
+                                                  const SizedBox(width: 8),
+                                                  const Text(
+                                                    'Sign In',
+                                                    style: TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+
+                          if (shouldLogin == true) {
+                            if (mounted) {
+                              context.go('/login');
+                            }
+                          }
+                          return;
+                        }
+
                         // 1. Check if size and width are required and selected
                         final needsSize = widget.product.sizes.isNotEmpty;
                         final needsWidth = widget.product.widths.isNotEmpty;
@@ -657,9 +812,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         );
 
                         // 3. Set the buyNowItemProvider and navigate.
-                        ref.read(buyNowItemProvider.notifier).state =
-                            buyNowItem;
-                        context.push('/checkout');
+                        ref.read(buyNowItemProvider.notifier).state = buyNowItem;
+                        if (mounted) {
+                          context.push('/checkout');
+                        }
                       },
                       child: const Text(
                         'Buy Now',
