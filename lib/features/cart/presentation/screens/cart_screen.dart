@@ -111,66 +111,196 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       );
     }
 
-    // Show error message if there's an error
+    // Show enhanced error message if there's an error
     if (cartState.status == CartStatus.error) {
       return Scaffold(
         backgroundColor: AppColors.bgColor,
+        appBar: AppBar(
+          backgroundColor: AppColors.bgColor,
+          elevation: 0,
+          title: Text(
+            'Shopping Cart',
+            style: AppTextStyles.cheading.copyWith(
+              color: Colors.black87,
+              fontSize: 20,
+            ),
+          ),
+          centerTitle: true,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_ios, color: Colors.black87),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
-                  Text(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 32.0,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Spacer to push content up slightly
+                const Spacer(flex: 1),
+
+                // Professional illustration container
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color:
+                        cartState.errorMessage?.contains(
+                                  'User not authenticated',
+                                ) ==
+                                true
+                            ? AppColors.primary.withOpacity(0.1)
+                            : Colors.red.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
                     cartState.errorMessage?.contains(
                               'User not authenticated',
                             ) ==
                             true
-                        ? 'Please login to view your cart'
-                        : 'Something went wrong',
-                    style: AppTextStyles.cheading,
+                        ? Icons.shopping_cart_outlined
+                        : Icons.error_outline_rounded,
+                    size: 60,
+                    color:
+                        cartState.errorMessage?.contains(
+                                  'User not authenticated',
+                                ) ==
+                                true
+                            ? AppColors.primary
+                            : Colors.red.shade400,
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                // Main title
+                Text(
+                  cartState.errorMessage?.contains('User not authenticated') ==
+                          true
+                      ? 'Sign in to view your cart'
+                      : 'Something went wrong',
+                  style: AppTextStyles.cheading.copyWith(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                    height: 1.3,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 16),
+
+                // Subtitle/description
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: Text(
+                    cartState.errorMessage?.contains(
+                              'User not authenticated',
+                            ) ==
+                            true
+                        ? 'Access your saved items, track orders, and enjoy a personalized shopping experience.'
+                        : 'We encountered an issue loading your cart. Please check your connection and try again.',
+                    style: AppTextStyles.greybody.copyWith(
+                      fontSize: 16,
+                      height: 1.5,
+                      color: Colors.grey.shade600,
+                    ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 8),
-                  if (cartState.errorMessage?.contains(
-                        'User not authenticated',
-                      ) !=
-                      true)
-                    Text(
-                      'Please try again later',
-                      style: AppTextStyles.subheading,
-                      textAlign: TextAlign.center,
-                    ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
+                ),
+
+                const SizedBox(height: 48),
+
+                // Primary Action Button
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton(
                     onPressed: () {
                       if (cartState.errorMessage?.contains(
                             'User not authenticated',
                           ) ==
                           true) {
-                        // Navigate to login screen
                         context.go('/login');
                       } else {
-                        // Retry fetching cart data
                         ref
                             .read(cartControllerProvider.notifier)
                             .fetchCartData();
                       }
                     },
-                    child: Text(
-                      cartState.errorMessage?.contains(
-                                'User not authenticated',
-                              ) ==
-                              true
-                          ? 'Go to Login'
-                          : 'Retry',
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shadowColor: Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          cartState.errorMessage?.contains(
+                                    'User not authenticated',
+                                  ) ==
+                                  true
+                              ? Icons.login_rounded
+                              : Icons.refresh_rounded,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          cartState.errorMessage?.contains(
+                                    'User not authenticated',
+                                  ) ==
+                                  true
+                              ? 'Sign In'
+                              : 'Try Again',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+
+                const Spacer(flex: 2),
+
+                // Help text at bottom
+                if (cartState.errorMessage?.contains(
+                      'User not authenticated',
+                    ) !=
+                    true)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 24.0),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.help_outline_rounded,
+                          size: 16,
+                          color: Colors.grey.shade500,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Need help? Contact support',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
