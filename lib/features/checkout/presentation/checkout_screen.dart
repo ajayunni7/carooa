@@ -14,6 +14,8 @@ import 'package:caracess/features/checkout/presentation/widgets/payment_bottom_s
 import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
 import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/shared/services/api_service.dart';
+// Add this import for address controller
+import 'package:caracess/features/profile/controller/adress_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -39,6 +41,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   bool _isProcessingPayment = false;
   CheckoutResponse? _currentCheckoutResponse;
   Timer? _paymentTimeoutTimer;
+  bool _addressInitialized = false; // Track if address has been auto-selected
 
   @override
   void initState() {
@@ -64,7 +67,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     print('🔧 CheckoutScreen initialized with Razorpay');
 
-    // Initialize payment service after first frame
+    // Initialize payment service and auto-fetch addresses after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         _paymentService = ref.read(paymentServiceProvider);
@@ -72,7 +75,55 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       } catch (e) {
         print('❌ Error initializing payment service: $e');
       }
+
+      // Auto-fetch addresses when screen loads
+      _autoFetchAndSelectAddress();
     });
+  }
+
+  /// Auto-fetch addresses and select primary address
+  Future<void> _autoFetchAndSelectAddress() async {
+    if (_addressInitialized) return; // Prevent multiple initializations
+
+    try {
+      print('🏠 Auto-fetching addresses...');
+
+      // Trigger address fetch
+      await ref.read(addressControllerProvider.notifier).fetchAddresses();
+
+      // Get the current address state
+      final addressState = ref.read(addressControllerProvider);
+
+      if (addressState.addresses.isNotEmpty && !addressState.isLoading) {
+        // Find primary address or use first address
+        final primaryAddress = addressState.addresses.firstWhere(
+          (address) => address.isPrimary,
+          orElse: () => addressState.addresses.first,
+        );
+
+        // Format the address string
+        final fullAddress =
+            "${primaryAddress.line1}, ${primaryAddress.line2}, "
+            "${primaryAddress.city}, ${primaryAddress.postalCode}, "
+            "${primaryAddress.state}, ${primaryAddress.country}";
+
+        // Auto-select the address in checkout controller
+        ref
+            .read(checkoutControllerProvider.notifier)
+            .setShippingAddress(fullAddress, addressId: primaryAddress.id);
+
+        print(
+          '✅ Auto-selected ${primaryAddress.isPrimary ? 'primary' : 'first'} address: ${primaryAddress.id}',
+        );
+        _addressInitialized = true;
+      } else if (addressState.addresses.isEmpty && !addressState.isLoading) {
+        print('⚠️ No addresses found for user');
+      }
+    } catch (e) {
+      print('❌ Error auto-fetching addresses: $e');
+      // Don't show error toast here as it might be annoying on screen load
+      // The user can still manually select address if auto-fetch fails
+    }
   }
 
   @override
@@ -88,6 +139,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(checkoutControllerProvider);
+    final addressState = ref.watch(
+      addressControllerProvider,
+    ); // Watch address state
     final isBuyNow = ref.watch(buyNowItemProvider) != null;
 
     SizeConfig.init(context);
@@ -131,7 +185,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
               SizedBox(height: SizeConfig.width(25)),
 
-              // Shipping Address
+              // Shipping Address with loading state
               GestureDetector(
                 onTap: () {
                   showModalBottomSheet(
@@ -151,12 +205,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                         ),
                   );
                 },
-                child: _buildFieldTile(
-                  title: 'Shipping Address',
-                  value:
-                      state.shippingAddress.isEmpty
-                          ? 'Select Address'
-                          : state.shippingAddress,
+                child: _buildAddressFieldTile(
+                  addressState: addressState,
+                  selectedAddress: state.shippingAddress,
                 ),
               ),
               const SizedBox(height: 16),
@@ -324,6 +375,89 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ),
     );
   }
+
+  /// Build address field tile with loading state and error handling
+  Widget _buildAddressFieldTile({
+    required AddressState addressState,
+    required String selectedAddress,
+  }) {
+    String displayText;
+    bool showLoading = false;
+    bool showError = false;
+
+    if (addressState.isLoading && selectedAddress.isEmpty) {
+      displayText = 'Loading addresses...';
+      showLoading = true;
+    } else if (addressState.error != null && selectedAddress.isEmpty) {
+      displayText = 'Failed to load addresses. Tap to try again.';
+      showError = true;
+    } else if (selectedAddress.isEmpty && addressState.addresses.isEmpty) {
+      displayText = 'No addresses found. Please add one.';
+    } else if (selectedAddress.isEmpty) {
+      displayText = 'Select Address';
+    } else {
+      displayText = selectedAddress;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: showError ? Border.all(color: Colors.orange, width: 1) : null,
+      ),
+      child: Row(
+        children: [
+          // Loading indicator or address icon
+          if (showLoading)
+            Container(
+              width: 20,
+              height: 20,
+              child: const CircularProgressIndicator(strokeWidth: 2),
+            )
+          else if (showError)
+            const Icon(Icons.error_outline, color: Colors.red, size: 20)
+          else if (selectedAddress.isNotEmpty)
+            const Icon(
+              Icons.location_on_outlined,
+              color: AppColors.primary,
+              size: 20,
+            )
+          else
+            const Icon(
+              Icons.location_on_outlined,
+              color: Colors.grey,
+              size: 20,
+            ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Shipping Address', style: AppTextStyles.greybody),
+                const SizedBox(height: 4),
+                Text(
+                  displayText,
+                  style: AppTextStyles.csubblack.copyWith(
+                    color: showError ? Colors.orange[700] : null,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+        ],
+      ),
+    );
+  }
+
+  // Rest of your existing methods remain the same...
+  // (All the payment handling methods, helper methods, etc.)
 
   Future<void> _handlePlaceOrder(dynamic state) async {
     print('🚀 Place order button pressed');
