@@ -63,7 +63,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     final isInWishlist = wishlistController.isInWishlist(widget.product);
 
     final cartState = ref.watch(cartControllerProvider);
-    final cartController = ref.read(cartControllerProvider.notifier);
+    //final cartController = ref.read(cartControllerProvider.notifier);
     final isInCart = cartState.items.any(
       (item) => item.product.id == widget.product.id,
     );
