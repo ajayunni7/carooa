@@ -1,15 +1,14 @@
 // lib/features/auth/presentation/providers/auth_provider.dart - Enhanced with interceptor integration
-import 'package:caracess/features/auth/data/services/google_auth_service.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:convert';
+import 'dart:math';
+
 import 'package:caracess/features/auth/data/models/user_model.dart';
+import 'package:caracess/features/auth/data/services/google_auth_service.dart';
+import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
-import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'dart:math';
-import 'dart:convert';
-import 'dart:convert' show base64Url, utf8;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AuthState {
   final bool isAuthenticated;
@@ -84,10 +83,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
         password,
       );
 
-      if (kDebugMode) {
-        print('🔍 Login response keys: ${response.keys.toList()}');
-      }
-
       // Extract tokens from response
       final tokens = _extractTokensFromResponse(response);
 
@@ -100,13 +95,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       if (tokens['refresh'] != null) {
         await StorageService.saveRefreshToken(tokens['refresh']!);
-        if (kDebugMode) {
-          print('✅ Refresh token saved during login');
-        }
-      } else {
-        if (kDebugMode) {
-          print('⚠️ No refresh token in login response');
-        }
       }
 
       // Get user data
@@ -144,10 +132,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         ref
             .read(profileControllerProvider.notifier)
             .setProfile(user.username, user.email, user.phone);
-      } catch (e) {
-        if (kDebugMode) {
-          print('⚠️ Profile controller error during login: $e');
-        }
+      } catch (_) {
+        // Ignore profile initialization failures; authentication succeeded.
       }
     } catch (error) {
       state = state.copyWith(
@@ -210,14 +196,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
     String password,
   ) async {
     try {
-      if (kDebugMode) {
-        print('🚀 ===== AUTH PROVIDER REGISTER START =====');
-        print('🚀 Username: $username');
-        print('🚀 Email: $email');
-        print('🚀 Phone: $phone');
-        print('🚀 Password length: ${password.length}');
-      }
-
       state = state.copyWith(isLoading: true, error: null);
 
       // Try to include device token but don't fail if unavailable
@@ -243,11 +221,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
         final random = Random();
         deviceToken =
             'sim-${DateTime.now().millisecondsSinceEpoch}-${random.nextInt(1 << 32)}';
-        if (kDebugMode) {
-          print(
-            '⚠️ Using fallback device token for simulator/testing: $deviceToken',
-          );
-        }
       }
 
       await _apiService.register(
@@ -292,34 +265,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       try {
         ref.read(profileControllerProvider.notifier).logout();
-      } catch (e) {
-        if (kDebugMode) {
-          print('⚠️ Profile controller error during logout: $e');
-        }
+      } catch (_) {
+        // No additional action required if profile controller logout fails.
       }
     } catch (e) {
-      if (kDebugMode) {
-        print('❌ Logout error: $e');
-      }
       state = AuthState.initial();
     }
   }
 
   /// Update the current token in the state (called by interceptor)
   void updateToken(String newToken) {
-    print('🔄 AuthProvider.updateToken called with new token');
-    print('  - Previous isAuthenticated: ${state.isAuthenticated}');
-    print('  - Previous token: ${state.token?.substring(0, 20)}...');
-    print('  - New token: ${newToken.substring(0, 20)}...');
-
     state = state.copyWith(
       token: newToken,
       isAuthenticated:
           true, // Ensure user is marked as authenticated after token refresh
     );
-
-    print('  - New isAuthenticated: ${state.isAuthenticated}');
-    print('✅ Token updated successfully in auth provider');
   }
 
   /// Refresh user data from the backend
@@ -339,10 +299,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       ref
           .read(profileControllerProvider.notifier)
           .setProfile(user.username, user.email, user.phone);
-    } catch (e) {
-      if (kDebugMode) {
-        print('❌ Error refreshing user data: $e');
-      }
+    } catch (_) {
+      // Silently ignore profile refresh errors; core auth state is already updated.
     }
   }
 
@@ -396,16 +354,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final isExpired = now > exp;
 
-      if (kDebugMode) {
-        final expirationTime = DateTime.fromMillisecondsSinceEpoch(exp * 1000);
-        print('🕒 Token expires at: $expirationTime, Is expired: $isExpired');
-      }
-
       return isExpired;
-    } catch (e) {
-      if (kDebugMode) {
-        print('❌ Error checking token expiration: $e');
-      }
+    } catch (_) {
       return false; // If we can't decode, assume it's valid and let the server decide
     }
   }
@@ -454,32 +404,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final refreshToken = await StorageService.getRefreshToken();
       final storedUser = await StorageService.getUser();
 
-      print('🔍 AuthNotifier: Checking existing token on startup');
-      print('  - Token exists: ${token != null && token.isNotEmpty}');
-      print(
-        '  - Refresh token exists: ${refreshToken != null && refreshToken.isNotEmpty}',
-      );
-      print('  - Stored user exists: ${storedUser != null}');
-
       if (token != null && token.isNotEmpty && storedUser != null) {
         // Check if token is expired
         if (_isTokenExpired(token)) {
-          if (kDebugMode) {
-            print('🔄 Access token expired, checking refresh token...');
-          }
-
           // If we have a refresh token, let the interceptor handle the refresh
           if (refreshToken != null && refreshToken.isNotEmpty) {
-            if (kDebugMode) {
-              print(
-                '✅ Refresh token available, will be used by interceptor if needed',
-              );
-            }
-
             // Set authenticated state - interceptor will handle token refresh on first API call
-            print(
-              '✅ AuthNotifier: Setting user as authenticated (expired token, but refresh available)',
-            );
             state = state.copyWith(
               isAuthenticated: true,
               token: token,
@@ -494,10 +424,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
                     storedUser.email,
                     storedUser.phone,
                   );
-            } catch (e) {
-              if (kDebugMode) {
-                print('⚠️ Profile controller error: $e');
-              }
+            } catch (_) {
+              // Ignore profile initialization failures during refresh.
             }
             return;
           } else {
@@ -508,7 +436,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
         }
 
         // Token is still valid
-        print('✅ AuthNotifier: Setting user as authenticated (valid token)');
         state = state.copyWith(
           isAuthenticated: true,
           token: token,
@@ -523,22 +450,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
                 storedUser.email,
                 storedUser.phone,
               );
-        } catch (e) {
-          if (kDebugMode) {
-            print('⚠️ Profile controller error: $e');
-          }
+        } catch (_) {
+          // Ignore profile initialization failures during startup.
         }
       } else {
-        print(
-          '❌ AuthNotifier: No valid token or user data found, clearing auth data',
-        );
         await _clearStoredAuthData();
       }
-    } catch (error) {
-      if (kDebugMode) {
-        print('❌ Error checking existing token: $error');
-      }
-      print('❌ AuthNotifier: Error during token check, clearing auth data');
+    } catch (_) {
       await _clearStoredAuthData();
     }
   }
@@ -547,10 +465,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       await StorageService.clearAllAuthData();
       state = AuthState.initial();
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error clearing stored auth data: $e');
-      }
+    } catch (_) {
+      // Ignore local storage clearing errors; nothing additional to do.
     }
   }
 }

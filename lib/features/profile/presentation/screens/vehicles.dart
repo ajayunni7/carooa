@@ -1,13 +1,12 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/profile/controller/vehicles_controller.dart';
+import 'package:caracess/features/profile/data/Service/vehicle_service.dart';
 
 import 'package:caracess/features/profile/presentation/widgets/button.dart';
-import 'package:caracess/features/profile/presentation/widgets/profile_tile.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 // Import the bottom sheet we created
 // import 'vehicle_selection_bottom_sheet.dart'; // Adjust import path as needed
@@ -434,6 +433,29 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
                                       debugPrint(
                                         'Selected vehicle: ${vehicle.id}',
                                       );
+                                    } on VehicleAlreadyAddedException catch (
+                                      e
+                                    ) {
+                                      // Close loading dialog if it's still open
+                                      Navigator.pop(context);
+
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            e.message,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          backgroundColor: Colors.orange,
+                                          duration: const Duration(seconds: 2),
+                                        ),
+                                      );
+                                      debugPrint(
+                                        'Vehicle already added: ${e.message}',
+                                      );
                                     } catch (e) {
                                       // Close loading dialog if it's still open
                                       Navigator.pop(context);
@@ -444,7 +466,10 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
                                       ).showSnackBar(
                                         SnackBar(
                                           content: Text(
-                                            'Failed to add vehicle: $e',
+                                            'Vehicle already added.',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                            ),
                                           ),
                                           backgroundColor: Colors.red,
                                           duration: const Duration(seconds: 3),

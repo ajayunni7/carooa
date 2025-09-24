@@ -1,7 +1,5 @@
 import 'package:caracess/data/models/product_model.dart';
 
-import 'package:caracess/data/models/product_model.dart';
-
 enum CartStatus { initial, loading, loaded, error }
 
 class CartItemState {

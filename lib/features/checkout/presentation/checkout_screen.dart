@@ -1,8 +1,5 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:caracess/data/models/product_model.dart';
-import 'package:caracess/features/cart/controller/cart_state.dart';
 import 'package:caracess/features/checkout/controller/checkout_source_provider.dart';
 import 'package:caracess/features/checkout/controller/payment_controller.dart';
 import 'package:caracess/features/checkout/controller/user_service_provider.dart';
@@ -47,14 +44,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   void initState() {
     super.initState();
 
-    print('🔧 CheckoutScreen initState called');
-
     // Initialize Razorpay manager immediately
     try {
       _razorpayManager = RazorpayManager();
-      print('✅ RazorpayManager created successfully');
-    } catch (e) {
-      print('❌ Error creating RazorpayManager: $e');
+    } catch (_) {
+      _showToast('Unable to initialize payment gateway.', Colors.red);
     }
 
     // Set up Razorpay callbacks
@@ -62,18 +56,14 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _razorpayManager!.onPaymentSuccess = _handlePaymentSuccess;
       _razorpayManager!.onPaymentError = _handlePaymentError;
       _razorpayManager!.onExternalWallet = _handleExternalWallet;
-      print('✅ Razorpay callbacks set up');
     }
-
-    print('🔧 CheckoutScreen initialized with Razorpay');
 
     // Initialize payment service and auto-fetch addresses after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         _paymentService = ref.read(paymentServiceProvider);
-        print('✅ Payment service initialized');
-      } catch (e) {
-        print('❌ Error initializing payment service: $e');
+      } catch (_) {
+        _showToast('Unable to initialize payment service.', Colors.red);
       }
 
       // Auto-fetch addresses when screen loads
@@ -86,8 +76,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (_addressInitialized) return; // Prevent multiple initializations
 
     try {
-      print('🏠 Auto-fetching addresses...');
-
       // Trigger address fetch
       await ref.read(addressControllerProvider.notifier).fetchAddresses();
 
@@ -112,17 +100,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             .read(checkoutControllerProvider.notifier)
             .setShippingAddress(fullAddress, addressId: primaryAddress.id);
 
-        print(
-          '✅ Auto-selected ${primaryAddress.isPrimary ? 'primary' : 'first'} address: ${primaryAddress.id}',
-        );
         _addressInitialized = true;
-      } else if (addressState.addresses.isEmpty && !addressState.isLoading) {
-        print('⚠️ No addresses found for user');
       }
-    } catch (e) {
-      print('❌ Error auto-fetching addresses: $e');
-      // Don't show error toast here as it might be annoying on screen load
-      // The user can still manually select address if auto-fetch fails
+    } catch (_) {
+      // Ignore errors silently; users can still select their address manually.
     }
   }
 
@@ -460,9 +441,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   // (All the payment handling methods, helper methods, etc.)
 
   Future<void> _handlePlaceOrder(dynamic state) async {
-    print('🚀 Place order button pressed');
-    print('💳 Payment method: ${state.paymentMethod}');
-
     if (state.paymentMethod == 'RazorPay') {
       await _initiateRazorpayPayment(state);
     } else if (state.paymentMethod == 'Stripe') {
@@ -490,9 +468,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Ensure payment service is initialized
       _paymentService ??= ref.read(paymentServiceProvider);
 
-      print('🔧 Payment service initialized: ${_paymentService != null}');
-      print('🔧 Razorpay manager initialized: ${_razorpayManager != null}');
-
       if (_paymentService == null || _razorpayManager == null) {
         _showToast('Payment services not initialized', Colors.red);
         return;
@@ -506,7 +481,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _paymentTimeoutTimer?.cancel();
       _paymentTimeoutTimer = Timer(const Duration(seconds: 20), () {
         if (mounted && _isProcessingPayment) {
-          print('⏰ Payment timeout - resetting processing state');
           setState(() {
             _isProcessingPayment = false;
           });
@@ -514,19 +488,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         }
       });
 
-      print('🛒 Initiating Razorpay payment');
-
       // Get cart items from your checkout controller/state
       final cartItems = _getCartItemsFromState(state);
       final shippingAddressId = _getShippingAddressId(state);
-
-      print('🛒 Cart items: ${cartItems.length}');
-      for (int i = 0; i < cartItems.length; i++) {
-        print(
-          '  Item $i: Product ${cartItems[i].product}, Qty ${cartItems[i].quantity}',
-        );
-      }
-      print('🏠 Shipping address ID: $shippingAddressId');
 
       if (cartItems.isEmpty) {
         throw Exception('No items in cart');
@@ -535,24 +499,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Create Razorpay order with increased timeout
       CheckoutResponse checkoutResponse;
       try {
-        print('🔄 Creating Razorpay order...');
-        print('📦 Cart items count: ${cartItems.length}');
-        print('🏠 Shipping address ID: $shippingAddressId');
-
         checkoutResponse = await _paymentService!.createRazorpayOrder(
           items: cartItems,
           shippingAddressId: shippingAddressId,
         );
-
-        print('✅ Order creation successful!');
       } catch (e) {
-        print('❌ Payment order creation failed: $e');
-        print('❌ Error type: ${e.runtimeType}');
-
         // Backend doesn't support order creation, use direct payment
-        print(
-          '🔄 Backend order creation not available, using direct payment...',
-        );
         final directAmount = state.total;
 
         checkoutResponse = CheckoutResponse(
@@ -565,44 +517,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             keyId: 'rzp_test_1DP5mmOlF5G5ag',
           ),
         );
-        print('✅ Direct payment response created');
       }
 
       _currentCheckoutResponse = checkoutResponse;
 
-      // Debug the checkout response
-      print('🔍 Checkout Response Debug:');
-      print('  - Amount: ${checkoutResponse.amount}');
-      print('  - Order ID: ${checkoutResponse.orderId}');
-      print('  - Payment Gateway Response:');
-      print(
-        '    - Razorpay Order ID: ${checkoutResponse.paymentGatewayResponse.orderId}',
-      );
-      print('    - Key ID: ${checkoutResponse.paymentGatewayResponse.keyId}');
-      print(
-        '    - Currency: ${checkoutResponse.paymentGatewayResponse.currency}',
-      );
-      print('    - Amount: ${checkoutResponse.paymentGatewayResponse.amount}');
-
-      // Allow empty order ID for direct payment mode
-      if (checkoutResponse.paymentGatewayResponse.orderId.isEmpty) {
-        print('⚠️ Using direct payment mode (no order ID)');
-      }
-
       // Get the key ID, use test key if empty
       String keyId = checkoutResponse.paymentGatewayResponse.keyId;
       if (keyId.isEmpty) {
-        print('⚠️ Warning: Razorpay key ID is empty, using test key');
         keyId = 'rzp_test_1DP5mmOlF5G5ag'; // Test key for development
       }
 
       // Validate key ID format
       if (!keyId.startsWith('rzp_test_') && !keyId.startsWith('rzp_live_')) {
-        print('⚠️ Warning: Invalid Razorpay key ID format: $keyId');
         keyId = 'rzp_test_1DP5mmOlF5G5ag'; // Fallback to test key
       }
-
-      print('🔑 Using Razorpay Key ID: $keyId');
 
       if (checkoutResponse.amount <= 0) {
         throw Exception('Invalid amount: ${checkoutResponse.amount}');
@@ -616,26 +544,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           checkoutResponse.paymentGatewayResponse.amount /
           100.0; // Convert from paise to rupees
 
-      print('🔍 Amount consistency check:');
-      print('  - CheckoutResponse amount: ${checkoutResponse.amount}');
-      print(
-        '  - PaymentGateway amount (paise): ${checkoutResponse.paymentGatewayResponse.amount}',
-      );
-      print('  - Razorpay amount (rupees): $razorpayAmount');
-
-      // Open Razorpay checkout
-      print('🚀 About to open Razorpay checkout...');
-      print('📋 Final parameters:');
-      print('  - Order ID: ${checkoutResponse.paymentGatewayResponse.orderId}');
-      print('  - Amount: $razorpayAmount');
-      print('  - Key ID: $keyId');
-      print(
-        '  - Currency: ${checkoutResponse.paymentGatewayResponse.currency}',
-      );
-      print('  - Name: ${userInfo['name'] ?? 'Customer'}');
-      print('  - Email: ${userInfo['email'] ?? 'customer@example.com'}');
-      print('  - Contact: ${userInfo['phone'] ?? ''}');
-
       _razorpayManager!.openCheckout(
         orderId: checkoutResponse.paymentGatewayResponse.orderId,
         amount: razorpayAmount, // Use the amount from payment gateway response
@@ -646,13 +554,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         contact: userInfo['phone'] ?? '',
         description: 'Order #${checkoutResponse.orderId}',
       );
-
-      print('✅ Razorpay checkout call completed');
     } catch (e) {
-      print('❌ Error initiating payment: $e');
-      print('❌ Error type: ${e.runtimeType}');
-      print('❌ Stack trace: ${StackTrace.current}');
-
       // Handle specific error types
       String errorMessage = 'Error initiating payment';
       if (e.toString().contains('Order creation timed out')) {
@@ -695,8 +597,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) async {
-    print('🎉 Payment success callback');
-
     // Reset processing state immediately
     if (mounted) {
       setState(() {
@@ -706,11 +606,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // Cancel timeout timer
     _paymentTimeoutTimer?.cancel();
-
-    // Debug print all response fields to identify null values
-    print('💳 PaymentID: ${response.paymentId}');
-    print('📦 Order ID: ${response.paymentId}');
-    print('🔐 Signature: ${response.signature}');
 
     if (_currentCheckoutResponse == null) {
       _showToast('Error: Missing order information', Colors.red);
@@ -727,23 +622,17 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     // Validate required fields before making the API call
     if (response.paymentId == null || response.paymentId!.isEmpty) {
-      print('❌ Payment ID is null or empty');
       _showToast('Error: Payment ID is missing', Colors.red);
       return;
     }
 
     // Allow null order ID for direct payments
-    if (response.paymentId == null || response.paymentId!.isEmpty) {
-      print('⚠️ Order ID is null or empty - using direct payment mode');
-    }
+    if (response.paymentId == null || response.paymentId!.isEmpty) {}
 
     // Allow null signature for direct payments
-    if (response.signature == null || response.signature!.isEmpty) {
-      print('⚠️ Signature is null or empty - using direct payment mode');
-    }
+    if (response.signature == null || response.signature!.isEmpty) {}
 
     // Payment successful - create order in backend
-    print('✅ Payment successful - creating order in backend');
     _showLoadingDialog('Creating order...');
 
     // Create order in backend after successful payment
@@ -767,7 +656,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         .catchError((e) {
           if (mounted) {
             Navigator.pop(context); // Close loading dialog
-            print('❌ Error creating order after payment: $e');
 
             // Check if it's an authentication error
             if (e.toString().contains('401') ||
@@ -797,8 +685,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   void _handlePaymentError(PaymentFailureResponse response) {
-    print('❌ Payment failed: ${response.code} - ${response.message}');
-
     // Reset processing state immediately
     if (mounted) {
       setState(() {
@@ -815,9 +701,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     } else if (response.code == 0 &&
         (response.message?.contains('NSURLErrorDomain error -999') ?? false)) {
       // iOS Simulator webview error
-      print(
-        '💡 This is a known iOS Simulator issue. Try testing on a real device.',
-      );
       _showToast(
         'iOS Simulator webview error. Try on a real device.',
         Colors.orange,
@@ -826,12 +709,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       _showToast('Webview error occurred. Please try again.', Colors.red);
     } else if (response.message?.contains('timeout') ?? false) {
       // Android timeout error
-      print('⏰ Android payment timeout detected');
       _showToast('Payment timeout. Please try again.', Colors.orange);
       _showRetryDialog();
     } else if (response.message?.contains('Payment timeout') ?? false) {
       // Generic timeout error
-      print('⏰ Payment timeout detected');
       _showToast('Payment timeout. Please try again.', Colors.orange);
       _showRetryDialog();
     } else {
@@ -840,7 +721,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
-    print('💳 External wallet: ${response.walletName}');
     _showToast('External Wallet: ${response.walletName}', Colors.blue);
   }
 
@@ -927,13 +807,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
 
       // Force a token refresh by making a simple API call
-      print('🔄 Attempting token refresh before retry...');
       final apiService = ref.read(apiServiceProvider);
       try {
         await apiService.getCurrentUserFromMeEndpoint(authState.token!);
-        print('✅ Token refresh successful, retrying payment...');
       } catch (e) {
-        print('❌ Token refresh failed: $e');
         _showToast('Session expired. Please login again.', Colors.red);
         context.pushReplacement('/login');
         return;
@@ -942,7 +819,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Retry the payment
       _initiateRazorpayPayment(state);
     } catch (e) {
-      print('❌ Error during payment retry: $e');
       _showToast('Failed to retry payment. Please try again.', Colors.red);
     }
   }
@@ -971,14 +847,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   int _getShippingAddressId(dynamic state) {
     // Get the address ID from the checkout state
     if (state.shippingAddressId != null) {
-      print(
-        '🏠 Using shipping address ID from state: ${state.shippingAddressId}',
-      );
       return state.shippingAddressId!;
     }
 
     // Fallback to address ID 4 if no address is selected
-    print('🏠 No address ID in state, using fallback: 4');
     return 4;
   }
 
@@ -988,14 +860,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       final userService = ref.read(userServiceProvider);
       final userInfo = await userService.getCurrentUserInfo();
 
-      // Debug the phone number from basic service
-      print('🔍 Raw user phone from basic service: "${userInfo['phone']}"');
-
       String phone = userInfo['phone'] ?? '';
 
       // ALWAYS try to get the latest phone from profile service first
       // This ensures we get the most up-to-date phone number
-      print('🔄 Fetching latest phone from profile service...');
       try {
         final editProfileService = ref.read(editProfileServiceProvider);
         final profile = await editProfileService.getCurrentProfile();
@@ -1003,33 +871,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             profile.phoneNumber != null &&
             profile.phoneNumber!.isNotEmpty) {
           phone = profile.phoneNumber!;
-          print('✅ Got updated phone from profile service: $phone');
-        } else {
-          print(
-            '⚠️ Profile service has empty phone, using basic service phone: $phone',
-          );
         }
       } catch (profileError) {
-        print(
-          '❌ Error getting profile, using basic service phone: $profileError',
-        );
         // Keep the phone from basic service if profile service fails
       }
 
       // If still empty, leave it empty (Razorpay will ask user to enter)
-      if (phone.isEmpty) {
-        print('⚠️ Phone number is still empty, Razorpay will prompt user');
-      } else {
-        print('📱 Final phone number for Razorpay: $phone');
-      }
-
       return {
         'name': userInfo['name'] ?? 'Customer',
         'email': userInfo['email'] ?? '',
         'phone': phone,
       };
     } catch (e) {
-      print('❌ Error getting user info: $e');
       _showToast('Please login to continue with payment', Colors.red);
       context.pushReplacement('/login');
       return {'name': '', 'email': '', 'phone': ''};
@@ -1142,13 +995,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   /// Create order in backend after successful payment
   Future<void> _createOrderAfterPayment(PaymentSuccessResponse response) async {
     try {
-      print('🔄 Creating order in backend after successful payment');
-
       // Check authentication status before creating order
       final authState = ref.read(authProvider);
-      print(
-        '🔐 Auth status before order creation: ${authState.isAuthenticated}',
-      );
 
       if (!authState.isAuthenticated) {
         throw Exception('User not authenticated - cannot create order');
@@ -1167,53 +1015,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         throw Exception('No items in cart');
       }
 
-      final shippingAddressId = _getShippingAddressId(checkoutState);
+      //final shippingAddressId = _getShippingAddressId(checkoutState);
 
       // Create order data using original cart items for price and size info
-      final orderData = {
-        'items':
-            checkoutState.items
-                .map(
-                  (item) => {
-                    'product': item.product.id,
-                    'quantity': item.quantity,
-                    'price':
-                        item.product.price, // Include individual item price
-                    'size': item.selectedSize, // Include size if available
-                    'width': item.selectedWidth, // Include width if available
-                  },
-                )
-                .toList(),
-        'shipping_address': shippingAddressId,
-        'payment_method': 'razorpay',
-        'status': 'paid',
-        'payment_id': response.paymentId,
-        'total_amount': checkoutState.total,
-        'subtotal': checkoutState.subtotal, // Include subtotal
-        'shipping_cost': checkoutState.shipping, // Include shipping cost
-        'tax': checkoutState.tax, // Include tax
-      };
-
-      print('📋 Order data: ${jsonEncode(orderData)}');
-      print('💰 Checkout total being sent: ${checkoutState.total}');
-      print('💰 Cart items count: ${checkoutState.items.length}');
-      print('💰 Cart items details:');
-      for (var item in checkoutState.items) {
-        print(
-          '  - Product ${item.product.id}: ${item.quantity}x ₹${item.product.price} = ₹${item.quantity * item.product.price}',
-        );
-      }
-      print(
-        '💰 Checkout breakdown: subtotal=${checkoutState.subtotal}, shipping=${checkoutState.shipping}, tax=${checkoutState.tax}, total=${checkoutState.total}',
-      );
 
       // Verify payment and create order
-      print('🔄 Payment successful - verifying payment and creating order...');
-
       try {
         // Implement payment verification
-        print('🔄 Verifying payment...');
-
         if (_paymentService != null && _currentCheckoutResponse != null) {
           try {
             final verificationResponse = await _paymentService!.verifyPayment(
@@ -1225,32 +1033,16 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             );
 
             if (verificationResponse.success) {
-              print('✅ Payment verification successful');
-            } else {
-              print(
-                '❌ Payment verification failed: ${verificationResponse.message}',
-              );
-            }
-          } catch (verificationError) {
-            print('❌ Payment verification error: $verificationError');
-          }
-        } else {
-          print(
-            '⚠️ Payment service or checkout response not available for verification',
-          );
-        }
+            } else {}
+          } catch (verificationError) {}
+        } else {}
 
         // Add a small delay to allow backend webhook to process
-        print('⏳ Waiting 2 seconds for backend webhook to process order...');
         await Future.delayed(const Duration(seconds: 2));
 
         final orderController = ref.read(orderControllerProvider.notifier);
         await orderController.refreshOrders();
-        print('✅ Orders refreshed successfully');
-      } catch (e) {
-        print('❌ Error in payment processing: $e');
-        print('⚠️ This might be why orders are being cancelled');
-      }
+      } catch (e) {}
 
       // Update the checkout response with a temporary order ID
       _currentCheckoutResponse = CheckoutResponse(
@@ -1264,9 +1056,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         ),
       );
     } catch (e) {
-      print('❌ Error creating order: $e');
-      print('❌ Error type: ${e.runtimeType}');
-      print('❌ Stack trace: ${StackTrace.current}');
       rethrow;
     }
   }

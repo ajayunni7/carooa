@@ -1,7 +1,7 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/home/presentation/widgets/category_items.dart';
 import 'package:caracess/features/home/presentation/widgets/deal_product_card.dart';
-import 'package:caracess/features/home/presentation/widgets/deals_for_you_list.dart';
+
 import 'package:caracess/features/home/presentation/widgets/h_product_list.dart';
 import 'package:caracess/features/home/presentation/widgets/home_carousel.dart';
 import 'package:caracess/features/home/presentation/widgets/product_list_grid.dart';

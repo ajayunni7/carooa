@@ -1,5 +1,4 @@
 import 'package:caracess/core/utils/size_config.dart';
-import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +10,6 @@ class ForgotpassScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final auth = ref.watch(authProvider);
     return Scaffold(
       body: Padding(
         padding: EdgeInsets.only(

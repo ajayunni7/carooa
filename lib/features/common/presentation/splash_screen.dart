@@ -1,4 +1,3 @@
-import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

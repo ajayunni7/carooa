@@ -12,25 +12,22 @@ class CartItemModel {
   });
   factory CartItemModel.fromJson(Map<String, dynamic> json) {
     try {
-      print('cartitem called $json');
       final id = json['id'] as int;
       final cart = json['cart'] as int;
       final product = json['product'] as int;
       final quantity = json['quantity'] as int;
 
-      print(
-        '✅ Parsed successfully: id=$id, cart=$cart, product=$product, quantity=$quantity',
-      );
       return CartItemModel(
         id: id,
         cart: cart,
         product: product,
         quantity: quantity,
       );
-    } catch (e) {
-      print('❌ Error parsing cart: $e');
-      print('❌ JSON data: $json');
-      rethrow;
+    } catch (error, stackTrace) {
+      final exception = FormatException(
+        'Failed to parse CartItemModel: $error. Data: $json',
+      );
+      Error.throwWithStackTrace(exception, stackTrace);
     }
   }
 }

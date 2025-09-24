@@ -70,7 +70,7 @@ class PlaceOrderScreen extends StatelessWidget {
                           context.go('/orders');
                         } catch (e) {
                           // Fallback: Clear stack and navigate
-                          print('Navigation error: $e');
+
                           Navigator.pushNamedAndRemoveUntil(
                             context,
                             '/orders',

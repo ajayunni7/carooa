@@ -3,6 +3,17 @@ import 'package:caracess/features/profile/data/model/Vehicle_Model.dart';
 import 'package:caracess/features/profile/data/model/saved_vehicles.dart';
 import 'package:dio/dio.dart';
 
+class VehicleAlreadyAddedException implements Exception {
+  final String message;
+
+  const VehicleAlreadyAddedException([
+    this.message = 'This vehicle is already added.',
+  ]);
+
+  @override
+  String toString() => message;
+}
+
 class VehicleService {
   final Dio _dio;
 
@@ -117,6 +128,16 @@ class VehicleService {
       print('✅ Vehicle saved successfully');
     } on DioException catch (e) {
       print('❌ DioException saving vehicle: ${e.type} - ${e.message}');
+
+      final statusCode = e.response?.statusCode;
+      final serverMessage = _extractErrorMessage(e.response?.data);
+
+      if (_isAlreadyAddedError(statusCode, serverMessage)) {
+        throw VehicleAlreadyAddedException(
+          serverMessage ?? 'This vehicle is already added.',
+        );
+      }
+
       if (e.type == DioExceptionType.connectionTimeout) {
         throw Exception(
           'Connection timeout. Please check your network connection.',
@@ -126,11 +147,78 @@ class VehicleService {
           'Connection error. Please check if your server is running and accessible.',
         );
       }
-      throw Exception('Network error: ${e.message}');
+
+      throw Exception(
+        serverMessage ??
+            'Network error: ${e.message ?? 'Unable to add vehicle. Please try again.'}',
+      );
     } catch (e) {
       print('❌ Error saving vehicle: $e');
       rethrow;
     }
+  }
+
+  String? _extractErrorMessage(dynamic data) {
+    if (data == null) {
+      return null;
+    }
+
+    if (data is String) {
+      return data;
+    }
+
+    if (data is Map<String, dynamic>) {
+      final detail = data['detail'];
+      if (detail is String && detail.isNotEmpty) {
+        return detail;
+      }
+
+      final message = data['message'];
+      if (message is String && message.isNotEmpty) {
+        return message;
+      }
+
+      final error = data['error'];
+      if (error is String && error.isNotEmpty) {
+        return error;
+      }
+
+      for (final entry in data.entries) {
+        final value = entry.value;
+        if (value is String && value.isNotEmpty) {
+          return value;
+        }
+        if (value is List && value.isNotEmpty) {
+          final first = value.first;
+          if (first is String && first.isNotEmpty) {
+            return first;
+          }
+        }
+      }
+    }
+
+    if (data is List && data.isNotEmpty) {
+      final first = data.first;
+      if (first is String && first.isNotEmpty) {
+        return first;
+      }
+    }
+
+    return null;
+  }
+
+  bool _isAlreadyAddedError(int? statusCode, String? message) {
+    if (message != null) {
+      final normalized = message.toLowerCase();
+      if (normalized.contains('already added') ||
+          normalized.contains('already saved') ||
+          normalized.contains('already exists') ||
+          normalized.contains('duplicate')) {
+        return true;
+      }
+    }
+
+    return statusCode == 400 || statusCode == 409;
   }
 
   Future<List<SavedVehicle>> fetchSavedVehicles() async {

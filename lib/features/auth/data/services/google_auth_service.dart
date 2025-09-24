@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -51,10 +49,8 @@ class GoogleAuthService {
           "Backend error (${response.statusCode}): ${response.data}",
         );
       }
-    } catch (e, stackTrace) {
-      print("Google Sign-In Error: $e");
-      print("Stack trace: $stackTrace");
-      rethrow;
+    } catch (error, stackTrace) {
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 }

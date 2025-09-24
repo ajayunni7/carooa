@@ -57,25 +57,14 @@ class CouponController extends StateNotifier<CouponState> {
   // Get active coupons only
   List<Coupon_Model> getActiveCoupons() {
     final now = DateTime.now();
-    print('🔍 Current time: $now');
 
     return state.coupons.where((coupon) {
-      print('🔍 Checking coupon: ${coupon.name}');
-      print('  - activate: ${coupon.activate}');
-      print('  - startDate: ${coupon.startDate}');
-      print('  - endDate: ${coupon.endDate}');
-      print('  - useageLimit: ${coupon.useageLimit}');
-
       // More lenient date checking for testing
-      bool dateValid =
-          coupon.startDate.isBefore(now.add(Duration(days: 1))) &&
-          coupon.endDate.isAfter(now.subtract(Duration(days: 1)));
+      final dateValid =
+          coupon.startDate.isBefore(now.add(const Duration(days: 1))) &&
+          coupon.endDate.isAfter(now.subtract(const Duration(days: 1)));
 
-      print('  - Date valid: $dateValid');
-
-      bool isActive = coupon.activate && dateValid && coupon.useageLimit > 0;
-
-      print('  - Final result: $isActive');
+      final isActive = coupon.activate && dateValid && coupon.useageLimit > 0;
       return isActive;
     }).toList();
   }

@@ -1,7 +1,5 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/profile/controller/adress_controller.dart';
-import 'package:caracess/features/profile/data/model/adress_model.dart';
-import 'package:caracess/features/profile/presentation/widgets/%20adressTile.dart';
 import 'package:caracess/features/profile/presentation/widgets/adress_tile_selection.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
@@ -31,9 +29,6 @@ class _AddressBottomSheetState extends ConsumerState<AddressBottomSheet> {
       }
     });
   }
-
-  String? _selectedCountry;
-  String? _selectedState;
 
   final List<String> countries = ['India', 'USA', 'UK'];
   final List<String> states = ['Kerala', 'Tamil Nadu', 'Maharashtra'];
@@ -305,44 +300,7 @@ class _AddressBottomSheetState extends ConsumerState<AddressBottomSheet> {
     );
   }
 
-  Widget _buildTextField(
-    String label,
-    TextEditingController controller, {
-    TextInputType keyboardType = TextInputType.text,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelStyle: AppTextStyles.csubheading,
-          labelText: label,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.primary, width: 2),
-          ),
-          fillColor: AppColors.white,
-          filled: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-        ),
-        validator:
-            (value) => value == null || value.isEmpty ? 'Enter $label' : null,
-      ),
-    );
-  }
-
+  // ignore: unused_element
   Widget _buildDropdown(
     String label,
     List<String> items,

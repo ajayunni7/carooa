@@ -61,18 +61,11 @@ class CheckoutController extends StateNotifier<CheckoutState> {
   }
 
   void placeOrder() {
-    if (canPlaceOrder()) {
-      print('Order Placed!');
-      print('Subtotal: ${state.formattedSubtotal}');
-      print('Shipping: ${state.formattedShipping}');
-      print('Tax: ${state.formattedTax}');
-      if (state.discount > 0) {
-        print('Discount: ${state.formattedDiscount}');
-      }
-      print('Total: ${state.formattedTotal}');
-    } else {
-      print('Please fill all required information');
+    if (!canPlaceOrder()) {
+      return;
     }
+
+    // Actual order placement will be handled by the integrations layer.
   }
 
   // Method to sync with cart changes
