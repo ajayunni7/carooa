@@ -3,18 +3,51 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/shared/services/storage_service.dart';
+import 'package:caracess/routing/app_router.dart';
 
 class ApiService {
+  final Ref? _ref;
   late final Dio _dio;
   Dio get dio => _dio;
 
-  ApiService() {
+  ApiService([this._ref]) {
     final String baseUrl;
     if (Platform.isIOS) {
       baseUrl = 'http://127.0.0.1:8000';
     } else {
       baseUrl = 'http://10.0.2.2:8000';
+    }
+
+    Future<void> _handleForcedLogout() async {
+      try {
+        await StorageService.clearAllAuthData();
+
+        if (_ref != null) {
+          Future.microtask(() {
+            try {
+              _ref!.read(authProvider.notifier).logout();
+            } catch (e) {
+              if (kDebugMode) {
+                print('⚠️ Error notifying auth provider during forced logout: $e');
+              }
+            }
+
+            try {
+              _ref!.read(routerProvider).go('/login');
+            } catch (e) {
+              if (kDebugMode) {
+                print('⚠️ Error navigating to login during forced logout: $e');
+              }
+            }
+          });
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('⚠️ Error during forced logout: $e');
+        }
+      }
     }
 
     _dio = Dio(
@@ -51,6 +84,7 @@ class ApiService {
             }
 
             // Try to refresh token
+            bool refreshSuccess = false;
             try {
               final refreshToken = await StorageService.getRefreshToken();
               if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -91,6 +125,7 @@ class ApiService {
                     );
 
                     try {
+                      refreshSuccess = true;
                       final retryResponse = await _dio.fetch(newRequest);
                       handler.resolve(retryResponse);
                       return;
@@ -106,14 +141,14 @@ class ApiService {
               if (kDebugMode) {
                 print('❌ Token refresh failed: $refreshError');
               }
-
-              // If token refresh fails, clear tokens and redirect to login
-              await StorageService.clearTokens();
-              await StorageService.clearUserData();
-
-              // You might want to emit an event here to notify the app to redirect to login
-              // For now, we'll just let the error propagate
             }
+
+            if (!refreshSuccess) {
+              await _handleForcedLogout();
+            }
+
+            handler.next(err);
+            return;
           } else if (err.response?.statusCode == 405) {
             if (kDebugMode) {
               print(
@@ -539,5 +574,5 @@ class ApiService {
 }
 
 final apiServiceProvider = Provider<ApiService>((ref) {
-  return ApiService();
+  return ApiService(ref);
 });

@@ -3,10 +3,15 @@ import 'package:caracess/features/auth/data/models/user_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final userServiceProvider = Provider<UserService>((ref) {
-  return UserService();
+  final userService = UserService(ref);
+  return userService;
 });
 
 class UserService {
+  final Ref _ref;
+
+  UserService(this._ref);
+
   Future<UserModel> getCurrentUser() async {
     final user = await StorageService.getUser();
     if (user == null) {
