@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
 import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
@@ -23,6 +25,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(authProvider.notifier).refreshUserData();
     });
+  }
+
+  Widget _buildProfileImage(String? imageUrl) {
+    if (imageUrl == null || imageUrl.isEmpty) {
+      return Image.asset(
+        'assets/images/interior.png',
+        fit: BoxFit.cover,
+      );
+    }
+
+    if (imageUrl.startsWith('data:image')) {
+      try {
+        final base64Data = imageUrl.split(',').last;
+        final bytes = base64Decode(base64Data);
+        return Image.memory(bytes, fit: BoxFit.cover);
+      } catch (_) {
+        return Image.asset(
+          'assets/images/interior.png',
+          fit: BoxFit.cover,
+        );
+      }
+    }
+
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) => Image.asset(
+        'assets/images/interior.png',
+        fit: BoxFit.cover,
+      ),
+    );
   }
 
   @override
@@ -72,8 +105,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     child: Container(
                       height: SizeConfig.width(80),
                       width: SizeConfig.width(80),
-                      decoration: const BoxDecoration(shape: BoxShape.circle),
-                      child: Image.asset('assets/images/interior.png'),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.primary, width: 2),
+                      ),
+                      child: ClipOval(
+                        child: _buildProfileImage(profile.profileImageUrl),
+                      ),
                     ),
                   ),
                   SizedBox(height: SizeConfig.width(20)),

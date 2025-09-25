@@ -118,20 +118,27 @@ class AuthNotifier extends StateNotifier<AuthState> {
         }
       }
 
-      await StorageService.saveUser(user);
+      final normalizedUser = user.copyWith(
+        profileImage: _resolveProfileImageUrl(user.profileImage),
+      );
+
+      await StorageService.saveUser(normalizedUser);
 
       state = state.copyWith(
         isAuthenticated: true,
         token: tokens['access'],
-        user: user,
+        user: normalizedUser,
         isLoading: false,
         error: null,
       );
 
       try {
-        ref
-            .read(profileControllerProvider.notifier)
-            .setProfile(user.username, user.email, user.phone);
+        ref.read(profileControllerProvider.notifier).setProfile(
+              normalizedUser.username,
+              normalizedUser.email,
+              normalizedUser.phone,
+              profileImageUrl: normalizedUser.profileImage,
+            );
       } catch (_) {
         // Ignore profile initialization failures; authentication succeeded.
       }
@@ -166,19 +173,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
         accessToken,
       );
       final user = UserModel.fromJson(userData);
+      final normalizedUser = user.copyWith(
+        profileImage: _resolveProfileImageUrl(user.profileImage),
+      );
 
-      await StorageService.saveUser(user);
+      await StorageService.saveUser(normalizedUser);
 
       state = state.copyWith(
         isAuthenticated: true,
         token: accessToken,
-        user: user,
+        user: normalizedUser,
         isLoading: false,
       );
 
-      ref
-          .read(profileControllerProvider.notifier)
-          .setProfile(user.username, user.email, user.phone);
+      ref.read(profileControllerProvider.notifier).setProfile(
+            normalizedUser.username,
+            normalizedUser.email,
+            normalizedUser.phone,
+            profileImageUrl: normalizedUser.profileImage,
+          );
     } catch (e) {
       state = state.copyWith(
         isAuthenticated: false,
@@ -292,13 +305,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       final userData = await _apiService.getCurrentUserFromMeEndpoint(token);
       final user = UserModel.fromJson(userData);
+      final normalizedUser = user.copyWith(
+        profileImage: _resolveProfileImageUrl(user.profileImage),
+      );
 
-      await StorageService.saveUser(user);
-      state = state.copyWith(user: user);
+      await StorageService.saveUser(normalizedUser);
+      state = state.copyWith(user: normalizedUser);
 
-      ref
-          .read(profileControllerProvider.notifier)
-          .setProfile(user.username, user.email, user.phone);
+      ref.read(profileControllerProvider.notifier).setProfile(
+            normalizedUser.username,
+            normalizedUser.email,
+            normalizedUser.phone,
+            profileImageUrl: normalizedUser.profileImage,
+          );
     } catch (_) {
       // Silently ignore profile refresh errors; core auth state is already updated.
     }
@@ -360,6 +379,32 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
+  String? _resolveProfileImageUrl(String? imagePath) {
+    if (imagePath == null || imagePath.isEmpty) {
+      return null;
+    }
+
+    final parsedUri = Uri.tryParse(imagePath);
+    if (parsedUri != null && parsedUri.hasScheme) {
+      return imagePath;
+    }
+
+    final baseUrl = _apiService.dio.options.baseUrl;
+    final baseUri = Uri.tryParse(
+      baseUrl.endsWith('/') ? baseUrl : '$baseUrl/',
+    );
+
+    if (baseUri == null) {
+      return imagePath;
+    }
+
+    final sanitizedPath = imagePath.startsWith('/')
+        ? imagePath.substring(1)
+        : imagePath;
+
+    return baseUri.resolve(sanitizedPath).toString();
+  }
+
   String _mapError(Object error) {
     final errorString = error.toString();
 
@@ -405,6 +450,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final storedUser = await StorageService.getUser();
 
       if (token != null && token.isNotEmpty && storedUser != null) {
+        final normalizedUser = storedUser.copyWith(
+          profileImage: _resolveProfileImageUrl(storedUser.profileImage),
+        );
+
+        await StorageService.saveUser(normalizedUser);
+
         // Check if token is expired
         if (_isTokenExpired(token)) {
           // If we have a refresh token, let the interceptor handle the refresh
@@ -413,16 +464,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
             state = state.copyWith(
               isAuthenticated: true,
               token: token,
-              user: storedUser,
+              user: normalizedUser,
             );
 
             try {
-              ref
-                  .read(profileControllerProvider.notifier)
-                  .setProfile(
-                    storedUser.username,
-                    storedUser.email,
-                    storedUser.phone,
+              ref.read(profileControllerProvider.notifier).setProfile(
+                    normalizedUser.username,
+                    normalizedUser.email,
+                    normalizedUser.phone,
+                    profileImageUrl: normalizedUser.profileImage,
                   );
             } catch (_) {
               // Ignore profile initialization failures during refresh.
@@ -439,16 +489,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
         state = state.copyWith(
           isAuthenticated: true,
           token: token,
-          user: storedUser,
+          user: normalizedUser,
         );
 
         try {
-          ref
-              .read(profileControllerProvider.notifier)
-              .setProfile(
-                storedUser.username,
-                storedUser.email,
-                storedUser.phone,
+          ref.read(profileControllerProvider.notifier).setProfile(
+                normalizedUser.username,
+                normalizedUser.email,
+                normalizedUser.phone,
+                profileImageUrl: normalizedUser.profileImage,
               );
         } catch (_) {
           // Ignore profile initialization failures during startup.

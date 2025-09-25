@@ -4,8 +4,18 @@ import 'profile_state.dart';
 class ProfileController extends StateNotifier<ProfileState> {
   ProfileController() : super(ProfileState.initial());
 
-  void setProfile(String name, String email, String phone) {
-    state = state.copyWith(name: name, email: email, phone: phone);
+  void setProfile(
+    String name,
+    String email,
+    String phone, {
+    String? profileImageUrl,
+  }) {
+    state = state.copyWith(
+      name: name,
+      email: email,
+      phone: phone,
+      profileImageUrl: profileImageUrl,
+    );
   }
 
   void logout() {

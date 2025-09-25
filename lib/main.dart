@@ -2,6 +2,8 @@ import 'dart:io' show Platform;
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/routing/app_router.dart';
 import 'package:caracess/shared/themes/app_theme.dart';
+import 'package:caracess/shared/interceptors/auth_interceptor.dart';
+import 'package:caracess/shared/services/api_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -141,6 +143,9 @@ class CarAccessoriesApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Auth interceptor is already set up in ApiService constructor
+
+    final apiService = ref.watch(apiServiceProvider);
+    AuthInterceptor.setupAuthInterceptor(apiService.dio, ref);
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
