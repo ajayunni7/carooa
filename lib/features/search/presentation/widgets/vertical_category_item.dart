@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 class VerticalCategoryItem extends StatelessWidget {
   final String label;
-  final String imagePath;
+  final String? imagePath;
   final VoidCallback onTap;
 
   const VerticalCategoryItem({
@@ -29,16 +29,43 @@ class VerticalCategoryItem extends StatelessWidget {
           vertical: 12,
         ),
         leading: ClipOval(
-          child: Image.asset(
-            imagePath,
-            width: 48,
-            height: 48,
-            fit: BoxFit.cover,
-          ),
+          child: _buildCategoryImage(),
         ),
         title: Text(label, style: AppTextStyles.csubblack),
         onTap: onTap,
       ),
+    );
+  }
+
+  Widget _buildCategoryImage() {
+    final placeholder = Image.asset(
+      'assets/images/interior.png',
+      width: 48,
+      height: 48,
+      fit: BoxFit.cover,
+    );
+
+    final path = imagePath;
+    if (path == null || path.isEmpty) {
+      return placeholder;
+    }
+
+    final uri = Uri.tryParse(path);
+    if (uri != null && uri.hasScheme) {
+      return Image.network(
+        path,
+        width: 48,
+        height: 48,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => placeholder,
+      );
+    }
+
+    return Image.asset(
+      path,
+      width: 48,
+      height: 48,
+      fit: BoxFit.cover,
     );
   }
 }

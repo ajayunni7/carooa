@@ -35,4 +35,19 @@ class CategoryModel {
       parent: json['parent'],
     );
   }
+
+  String? get resolvedImage {
+    if (image == null || image!.isEmpty) {
+      return null;
+    }
+
+    final parsed = Uri.tryParse(image!);
+    if (parsed != null && parsed.hasScheme) {
+      return image;
+    }
+
+    const baseUrl = 'http://127.0.0.1:8000';
+    final sanitizedPath = image!.startsWith('/') ? image!.substring(1) : image!;
+    return Uri.parse(baseUrl).resolve(sanitizedPath).toString();
+  }
 }
