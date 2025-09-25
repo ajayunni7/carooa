@@ -27,7 +27,7 @@ class SearchState {
     this.selectedCategoryId,
   });
   factory SearchState.initial() =>
-      SearchState(isLoading: false, results: [], error: null);
+      const SearchState(isLoading: false, results: [], error: null);
 
   SearchState copyWith({
     bool? isLoading,

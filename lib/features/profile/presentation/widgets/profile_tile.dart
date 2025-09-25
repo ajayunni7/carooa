@@ -24,7 +24,7 @@ class ProfileTile extends StatelessWidget {
             Text(title, style: AppTextStyles.csubblack),
             IconButton(
               onPressed: onClick,
-              icon: Icon(Icons.arrow_forward_ios, color: AppColors.grey),
+              icon: const Icon(Icons.arrow_forward_ios, color: AppColors.grey),
             ),
           ],
         ),

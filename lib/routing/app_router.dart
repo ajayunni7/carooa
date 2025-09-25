@@ -36,7 +36,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
       ),
-      GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (context, state) => SignupScreen()),
       GoRoute(
         path: '/email-verification',
@@ -48,7 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/forgotpass',
-        builder: (context, state) => ForgotpassScreen(),
+        builder: (context, state) => const ForgotpassScreen(),
       ),
       GoRoute(
         path: '/checkout',
@@ -60,7 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/notification',
-        builder: (context, state) => NotificationsScreen(),
+        builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
         path: '/otp',
@@ -79,13 +79,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/address',
         builder: (context, state) {
-          return AddressScreen();
+          return const AddressScreen();
         },
       ),
       GoRoute(
         path: '/add-address',
         builder: (context, state) {
-          return AddAdrressScreen();
+          return const AddAdrressScreen();
         },
       ),
       GoRoute(
@@ -151,7 +151,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => MainNavigationScreen(child: child),
         routes: [
-          GoRoute(path: '/home', builder: (context, state) => HomeScreen()),
+          GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
           GoRoute(
             path: '/cart',
             builder: (context, state) => const CartScreen(),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:caracess/shared/themes/colors.dart';
 
 class CustomFormField extends StatelessWidget {
@@ -13,6 +14,7 @@ class CustomFormField extends StatelessWidget {
   final Widget? prefixIcon;
   final int? maxLines;
   final bool enabled;
+  final List<TextInputFormatter>? inputFormatters;
 
   const CustomFormField({
     super.key,
@@ -27,6 +29,7 @@ class CustomFormField extends StatelessWidget {
     this.prefixIcon,
     this.maxLines = 1,
     this.enabled = true,
+    this.inputFormatters,
   });
 
   @override
@@ -41,6 +44,7 @@ class CustomFormField extends StatelessWidget {
         obscureText: obscureText,
         maxLines: maxLines,
         enabled: enabled,
+        inputFormatters: inputFormatters,
         decoration: InputDecoration(
           hintText: hintText,
           hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),

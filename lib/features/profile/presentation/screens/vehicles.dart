@@ -40,19 +40,19 @@ class Vehicles extends ConsumerWidget {
                 child: Row(
                   children: [
                     Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.white,
                         shape: BoxShape.circle,
                       ),
                       height: SizeConfig.width(40),
                       width: SizeConfig.width(40),
-                      child: Icon(
+                      child: const Icon(
                         Icons.arrow_back_ios_new,
                         size: 20,
                         color: Colors.black,
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       child: Text(
                         'My Vehicles',
                         textAlign: TextAlign.center,
@@ -61,7 +61,7 @@ class Vehicles extends ConsumerWidget {
                     ),
                     // Add refresh button
                     Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.white,
                         shape: BoxShape.circle,
                       ),
@@ -69,7 +69,7 @@ class Vehicles extends ConsumerWidget {
                       width: SizeConfig.width(40),
                       child: IconButton(
                         onPressed: () => ref.invalidate(savedVehiclesProvider),
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.refresh,
                           size: 20,
                           color: Colors.black,
@@ -79,7 +79,7 @@ class Vehicles extends ConsumerWidget {
                   ],
                 ),
               ),
-              SizedBox(height: 30),
+              const SizedBox(height: 30),
 
               // Vehicle list section
               Expanded(
@@ -90,20 +90,20 @@ class Vehicles extends ConsumerWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.directions_car_outlined,
                               size: 64,
                               color: AppColors.grey,
                             ),
-                            SizedBox(height: 16),
+                            const SizedBox(height: 16),
                             Text(
                               'No vehicles added yet',
                               style: AppTextStyles.cheading.copyWith(
                                 color: AppColors.grey,
                               ),
                             ),
-                            SizedBox(height: 8),
-                            Text(
+                            const SizedBox(height: 8),
+                            const Text(
                               'Tap "Add vehicles" to get started',
                               style: AppTextStyles.greybody,
                             ),
@@ -135,7 +135,7 @@ class Vehicles extends ConsumerWidget {
                                   color: AppColors.primary.withOpacity(0.1),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: Icon(
+                                child: const Icon(
                                   Icons.directions_car,
                                   color: AppColors.primary,
                                   size: 24,
@@ -168,7 +168,7 @@ class Vehicles extends ConsumerWidget {
                                     context: context,
                                     builder:
                                         (context) => AlertDialog(
-                                          title: Text(
+                                          title: const Text(
                                             'Delete Vehicle',
                                             style: TextStyle(
                                               fontSize: 20,
@@ -286,12 +286,12 @@ class Vehicles extends ConsumerWidget {
                     );
                   },
                   loading:
-                      () => Center(
+                      () => const Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const CircularProgressIndicator(),
-                            const SizedBox(height: 16),
+                            CircularProgressIndicator(),
+                            SizedBox(height: 16),
                             Text(
                               'Loading vehicles...',
                               style: AppTextStyles.greybody,
@@ -304,7 +304,7 @@ class Vehicles extends ConsumerWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.error_outline,
                               color: Colors.red,
                               size: 48,
@@ -334,7 +334,7 @@ class Vehicles extends ConsumerWidget {
                 ),
               ),
 
-              SizedBox(height: 20),
+              const SizedBox(height: 20),
               RoundedButton(
                 text: 'Add vehicles',
                 onPressed: () => _showVehicleSelectionBottomSheet(context, ref),
@@ -376,7 +376,7 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Align(
+              const Align(
                 alignment: Alignment.center,
                 child: Text('Select Vehicle', style: AppTextStyles.cheading),
               ),
@@ -464,15 +464,15 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
                                       ScaffoldMessenger.of(
                                         context,
                                       ).showSnackBar(
-                                        SnackBar(
+                                        const SnackBar(
                                           content: Text(
                                             'Vehicle already added.',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: Colors.white,
                                             ),
                                           ),
                                           backgroundColor: Colors.red,
-                                          duration: const Duration(seconds: 3),
+                                          duration: Duration(seconds: 3),
                                         ),
                                       );
                                       debugPrint('Error adding vehicle: $e');
@@ -500,7 +500,7 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
                                               8,
                                             ),
                                           ),
-                                          child: Icon(
+                                          child: const Icon(
                                             Icons.directions_car,
                                             color: AppColors.primary,
                                             size: 24,
@@ -555,7 +555,7 @@ class VehicleSelectionBottomSheet extends ConsumerWidget {
                       child: Center(
                         child: Column(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.error_outline,
                               color: Colors.red,
                               size: 48,

@@ -21,7 +21,7 @@ class SuccessPopup extends StatelessWidget {
           Container(
             child: Text(
               Title,
-              style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
               textAlign: TextAlign.center,
             ),
           ),
@@ -40,7 +40,7 @@ class SuccessPopup extends StatelessWidget {
                 ),
               ),
               onPressed: () {},
-              child: Text(buttonText, style: TextStyle(color: Colors.white)),
+              child: Text(buttonText, style: const TextStyle(color: Colors.white)),
             ),
           ),
           const SizedBox(height: 24),

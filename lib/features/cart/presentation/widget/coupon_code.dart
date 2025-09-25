@@ -131,7 +131,7 @@ class _CouponCodeBottomSheetState extends ConsumerState<CouponCodeBottomSheet> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Available Coupons', style: AppTextStyles.cheading),
+                  const Text('Available Coupons', style: AppTextStyles.cheading),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
@@ -197,14 +197,14 @@ class _CouponCodeBottomSheetState extends ConsumerState<CouponCodeBottomSheet> {
   Widget _buildEmptyState() {
     return Column(
       children: [
-        Icon(Icons.local_offer_outlined, size: 48, color: AppColors.grey),
+        const Icon(Icons.local_offer_outlined, size: 48, color: AppColors.grey),
         const SizedBox(height: 16),
         Text(
           'No coupons available',
           style: AppTextStyles.cheading.copyWith(fontSize: 16),
         ),
         const SizedBox(height: 8),
-        Text(
+        const Text(
           'Check back later for new offers!',
           style: AppTextStyles.greybody,
           textAlign: TextAlign.center,
@@ -307,7 +307,7 @@ class _CouponCodeBottomSheetState extends ConsumerState<CouponCodeBottomSheet> {
                 width: 24,
                 height: 24,
                 errorBuilder: (context, error, stackTrace) {
-                  return Icon(
+                  return const Icon(
                     Icons.local_offer,
                     size: 24,
                     color: AppColors.primary,

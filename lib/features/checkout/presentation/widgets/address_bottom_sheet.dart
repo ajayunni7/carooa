@@ -274,7 +274,7 @@ class _AddressBottomSheetState extends ConsumerState<AddressBottomSheet> {
               : OutlinedButton(
                 onPressed: onTap,
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppColors.primary, width: 2.0),
+                  side: const BorderSide(color: AppColors.primary, width: 2.0),
                   foregroundColor: AppColors.primary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(25),
@@ -324,7 +324,7 @@ class _AddressBottomSheetState extends ConsumerState<AddressBottomSheet> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.primary, width: 2),
+            borderSide: const BorderSide(color: AppColors.primary, width: 2),
           ),
           filled: true,
           fillColor: AppColors.white,

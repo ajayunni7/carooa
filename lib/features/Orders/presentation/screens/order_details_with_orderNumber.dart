@@ -180,7 +180,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
+          title: const Text(
             'Cancel Order',
             style: TextStyle(
               fontSize: 20,
@@ -270,7 +270,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
           context: context,
           builder:
               (context) => AlertDialog(
-                title: Text(
+                title: const Text(
                   'Order Tracking',
                   style: TextStyle(
                     fontSize: 20,

@@ -71,7 +71,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                     ),
                   ),
                   SizedBox(width: SizeConfig.width(100)),
-                  Text('My Wishlist', style: AppTextStyles.csubblack),
+                  const Text('My Wishlist', style: AppTextStyles.csubblack),
                   const Spacer(),
                   if (wishlistState.status == WishlistStatus.loaded &&
                       authState.isAuthenticated &&
@@ -213,16 +213,16 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                                     BorderRadius.circular(12),
                                               ),
                                             ),
-                                            child: Row(
+                                            child: const Row(
                                               mainAxisAlignment:
                                                   MainAxisAlignment.center,
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                   Icons.delete_outline,
                                                   size: 18,
                                                 ),
-                                                const SizedBox(width: 8),
-                                                const Text(
+                                                SizedBox(width: 8),
+                                                Text(
                                                   'Remove All',
                                                   style: TextStyle(
                                                     fontSize: 15,
@@ -275,7 +275,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                             color: AppColors.primary.withOpacity(0.1),
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
+                          child: const Icon(
                             Icons.favorite_border,
                             size: 60,
                             color: AppColors.primary,
@@ -331,12 +331,12 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            child: Row(
+                            child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.login_rounded, size: 20),
-                                const SizedBox(width: 12),
-                                const Text(
+                                Icon(Icons.login_rounded, size: 20),
+                                SizedBox(width: 12),
+                                Text(
                                   'Sign In',
                                   style: TextStyle(
                                     fontSize: 16,
@@ -360,7 +360,7 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                             },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.primary,
-                              side: BorderSide(
+                              side: const BorderSide(
                                 color: AppColors.primary,
                                 width: 1.5,
                               ),
@@ -479,14 +479,14 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            child: Row(
+                            child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(Icons.refresh_rounded, size: 20),
-                                const SizedBox(width: 12),
+                                SizedBox(width: 12),
                                 Text(
                                   'Try Again',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -604,15 +604,15 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                             ),
-                            child: Row(
+                            child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.shopping_bag_outlined,
                                   size: 20,
                                 ),
-                                const SizedBox(width: 12),
-                                const Text(
+                                SizedBox(width: 12),
+                                Text(
                                   'Browse Products',
                                   style: TextStyle(
                                     fontSize: 16,
@@ -916,20 +916,20 @@ class _WishlistScreenState extends ConsumerState<WishlistScreen> {
                                                                   ),
                                                             ),
                                                           ),
-                                                          child: Row(
+                                                          child: const Row(
                                                             mainAxisAlignment:
                                                                 MainAxisAlignment
                                                                     .center,
                                                             children: [
-                                                              const Icon(
+                                                              Icon(
                                                                 Icons
                                                                     .delete_outline,
                                                                 size: 18,
                                                               ),
-                                                              const SizedBox(
+                                                              SizedBox(
                                                                 width: 8,
                                                               ),
-                                                              const Text(
+                                                              Text(
                                                                 'Remove',
                                                                 style: TextStyle(
                                                                   fontSize: 15,

@@ -37,13 +37,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.white,
                         shape: BoxShape.circle,
                       ),
                       height: SizeConfig.width(40),
                       width: SizeConfig.width(40),
-                      child: Icon(
+                      child: const Icon(
                         Icons.arrow_back_ios_new,
                         size: 20,
                         color: Colors.black,
@@ -51,7 +51,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     ),
                   ),
                   SizedBox(width: SizeConfig.width(10)),
-                  Text('Notifications', style: AppTextStyles.cheading),
+                  const Text('Notifications', style: AppTextStyles.cheading),
                 ],
               ),
               const SizedBox(height: 20),

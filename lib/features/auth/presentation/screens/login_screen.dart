@@ -77,13 +77,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final messenger = ScaffoldMessenger.of(context);
         // messenger.clearSnackBars();
         messenger.showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text(
               "Invalid username or passwrd",
               style: TextStyle(color: Colors.white),
             ),
             backgroundColor: AppColors.primary,
-            duration: const Duration(seconds: 3),
+            duration: Duration(seconds: 3),
           ),
         );
         // ref.read(authProvider.notifier).clearError();
@@ -114,11 +114,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: SizeConfig.width(50)),
-                  Text('Login', style: AppTextStyles.cheading),
+                  const Text('Login', style: AppTextStyles.cheading),
                   SizedBox(height: SizeConfig.width(10)),
                   TextField(
                     controller: emailController,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       border: InputBorder.none,
                       filled: true,
                       fillColor: AppColors.white,
@@ -129,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   SizedBox(height: SizeConfig.width(10)),
                   TextField(
                     controller: passwordController,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       border: InputBorder.none,
                       filled: true,
                       fillColor: AppColors.white,
@@ -155,18 +155,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   ),
                                 ),
                               )
-                              : Text('Continue', style: AppTextStyles.csub),
+                              : const Text('Continue', style: AppTextStyles.csub),
                     ),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      SizedBox(),
+                      const SizedBox(),
                       TextButton(
                         onPressed: () {
                           context.push('/forgotpass');
                         },
-                        child: Text(
+                        child: const Text(
                           'Forgot Password?',
                           style: AppTextStyles.headingp,
                         ),
@@ -188,7 +188,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         SizedBox(width: SizeConfig.width(20)),
                         Image.asset('assets/icons/apple.png'),
                         SizedBox(width: SizeConfig.width(50)),
-                        Text(
+                        const Text(
                           'Continue With Apple',
                           style: AppTextStyles.csubblack,
                         ),
@@ -231,7 +231,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           SizedBox(width: SizeConfig.width(20)),
                           Image.asset('assets/icons/google.png'),
                           SizedBox(width: SizeConfig.width(50)),
-                          Text(
+                          const Text(
                             'Continue With Google',
                             style: AppTextStyles.csubblack,
                           ),
@@ -244,7 +244,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
+                      const Text(
                         'Dont have an account?',
                         style: AppTextStyles.blackbody,
                       ),
@@ -252,7 +252,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onPressed: () {
                           context.push('/signup');
                         },
-                        child: Text('Sign UP', style: AppTextStyles.purplebody),
+                        child: const Text('Sign UP', style: AppTextStyles.purplebody),
                       ),
                     ],
                   ),

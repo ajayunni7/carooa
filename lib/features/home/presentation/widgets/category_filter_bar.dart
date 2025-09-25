@@ -118,7 +118,7 @@ class CategoryFilterBar extends ConsumerWidget {
                 state.sortBy != 'Recommended' ||
                 state.onSale)
               FilterChip(
-                label: Text(
+                label: const Text(
                   "Clear All",
                   style: TextStyle(
                     color: Colors.white,

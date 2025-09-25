@@ -167,7 +167,7 @@ class FilterBar extends ConsumerWidget {
               state.selectedCar.isNotEmpty ||
               state.selectedCategoryId != null)
             FilterChip(
-              label: Text(
+              label: const Text(
                 "Clear All",
                 style: TextStyle(
                   color: Colors.white,

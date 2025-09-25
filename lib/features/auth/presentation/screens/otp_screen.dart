@@ -53,7 +53,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
           context: context,
           builder:
               (context) => AlertDialog(
-                title: Text(
+                title: const Text(
                   'Success!',
                   style: TextStyle(
                     fontSize: 20,
@@ -106,7 +106,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             GestureDetector(
               onTap: () => Navigator.pop(context),
               child: Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.white,
                   shape: BoxShape.circle,
                 ),
@@ -120,7 +120,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               ),
             ),
             SizedBox(height: SizeConfig.width(20)),
-            Text('Verification', style: AppTextStyles.cheading),
+            const Text('Verification', style: AppTextStyles.cheading),
             SizedBox(height: SizeConfig.width(20)),
             Text(
               widget.email != null
@@ -141,7 +141,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                       child: TextFormField(
                         controller: _otpControllers[index],
                         focusNode: _focusNodes[index],
-                        decoration: InputDecoration(
+                        decoration: const InputDecoration(
                           border: InputBorder.none,
                           filled: true,
                           fillColor: AppColors.white,
@@ -168,21 +168,21 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 child:
                     authState.isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : Text('Continue', style: AppTextStyles.csub),
+                        : const Text('Continue', style: AppTextStyles.csub),
               ),
             ),
             SizedBox(height: SizeConfig.width(20)),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
+                const Text(
                   "Didn't receive the OTP? ",
                   style: AppTextStyles.blackbody,
                 ),
                 TextButton(
                   onPressed: () {},
                   // auth.isLoading ? null : _resendOtp,
-                  child: Text('Resend OTP', style: AppTextStyles.purplebody),
+                  child: const Text('Resend OTP', style: AppTextStyles.purplebody),
                 ),
               ],
             ),

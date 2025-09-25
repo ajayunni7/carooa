@@ -20,7 +20,7 @@ class ApiService {
       baseUrl = 'http://10.0.2.2:8000';
     }
 
-    Future<void> _handleForcedLogout() async {
+    Future<void> handleForcedLogout() async {
       try {
         await StorageService.clearAllAuthData();
 
@@ -30,7 +30,9 @@ class ApiService {
               _ref!.read(authProvider.notifier).logout();
             } catch (e) {
               if (kDebugMode) {
-                print('⚠️ Error notifying auth provider during forced logout: $e');
+                print(
+                  '⚠️ Error notifying auth provider during forced logout: $e',
+                );
               }
             }
 
@@ -144,7 +146,7 @@ class ApiService {
             }
 
             if (!refreshSuccess) {
-              await _handleForcedLogout();
+              await handleForcedLogout();
             }
 
             handler.next(err);

@@ -46,19 +46,19 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                 child: Row(
                   children: [
                     Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.white,
                         shape: BoxShape.circle,
                       ),
                       height: SizeConfig.width(40),
                       width: SizeConfig.width(40),
-                      child: Icon(
+                      child: const Icon(
                         Icons.arrow_back_ios_new,
                         size: 20,
                         color: Colors.black,
                       ),
                     ),
-                    Expanded(
+                    const Expanded(
                       child: Text(
                         'Address',
                         textAlign: TextAlign.center,
@@ -68,13 +68,13 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                   ],
                 ),
               ),
-              SizedBox(height: 30),
+              const SizedBox(height: 30),
 
               // Show error message if there's an error
               if (addressState.error != null)
                 Container(
-                  padding: EdgeInsets.all(16),
-                  margin: EdgeInsets.only(bottom: 20),
+                  padding: const EdgeInsets.all(16),
+                  margin: const EdgeInsets.only(bottom: 20),
                   decoration: BoxDecoration(
                     color: Colors.red.shade50,
                     borderRadius: BorderRadius.circular(8),
@@ -82,12 +82,12 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.error_outline, color: AppColors.primary),
-                      SizedBox(width: 8),
+                      const Icon(Icons.error_outline, color: AppColors.primary),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           addressState.error!,
-                          style: TextStyle(color: AppColors.primary),
+                          style: const TextStyle(color: AppColors.primary),
                         ),
                       ),
                       IconButton(
@@ -96,7 +96,7 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                               .read(addressControllerProvider.notifier)
                               .clearError();
                         },
-                        icon: Icon(Icons.close, color: Colors.red),
+                        icon: const Icon(Icons.close, color: Colors.red),
                       ),
                     ],
                   ),
@@ -104,7 +104,7 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
 
               // Show loading indicator
               if (addressState.isLoading)
-                Expanded(
+                const Expanded(
                   child: Center(
                     child: CircularProgressIndicator(color: AppColors.primary),
                   ),
@@ -123,7 +123,7 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                                   size: 64,
                                   color: Colors.grey.shade400,
                                 ),
-                                SizedBox(height: 16),
+                                const SizedBox(height: 16),
                                 Text(
                                   'No addresses found',
                                   style: TextStyle(
@@ -132,7 +132,7 @@ class _AddressScreenState extends ConsumerState<AddressScreen> {
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                SizedBox(height: 8),
+                                const SizedBox(height: 8),
                                 Text(
                                   'Add your first address to get started',
                                   style: TextStyle(

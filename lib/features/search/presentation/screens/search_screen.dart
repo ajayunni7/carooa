@@ -59,7 +59,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               },
             ),
             SizedBox(height: SizeConfig.width(10)),
-            Text('Shop by Categories', style: AppTextStyles.heading),
+            const Text('Shop by Categories', style: AppTextStyles.heading),
             SizedBox(height: SizeConfig.width(10)),
 
             /// ⬇️ Main body area
@@ -124,7 +124,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                               SizedBox(
                                                 height: SizeConfig.width(10),
                                               ),
-                                              Text(
+                                              const Text(
                                                 "No products found matching your filters.",
                                                 style: AppTextStyles.medium,
                                                 textAlign: TextAlign.center,
@@ -172,7 +172,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(color: AppColors.primary),
+            const CircularProgressIndicator(color: AppColors.primary),
             SizedBox(height: SizeConfig.width(16)),
             Text(
               'Loading categories...',
@@ -189,9 +189,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 48, color: Colors.red),
+            const Icon(Icons.error_outline, size: 48, color: Colors.red),
             SizedBox(height: SizeConfig.width(16)),
-            Text(
+            const Text(
               'Failed to load categories',
               style: TextStyle(
                 fontSize: 16,
@@ -236,7 +236,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.category_outlined, size: 48, color: Colors.grey),
+            const Icon(Icons.category_outlined, size: 48, color: Colors.grey),
             SizedBox(height: SizeConfig.width(16)),
             Text(
               'No categories available',

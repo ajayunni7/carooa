@@ -118,11 +118,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         children: [
                           // Size Selector
                           if (widget.product.sizes.isNotEmpty) ...[
-                            Text(
+                            const Text(
                               "Size (Diameter)",
                               style: AppTextStyles.csubblack,
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Wrap(
                               spacing: 10,
                               children:
@@ -145,13 +145,13 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                     );
                                   }).toList(),
                             ),
-                            SizedBox(height: 10),
+                            const SizedBox(height: 10),
                           ],
 
                           // Width Selector
                           if (widget.product.widths.isNotEmpty) ...[
-                            Text("Width", style: AppTextStyles.csubblack),
-                            SizedBox(height: 8),
+                            const Text("Width", style: AppTextStyles.csubblack),
+                            const SizedBox(height: 8),
                             Wrap(
                               spacing: 10,
                               children:
@@ -174,12 +174,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                     );
                                   }).toList(),
                             ),
-                            SizedBox(height: 20),
+                            const SizedBox(height: 20),
                           ],
 
                           // Quantity Selector
-                          Text("Quantity", style: AppTextStyles.csubblack),
-                          SizedBox(height: 8),
+                          const Text("Quantity", style: AppTextStyles.csubblack),
+                          const SizedBox(height: 8),
                           Row(
                             children: [
                               IconButton(
@@ -223,18 +223,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                               ),
                               SizedBox(height: SizeConfig.width(20)),
 
-                              Text(
+                              const Text(
                                 'Shipping & Returns',
                                 style: AppTextStyles.csubblack,
                               ),
                               SizedBox(height: SizeConfig.width(10)),
-                              Text(
+                              const Text(
                                 'Free standard shipping and free 60-day returns',
                               ),
                               SizedBox(height: SizeConfig.width(30)),
 
                               // Suggested Products Section
-                              Text(
+                              const Text(
                                 'You might also like',
                                 style: AppTextStyles.csubblack,
                               ),
@@ -260,7 +260,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                               .toList();
 
                                       if (suggestedProducts.isEmpty) {
-                                        return SizedBox.shrink();
+                                        return const SizedBox.shrink();
                                       }
 
                                       return SizedBox(
@@ -293,7 +293,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                       color: Colors.black
                                                           .withOpacity(0.1),
                                                       blurRadius: 8,
-                                                      offset: Offset(0, 2),
+                                                      offset: const Offset(0, 2),
                                                     ),
                                                   ],
                                                 ),
@@ -309,7 +309,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                       width: double.infinity,
                                                       decoration: BoxDecoration(
                                                         borderRadius:
-                                                            BorderRadius.vertical(
+                                                            const BorderRadius.vertical(
                                                               top:
                                                                   Radius.circular(
                                                                     12,
@@ -319,7 +319,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                       ),
                                                       child: ClipRRect(
                                                         borderRadius:
-                                                            BorderRadius.vertical(
+                                                            const BorderRadius.vertical(
                                                               top:
                                                                   Radius.circular(
                                                                     12,
@@ -410,7 +410,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                             // Price
                                                             Text(
                                                               '₹${product.price}',
-                                                              style: TextStyle(
+                                                              style: const TextStyle(
                                                                 fontSize: 16,
                                                                 fontWeight:
                                                                     FontWeight
@@ -435,24 +435,24 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                     loading:
                                         () => SizedBox(
                                           height: SizeConfig.width(200),
-                                          child: Center(
+                                          child: const Center(
                                             child: CircularProgressIndicator(
                                               color: AppColors.primary,
                                             ),
                                           ),
                                         ),
-                                    error: (error, stack) => SizedBox.shrink(),
+                                    error: (error, stack) => const SizedBox.shrink(),
                                   );
                                 },
                               ),
                               SizedBox(height: SizeConfig.width(30)),
 
-                              Text('Reviews', style: AppTextStyles.csubblack),
+                              const Text('Reviews', style: AppTextStyles.csubblack),
                               SizedBox(height: SizeConfig.width(10)),
 
                               // You can customize average rating and total count dynamically:
                               if (reviews.isNotEmpty) ...[
-                                Text(
+                                const Text(
                                   '4.5 Ratings',
                                   style: AppTextStyles.medium,
                                 ),
@@ -490,11 +490,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             ],
                           ),
                         ),
-                    loading: () => Center(child: CircularProgressIndicator()),
+                    loading: () => const Center(child: CircularProgressIndicator()),
                     error:
                         (e, _) => Padding(
                           padding: EdgeInsets.all(SizeConfig.width(14)),
-                          child: Text(
+                          child: const Text(
                             'Failed to load reviews',
                             style: TextStyle(color: Colors.red),
                           ),
@@ -519,7 +519,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 GestureDetector(
                   onTap: () => Navigator.pop(context),
                   child: Container(
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.white,
                       shape: BoxShape.circle,
                       boxShadow: [
@@ -532,7 +532,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                     ),
                     height: SizeConfig.width(40),
                     width: SizeConfig.width(40),
-                    child: Icon(
+                    child: const Icon(
                       Icons.arrow_back_ios_new,
                       size: 20,
                       color: Colors.black,
@@ -547,7 +547,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         context.go('/cart');
                       },
                       child: Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.white,
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -560,7 +560,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         ),
                         height: SizeConfig.width(40),
                         width: SizeConfig.width(40),
-                        child: Icon(
+                        child: const Icon(
                           Icons.shopping_cart_outlined,
                           color: Colors.black,
                           size: 20,
@@ -611,7 +611,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                           ),
                                           shape: BoxShape.circle,
                                         ),
-                                        child: Icon(
+                                        child: const Icon(
                                           Icons.favorite_border_rounded,
                                           size: 40,
                                           color: AppColors.primary,
@@ -711,16 +711,16 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                       BorderRadius.circular(12),
                                                 ),
                                               ),
-                                              child: Row(
+                                              child: const Row(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment.center,
                                                 children: [
-                                                  const Icon(
+                                                  Icon(
                                                     Icons.login_rounded,
                                                     size: 18,
                                                   ),
-                                                  const SizedBox(width: 8),
-                                                  const Text(
+                                                  SizedBox(width: 8),
+                                                  Text(
                                                     'Sign In',
                                                     style: TextStyle(
                                                       fontSize: 15,
@@ -757,7 +757,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         }
                       },
                       child: Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.white,
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -853,7 +853,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                           ),
                                           shape: BoxShape.circle,
                                         ),
-                                        child: Icon(
+                                        child: const Icon(
                                           Icons.shopping_cart_outlined,
                                           size: 40,
                                           color: AppColors.primary,
@@ -953,16 +953,16 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                       BorderRadius.circular(12),
                                                 ),
                                               ),
-                                              child: Row(
+                                              child: const Row(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment.center,
                                                 children: [
-                                                  const Icon(
+                                                  Icon(
                                                     Icons.login_rounded,
                                                     size: 18,
                                                   ),
-                                                  const SizedBox(width: 8),
-                                                  const Text(
+                                                  SizedBox(width: 8),
+                                                  Text(
                                                     'Sign In',
                                                     style: TextStyle(
                                                       fontSize: 15,
@@ -1085,7 +1085,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                           ),
                                           shape: BoxShape.circle,
                                         ),
-                                        child: Icon(
+                                        child: const Icon(
                                           Icons.shopping_bag_outlined,
                                           size: 40,
                                           color: AppColors.primary,
@@ -1187,16 +1187,16 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                       BorderRadius.circular(12),
                                                 ),
                                               ),
-                                              child: Row(
+                                              child: const Row(
                                                 mainAxisAlignment:
                                                     MainAxisAlignment.center,
                                                 children: [
-                                                  const Icon(
+                                                  Icon(
                                                     Icons.login_rounded,
                                                     size: 18,
                                                   ),
-                                                  const SizedBox(width: 8),
-                                                  const Text(
+                                                  SizedBox(width: 8),
+                                                  Text(
                                                     'Sign In',
                                                     style: TextStyle(
                                                       fontSize: 15,

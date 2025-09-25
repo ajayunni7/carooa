@@ -498,12 +498,12 @@ class _ProductCardState extends State<_ProductCard> {
               // Show warning if inappropriate content is detected
               if (_commentController.text.trim().isNotEmpty &&
                   _containsInappropriateContent(_commentController.text.trim()))
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
                   child: Row(
                     children: [
                       Icon(Icons.warning, color: Colors.red, size: 16),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Please use appropriate language',

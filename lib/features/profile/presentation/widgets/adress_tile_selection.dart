@@ -51,7 +51,7 @@ class AddressSelectionTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.location_on_outlined,
                         color: AppColors.primary,
                         size: 16,
@@ -79,7 +79,7 @@ class AddressSelectionTile extends StatelessWidget {
                             color: AppColors.primary.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: Text(
+                          child: const Text(
                             'Primary',
                             style: TextStyle(
                               fontSize: 10,

@@ -64,7 +64,7 @@ class HorizontalProductCard extends StatelessWidget {
             child: Container(
               height: 36,
               width: 36,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AppColors.primary,
                 shape: BoxShape.circle,
               ),

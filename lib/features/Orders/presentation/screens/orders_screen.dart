@@ -438,12 +438,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
               child: Row(
                 children: [
-                  const Spacer(),
-                  const Text(
+                  Spacer(),
+                  Text(
                     'Orders',
                     style: TextStyle(
                       fontSize: 18,
@@ -451,7 +451,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       color: Colors.black87,
                     ),
                   ),
-                  const Spacer(),
+                  Spacer(),
                 ],
               ),
             ),

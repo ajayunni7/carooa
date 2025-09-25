@@ -34,7 +34,7 @@ class ProductListScreen extends ConsumerWidget {
                     vertical: 12,
                   ),
                   color: AppColors.bgColor,
-                  child: FilterBar(),
+                  child: const FilterBar(),
                 ),
 
                 // Products Grid

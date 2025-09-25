@@ -6,6 +6,7 @@ import 'package:caracess/features/profile/presentation/widgets/custom_form_field
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -112,7 +113,7 @@ class _EditAddressScreenState extends ConsumerState<EditAddressScreen> {
                   child: Row(
                     children: [
                       Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.white,
                           shape: BoxShape.circle,
                         ),
@@ -124,7 +125,7 @@ class _EditAddressScreenState extends ConsumerState<EditAddressScreen> {
                           color: Colors.black,
                         ),
                       ),
-                      Expanded(
+                      const Expanded(
                         child: Text(
                           'Edit Address',
                           textAlign: TextAlign.center,
@@ -204,9 +205,19 @@ class _EditAddressScreenState extends ConsumerState<EditAddressScreen> {
                                 hintText: 'Zip Code',
                                 width: double.infinity,
                                 height: 60,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(6),
+                                ],
                                 validator: (value) {
-                                  if (value == null || value.isEmpty) {
+                                  final zip = value?.trim() ?? '';
+                                  if (zip.isEmpty) {
                                     return 'Please enter zip code';
+                                  }
+                                  final zipRegex = RegExp(r'^\d{6}$');
+                                  if (!zipRegex.hasMatch(zip)) {
+                                    return 'Enter a valid 6-digit zip code';
                                   }
                                   return null;
                                 },

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:caracess/features/profile/controller/dit_profile_state.dart';
 import 'package:caracess/features/profile/controller/edit_profile_controller.dart';
@@ -181,18 +180,16 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     }
   }
 
-  Widget _buildProfileImage(
-    EditProfileState state,
-    String? fallbackImageUrl,
-  ) {
+  Widget _buildProfileImage(EditProfileState state, String? fallbackImageUrl) {
     ImageProvider? resolveImage() {
       if (state.selectedImage != null) {
         return FileImage(state.selectedImage!);
       }
 
-      final imageUrl = (state.profileImageUrl?.isNotEmpty ?? false)
-          ? state.profileImageUrl
-          : (fallbackImageUrl?.isNotEmpty ?? false)
+      final imageUrl =
+          (state.profileImageUrl?.isNotEmpty ?? false)
+              ? state.profileImageUrl
+              : (fallbackImageUrl?.isNotEmpty ?? false)
               ? fallbackImageUrl
               : null;
       if (imageUrl == null || imageUrl.isEmpty) {
@@ -225,20 +222,21 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               border: Border.all(color: AppColors.primary, width: 3),
             ),
             child: ClipOval(
-              child: imageProvider != null
-                  ? Image(
-                      image: imageProvider,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Image.asset(
+              child:
+                  imageProvider != null
+                      ? Image(
+                        image: imageProvider,
+                        fit: BoxFit.cover,
+                        errorBuilder:
+                            (context, error, stackTrace) => Image.asset(
+                              'assets/images/interior.png',
+                              fit: BoxFit.cover,
+                            ),
+                      )
+                      : Image.asset(
                         'assets/images/interior.png',
                         fit: BoxFit.cover,
                       ),
-                    )
-                  : Image.asset(
-                      'assets/images/interior.png',
-                      fit: BoxFit.cover,
-                    ),
             ),
           ),
           Positioned(
@@ -520,8 +518,8 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
             borderRadius: BorderRadius.all(Radius.circular(12)),
             borderSide: BorderSide.none,
           ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(12)),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(12)),
             borderSide: BorderSide(color: AppColors.primary, width: 2),
           ),
           filled: true,

@@ -7,6 +7,7 @@ import 'package:caracess/features/profile/presentation/widgets/custom_form_field
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AddAdrressScreen extends ConsumerStatefulWidget {
@@ -54,10 +55,10 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
       if (success) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            const SnackBar(
               content: Text(
                 'Address added successfully!',
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: Colors.white),
               ),
               backgroundColor: AppColors.primary,
             ),
@@ -97,19 +98,19 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                   child: Row(
                     children: [
                       Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.white,
                           shape: BoxShape.circle,
                         ),
                         height: SizeConfig.width(40),
                         width: SizeConfig.width(40),
-                        child: Icon(
+                        child: const Icon(
                           Icons.arrow_back_ios_new,
                           size: 20,
                           color: Colors.black,
                         ),
                       ),
-                      Expanded(
+                      const Expanded(
                         child: Text(
                           'Add Address',
                           textAlign: TextAlign.center,
@@ -119,7 +120,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                     ],
                   ),
                 ),
-                SizedBox(height: 40),
+                const SizedBox(height: 40),
                 Expanded(
                   child: SingleChildScrollView(
                     child: Column(
@@ -138,7 +139,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                           },
                         ),
 
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
 
                         // Address Line 2 field (optional)
                         CustomFormField(
@@ -148,7 +149,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                           height: 60,
                         ),
 
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
 
                         // City field
                         CustomFormField(
@@ -163,7 +164,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                             return null;
                           },
                         ),
-                        SizedBox(height: 16),
+                        const SizedBox(height: 16),
                         Row(
                           children: [
                             // State field
@@ -181,7 +182,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                                 },
                               ),
                             ),
-                            SizedBox(width: 20),
+                            const SizedBox(width: 20),
                             // Zip Code field
                             Expanded(
                               child: CustomFormField(
@@ -189,9 +190,19 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                                 hintText: 'Zip Code',
                                 width: double.infinity,
                                 height: 60,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(6),
+                                ],
                                 validator: (value) {
-                                  if (value == null || value.isEmpty) {
+                                  final zip = value?.trim() ?? '';
+                                  if (zip.isEmpty) {
                                     return 'Please enter zip code';
+                                  }
+                                  final zipRegex = RegExp(r'^\d{6}$');
+                                  if (!zipRegex.hasMatch(zip)) {
+                                    return 'Enter a valid 6-digit zip code';
                                   }
                                   return null;
                                 },
@@ -200,7 +211,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                           ],
                         ),
 
-                        SizedBox(height: 20),
+                        const SizedBox(height: 20),
 
                         // Primary address checkbox
                         Row(
@@ -214,7 +225,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                               },
                               activeColor: AppColors.primary,
                             ),
-                            Text(
+                            const Text(
                               'Set as primary address',
                               style: TextStyle(
                                 fontSize: 16,
@@ -224,7 +235,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                           ],
                         ),
 
-                        SizedBox(height: 30),
+                        const SizedBox(height: 30),
                       ],
                     ),
                   ),

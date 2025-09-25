@@ -66,7 +66,7 @@ class AppTextStyles {
     fontFamily: 'CircularStd',
     fontWeight: FontWeight.w300,
   );
-  static final textTheme = TextTheme(
+  static const textTheme = TextTheme(
     bodyLarge: heading,
     bodyMedium: subheading,
   );

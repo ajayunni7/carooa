@@ -147,7 +147,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       }
                     },
                     child: Container(
-                      decoration: BoxDecoration(
+                      decoration: const BoxDecoration(
                         color: AppColors.white,
                         shape: BoxShape.circle,
                       ),
@@ -161,7 +161,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                   SizedBox(width: SizeConfig.width(100)),
-                  Text('Checkout', style: AppTextStyles.csubblack),
+                  const Text('Checkout', style: AppTextStyles.csubblack),
                 ],
               ),
               SizedBox(height: SizeConfig.width(25)),
@@ -418,7 +418,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Shipping Address', style: AppTextStyles.greybody),
+                const Text('Shipping Address', style: AppTextStyles.greybody),
                 const SizedBox(height: 4),
                 Text(
                   displayText,
@@ -730,7 +730,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       barrierDismissible: false,
       builder:
           (context) => AlertDialog(
-            title: Text(
+            title: const Text(
               'Processing',
               style: TextStyle(
                 fontSize: 20,
@@ -765,7 +765,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       context: context,
       builder:
           (context) => AlertDialog(
-            title: Text(
+            title: const Text(
               'Payment Timeout',
               style: TextStyle(
                 fontSize: 20,

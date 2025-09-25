@@ -20,7 +20,7 @@ class OrderService {
 
       final response = await _dio.get(
         '/api/orders/user-orders/',
-        options: Options(receiveTimeout: Duration(seconds: 15)),
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
       );
 
       print('📡 Orders API response status: ${response.statusCode}');
@@ -62,7 +62,7 @@ class OrderService {
     try {
       final response = await _dio.get(
         '/api/orders/user-orders/$orderId/',
-        options: Options(receiveTimeout: Duration(seconds: 15)),
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
       );
 
       if (response.statusCode == 200) {
@@ -97,7 +97,7 @@ class OrderService {
     try {
       final response = await _dio.get(
         '/api/orders/user-orders/$orderId/',
-        options: Options(receiveTimeout: Duration(seconds: 15)),
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
       );
       if (response.statusCode == 200) {
         final orderData = response.data as Map<String, dynamic>;
@@ -128,7 +128,7 @@ class OrderService {
 
       final response = await _dio.post(
         '/api/orders/user-orders/$orderId/cancel/',
-        options: Options(receiveTimeout: Duration(seconds: 15)),
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
       );
 
       print('📡 Cancel order response status: ${response.statusCode}');
@@ -177,7 +177,7 @@ class OrderService {
 
       final response = await _dio.get(
         '/api/products/products/',
-        options: Options(receiveTimeout: Duration(seconds: 15)),
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
       );
 
       print('🛍️ Product API response status: ${response.statusCode}');
@@ -243,7 +243,7 @@ class OrderService {
 
       final response = await _dio.get(
         '/api/auth/addresses/$addressId/',
-        options: Options(receiveTimeout: Duration(seconds: 15)),
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
       );
 
       if (response.statusCode == 200) {

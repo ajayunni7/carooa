@@ -255,9 +255,9 @@ class _ReviewSubmissionFormState extends ConsumerState<ReviewSubmissionForm> {
               padding: EdgeInsets.only(top: SizeConfig.width(8)),
               child: Row(
                 children: [
-                  Icon(Icons.warning, color: Colors.red, size: 16),
+                  const Icon(Icons.warning, color: Colors.red, size: 16),
                   SizedBox(width: SizeConfig.width(8)),
-                  Expanded(
+                  const Expanded(
                     child: Text(
                       'Please use appropriate language',
                       style: TextStyle(color: Colors.red, fontSize: 12),

@@ -23,13 +23,13 @@ class ForgotpassScreen extends ConsumerWidget {
             GestureDetector(
               onTap: () => Navigator.pop(context),
               child: Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: AppColors.white,
                   shape: BoxShape.circle,
                 ),
                 height: SizeConfig.width(50),
                 width: SizeConfig.width(50),
-                child: Icon(
+                child: const Icon(
                   Icons.arrow_back_ios_new,
                   size: 20,
                   color: Colors.black,
@@ -37,9 +37,9 @@ class ForgotpassScreen extends ConsumerWidget {
               ),
             ),
             SizedBox(height: SizeConfig.width(20)),
-            Text('Forgot Password', style: AppTextStyles.cheading),
+            const Text('Forgot Password', style: AppTextStyles.cheading),
             SizedBox(height: SizeConfig.width(10)),
-            TextField(
+            const TextField(
               decoration: InputDecoration(
                 border: InputBorder.none,
                 filled: true,
@@ -56,7 +56,7 @@ class ForgotpassScreen extends ConsumerWidget {
                 onPressed: () {
                   context.push('/otp');
                 },
-                child: Text('Continue', style: AppTextStyles.csub),
+                child: const Text('Continue', style: AppTextStyles.csub),
               ),
             ),
           ],

@@ -34,13 +34,13 @@ class SignupScreen extends ConsumerWidget {
               GestureDetector(
                 onTap: () => Navigator.pop(context),
                 child: Container(
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: AppColors.white,
                     shape: BoxShape.circle,
                   ),
                   height: SizeConfig.width(50),
                   width: SizeConfig.width(50),
-                  child: Icon(
+                  child: const Icon(
                     Icons.arrow_back_ios_new,
                     size: 20,
                     color: Colors.black,
@@ -48,12 +48,12 @@ class SignupScreen extends ConsumerWidget {
                 ),
               ),
               SizedBox(height: SizeConfig.width(20)),
-              Text('Sign Up', style: AppTextStyles.cheading),
+              const Text('Sign Up', style: AppTextStyles.cheading),
 
               SizedBox(height: SizeConfig.width(10)),
               TextField(
                 controller: usernameController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   border: InputBorder.none,
                   filled: true,
                   fillColor: AppColors.white,
@@ -64,7 +64,7 @@ class SignupScreen extends ConsumerWidget {
               SizedBox(height: SizeConfig.width(10)),
               TextField(
                 controller: emailController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   border: InputBorder.none,
                   filled: true,
                   fillColor: AppColors.white,
@@ -75,7 +75,7 @@ class SignupScreen extends ConsumerWidget {
               SizedBox(height: SizeConfig.width(10)),
               TextField(
                 controller: phoneController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   border: InputBorder.none,
                   filled: true,
                   fillColor: AppColors.white,
@@ -86,7 +86,7 @@ class SignupScreen extends ConsumerWidget {
               SizedBox(height: SizeConfig.width(10)),
               TextField(
                 controller: passwordController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   border: InputBorder.none,
                   filled: true,
                   fillColor: AppColors.white,
@@ -97,7 +97,7 @@ class SignupScreen extends ConsumerWidget {
               SizedBox(height: SizeConfig.width(10)),
               TextField(
                 controller: confirmpasswordController,
-                decoration: InputDecoration(
+                decoration: const InputDecoration(
                   border: InputBorder.none,
                   filled: true,
                   fillColor: AppColors.white,
@@ -125,23 +125,23 @@ class SignupScreen extends ConsumerWidget {
                       );
                     }
                   },
-                  child: Text('Continue', style: AppTextStyles.csub),
+                  child: const Text('Continue', style: AppTextStyles.csub),
                 ),
               ),
               if (auth.error != null)
-                Text(auth.error!, style: TextStyle(color: Colors.red)),
+                Text(auth.error!, style: const TextStyle(color: Colors.red)),
               SizedBox(height: SizeConfig.width(20)),
-              Row(
+              const Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Divider(
                       thickness: 1,
                       color: Colors.black54,
                       endIndent: 12,
                     ),
                   ),
-                  const Text('Or Sign Up with', style: AppTextStyles.heading),
-                  const Expanded(
+                  Text('Or Sign Up with', style: AppTextStyles.heading),
+                  Expanded(
                     child: Divider(
                       thickness: 1,
                       color: Colors.black54,
@@ -163,7 +163,7 @@ class SignupScreen extends ConsumerWidget {
                     SizedBox(width: SizeConfig.width(20)),
                     Image.asset('assets/icons/apple.png'),
                     SizedBox(width: SizeConfig.width(50)),
-                    Text('Continue With Apple', style: AppTextStyles.csubblack),
+                    const Text('Continue With Apple', style: AppTextStyles.csubblack),
                   ],
                 ),
               ),
@@ -180,7 +180,7 @@ class SignupScreen extends ConsumerWidget {
                     SizedBox(width: SizeConfig.width(20)),
                     Image.asset('assets/icons/google.png'),
                     SizedBox(width: SizeConfig.width(50)),
-                    Text(
+                    const Text(
                       'Continue With Google',
                       style: AppTextStyles.csubblack,
                     ),
@@ -191,7 +191,7 @@ class SignupScreen extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
+                  const Text(
                     'Already have an account?',
                     style: AppTextStyles.blackbody,
                   ),
@@ -199,7 +199,7 @@ class SignupScreen extends ConsumerWidget {
                     onPressed: () {
                       context.push('/login');
                     },
-                    child: Text('Login', style: AppTextStyles.purplebody),
+                    child: const Text('Login', style: AppTextStyles.purplebody),
                   ),
                 ],
               ),

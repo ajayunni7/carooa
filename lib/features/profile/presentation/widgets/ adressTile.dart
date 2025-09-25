@@ -15,7 +15,7 @@ class AdressTile extends ConsumerWidget {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
+          title: const Text(
             'Delete Address',
             style: TextStyle(
               fontSize: 20,
@@ -90,7 +90,7 @@ class AdressTile extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.location_on_outlined,
                 color: AppColors.primary,
                 size: 20,
@@ -116,7 +116,7 @@ class AdressTile extends ConsumerWidget {
                     color: AppColors.primary.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
+                  child: const Text(
                     'Primary',
                     style: TextStyle(
                       fontSize: 12,
@@ -156,7 +156,7 @@ class AdressTile extends ConsumerWidget {
                   label: const Text('Edit'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.primary,
-                    side: BorderSide(color: AppColors.primary),
+                    side: const BorderSide(color: AppColors.primary),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),

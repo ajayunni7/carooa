@@ -64,7 +64,7 @@ class _CategoryProductsScreenState
           ),
           backgroundColor: AppColors.bgColor,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back, color: AppColors.primary),
+            icon: const Icon(Icons.arrow_back, color: AppColors.primary),
             onPressed: () => context.pop(),
           ),
           elevation: 0,
@@ -215,7 +215,7 @@ class _CategoryProductsScreenState
                       ),
                       child: Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.category_outlined,
                             color: AppColors.primary,
                             size: 20,
@@ -224,7 +224,7 @@ class _CategoryProductsScreenState
                           Expanded(
                             child: Text(
                               '${products.length} products in ${categoriesState.categories.firstWhere((c) => c.id == categoryId, orElse: () => categoriesState.categories.first).name}',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,

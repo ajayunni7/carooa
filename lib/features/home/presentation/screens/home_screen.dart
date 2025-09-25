@@ -1,6 +1,6 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/home/presentation/widgets/category_items.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+
 import 'package:caracess/features/home/presentation/widgets/deal_product_card.dart';
 
 import 'package:caracess/features/home/presentation/widgets/h_product_list.dart';
@@ -219,7 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 //HorizontalList
                 height: SizeConfig.width(300),
                 color: AppColors.bgColor,
-                child: HProductList(),
+                child: const HProductList(),
               ),
               SizedBox(height: SizeConfig.width(10)),
               Padding(

@@ -397,7 +397,7 @@ class _OrdersScreenWithOrderNumberState
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
+          title: const Text(
             'Cancel Order',
             style: TextStyle(
               fontSize: 20,

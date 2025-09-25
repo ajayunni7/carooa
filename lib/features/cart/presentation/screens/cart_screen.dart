@@ -31,7 +31,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
+          title: const Text(
             'Remove Item',
             style: TextStyle(
               fontSize: 20,
@@ -105,9 +105,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     // Show loading indicator while fetching data
     if (cartState.isLoading) {
-      return Scaffold(
+      return const Scaffold(
         backgroundColor: AppColors.bgColor,
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -478,7 +478,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       Container(
                                         width: 30,
                                         height: 30,
-                                        decoration: BoxDecoration(
+                                        decoration: const BoxDecoration(
                                           color: Colors.deepPurple,
                                           shape: BoxShape.circle,
                                         ),
@@ -511,7 +511,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                       Container(
                                         width: 30,
                                         height: 30,
-                                        decoration: BoxDecoration(
+                                        decoration: const BoxDecoration(
                                           color: Colors.deepPurple,
                                           shape: BoxShape.circle,
                                         ),
