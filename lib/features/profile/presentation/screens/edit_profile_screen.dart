@@ -1,6 +1,10 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:caracess/features/profile/controller/dit_profile_state.dart';
 import 'package:caracess/features/profile/controller/edit_profile_controller.dart';
 import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
+import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -177,7 +181,39 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
     }
   }
 
-  Widget _buildProfileImage(EditProfileState state) {
+  Widget _buildProfileImage(
+    EditProfileState state,
+    String? fallbackImageUrl,
+  ) {
+    ImageProvider? resolveImage() {
+      if (state.selectedImage != null) {
+        return FileImage(state.selectedImage!);
+      }
+
+      final imageUrl = (state.profileImageUrl?.isNotEmpty ?? false)
+          ? state.profileImageUrl
+          : (fallbackImageUrl?.isNotEmpty ?? false)
+              ? fallbackImageUrl
+              : null;
+      if (imageUrl == null || imageUrl.isEmpty) {
+        return null;
+      }
+
+      if (imageUrl.startsWith('data:image')) {
+        try {
+          final base64Data = imageUrl.split(',').last;
+          final bytes = base64Decode(base64Data);
+          return MemoryImage(bytes);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      return NetworkImage(imageUrl);
+    }
+
+    final imageProvider = resolveImage();
+
     return Center(
       child: Stack(
         children: [
@@ -188,20 +224,21 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.primary, width: 3),
             ),
-            child: CircleAvatar(
-              radius: 60,
-              backgroundColor: Colors.grey.shade200,
-              backgroundImage:
-                  state.selectedImage != null
-                      ? FileImage(state.selectedImage!)
-                      : (state.profileImageUrl != null
-                              ? NetworkImage(state.profileImageUrl!)
-                              : null)
-                          as ImageProvider?,
-              child:
-                  (state.selectedImage == null && state.profileImageUrl == null)
-                      ? const Icon(Icons.person, size: 60, color: Colors.grey)
-                      : null,
+            child: ClipOval(
+              child: imageProvider != null
+                  ? Image(
+                      image: imageProvider,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) =>
+                          Image.asset(
+                        'assets/images/interior.png',
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : Image.asset(
+                      'assets/images/interior.png',
+                      fit: BoxFit.cover,
+                    ),
             ),
           ),
           Positioned(
@@ -229,6 +266,7 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     final profileState = ref.watch(editProfileProvider);
+    final fallbackProfile = ref.watch(profileControllerProvider);
 
     // Listen for errors with WHITE text color
     ref.listen(editProfileProvider, (previous, next) {
@@ -299,7 +337,10 @@ class _EditProfilePageState extends ConsumerState<EditProfilePage> {
                       const SizedBox(height: 20),
 
                       // Profile Picture
-                      _buildProfileImage(profileState),
+                      _buildProfileImage(
+                        profileState,
+                        fallbackProfile.profileImageUrl,
+                      ),
 
                       const SizedBox(height: 40),
 

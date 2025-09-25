@@ -24,15 +24,16 @@ class EditProfileController extends StateNotifier<EditProfileState> {
     try {
       final profile = await _editProfileService.getCurrentProfile();
       if (profile != null) {
+        final normalizedImage = _resolveProfileImageUrl(profile.profileImage);
         state = state.copyWith(
           isLoading: false,
-          currentProfile: profile,
+          currentProfile: profile.copyWith(profileImage: normalizedImage),
           username: profile.username,
           firstName: profile.firstName,
           lastName: profile.lastName,
           email: profile.email,
           phoneNumber: profile.phoneNumber,
-          profileImageUrl: profile.profileImage,
+          profileImageUrl: normalizedImage,
         );
       } else {
         state = state.copyWith(
@@ -74,31 +75,49 @@ class EditProfileController extends StateNotifier<EditProfileState> {
       );
 
       if (response.success) {
-        // Update state with new profile data
-        final updatedProfile =
-            response.user ??
-            state.currentProfile?.copyWith(
-              username: username ?? state.currentProfile!.username,
-              firstName: firstName ?? state.currentProfile?.firstName,
-              lastName: lastName ?? state.currentProfile?.lastName,
-              email: email ?? state.currentProfile!.email,
-              phoneNumber: phoneNumber ?? state.currentProfile?.phoneNumber,
-              profileImage:
-                  state.selectedImage != null
-                      ? 'updated'
-                      : state.currentProfile?.profileImage,
-            );
+        // Prefer the server response; fall back to a fresh fetch if missing
+        UserProfile? updatedProfile = response.user;
+
+        if (updatedProfile == null ||
+            (updatedProfile.profileImage == null &&
+                state.selectedImage != null)) {
+          try {
+            updatedProfile = await _editProfileService.getCurrentProfile();
+          } catch (_) {
+            // Ignore - we'll use existing state as fallback below
+          }
+        }
+
+        updatedProfile ??= state.currentProfile?.copyWith(
+          username: username ?? state.currentProfile!.username,
+          firstName: firstName ?? state.currentProfile?.firstName,
+          lastName: lastName ?? state.currentProfile?.lastName,
+          email: email ?? state.currentProfile!.email,
+          phoneNumber: phoneNumber ?? state.currentProfile?.phoneNumber,
+        );
+
+        final normalizedImage = _resolveProfileImageUrl(
+          updatedProfile?.profileImage ?? state.profileImageUrl,
+        );
+
+        final normalizedProfile = updatedProfile?.copyWith(
+          profileImage: normalizedImage,
+        );
 
         state = state.copyWith(
           isLoading: false,
-          currentProfile: updatedProfile,
-          username: updatedProfile?.username ?? username ?? state.username,
-          firstName: updatedProfile?.firstName ?? firstName,
-          lastName: updatedProfile?.lastName ?? lastName,
-          email: updatedProfile?.email ?? email,
-          phoneNumber: updatedProfile?.phoneNumber ?? phoneNumber,
-          profileImageUrl:
-              updatedProfile?.profileImage ?? state.profileImageUrl,
+          currentProfile: normalizedProfile ?? updatedProfile,
+          username: (normalizedProfile ?? updatedProfile)?.username ??
+              username ??
+              state.username,
+          firstName: (normalizedProfile ?? updatedProfile)?.firstName ??
+              firstName,
+          lastName: (normalizedProfile ?? updatedProfile)?.lastName ?? lastName,
+          email:
+              (normalizedProfile ?? updatedProfile)?.email ?? email,
+          phoneNumber:
+              (normalizedProfile ?? updatedProfile)?.phoneNumber ?? phoneNumber,
+          profileImageUrl: normalizedImage,
           hasUnsavedChanges: false,
           clearSelectedImage: true,
         );
@@ -285,5 +304,31 @@ class EditProfileController extends StateNotifier<EditProfileState> {
   /// Refresh profile data
   Future<void> refreshProfile() async {
     await _loadCurrentProfile();
+  }
+
+  String? _resolveProfileImageUrl(String? imagePath) {
+    if (imagePath == null || imagePath.isEmpty) {
+      return null;
+    }
+
+    final parsedUri = Uri.tryParse(imagePath);
+    if (parsedUri != null && parsedUri.hasScheme) {
+      return imagePath;
+    }
+
+    final baseUrl = _editProfileService.baseUrl;
+    final baseUri = Uri.tryParse(
+      baseUrl.endsWith('/') ? baseUrl : '$baseUrl/',
+    );
+
+    if (baseUri == null) {
+      return imagePath;
+    }
+
+    final sanitizedPath = imagePath.startsWith('/')
+        ? imagePath.substring(1)
+        : imagePath;
+
+    return baseUri.resolve(sanitizedPath).toString();
   }
 }
