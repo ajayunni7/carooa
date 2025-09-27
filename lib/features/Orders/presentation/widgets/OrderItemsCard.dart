@@ -4,6 +4,7 @@ import 'package:caracess/shared/themes/colors.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:caracess/shared/services/storage_service.dart';
+import 'package:caracess/features/products/data/service/review_service.dart';
 
 class OrderProductUI {
   final String name;
@@ -62,16 +63,18 @@ class ReviewApiService {
     required String comment,
   }) async {
     try {
+      final endpoint = '${ReviewService.baseUrl}/products/reviews/';
+
       if (kDebugMode) {
         print('📝 ===== SUBMIT REVIEW API START =====');
         print('📝 Product ID: $productId');
         print('📝 Rating: $rating');
         print('📝 Comment: $comment');
-        print('📝 Endpoint: http://127.0.0.1:8000/api/products/reviews/');
+        print('📝 Endpoint: $endpoint');
       }
 
       final response = await _dio.post(
-        'http://127.0.0.1:8000/api/products/reviews/',
+        endpoint,
         data: {
           'product': productId,
           'rating': rating.toString(),
