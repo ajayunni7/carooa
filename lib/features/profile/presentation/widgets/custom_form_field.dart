@@ -15,6 +15,7 @@ class CustomFormField extends StatelessWidget {
   final int? maxLines;
   final bool enabled;
   final List<TextInputFormatter>? inputFormatters;
+  final bool isRequired;
 
   const CustomFormField({
     super.key,
@@ -30,6 +31,7 @@ class CustomFormField extends StatelessWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.inputFormatters,
+    this.isRequired = false,
   });
 
   @override
@@ -46,7 +48,28 @@ class CustomFormField extends StatelessWidget {
         enabled: enabled,
         inputFormatters: inputFormatters,
         decoration: InputDecoration(
-          hintText: hintText,
+          hintText: isRequired ? null : hintText,
+          hint: isRequired
+              ? RichText(
+                  text: TextSpan(
+                    text: hintText,
+                    style: TextStyle(
+                      color: Colors.grey.shade500,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                    ),
+                    children: const [
+                      TextSpan(
+                        text: ' *',
+                        style: TextStyle(
+                          color: Colors.red,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : null,
           hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
           suffixIcon: suffixIcon,
           prefixIcon: prefixIcon,
@@ -55,6 +78,10 @@ class CustomFormField extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 16,
+          ),
+          errorStyle: TextStyle(
+            color: Colors.red.withOpacity(0.85),
+            fontSize: 12,
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),

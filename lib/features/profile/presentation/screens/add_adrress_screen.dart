@@ -128,7 +128,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                         // Street Address field
                         CustomFormField(
                           controller: _streetController,
-                          hintText: 'Street Address',
+                          hintText: 'Street Address *',
                           width: double.infinity,
                           height: 60,
                           validator: (value) {
@@ -154,7 +154,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                         // City field
                         CustomFormField(
                           controller: _cityController,
-                          hintText: 'City',
+                          hintText: 'City *',
                           width: double.infinity,
                           height: 60,
                           validator: (value) {
@@ -171,7 +171,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                             Expanded(
                               child: CustomFormField(
                                 controller: _stateController,
-                                hintText: 'State',
+                                hintText: 'State *',
                                 width: double.infinity,
                                 height: 60,
                                 validator: (value) {
@@ -187,7 +187,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                             Expanded(
                               child: CustomFormField(
                                 controller: _zipCodeController,
-                                hintText: 'Zip Code',
+                                hintText: 'Zip Code *',
                                 width: double.infinity,
                                 height: 60,
                                 keyboardType: TextInputType.number,

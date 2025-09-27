@@ -125,9 +125,10 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                         // Street Address field
                         CustomFormField(
                           controller: _streetController,
-                          hintText: 'Street Address',
+                          hintText: 'Street Address *',
                           width: double.infinity,
                           height: 60,
+                          isRequired: true,
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Please enter street address';
@@ -154,6 +155,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                           hintText: 'City',
                           width: double.infinity,
                           height: 60,
+                          isRequired: true,
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Please enter city';
@@ -171,6 +173,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                                 hintText: 'State',
                                 width: double.infinity,
                                 height: 60,
+                                isRequired: true,
                                 validator: (value) {
                                   if (value == null || value.isEmpty) {
                                     return 'Please enter state';
@@ -187,6 +190,7 @@ class _AddAdrressScreenState extends ConsumerState<AddAdrressScreen> {
                                 hintText: 'Zip Code',
                                 width: double.infinity,
                                 height: 60,
+                                isRequired: true,
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [
                                   FilteringTextInputFormatter.digitsOnly,
