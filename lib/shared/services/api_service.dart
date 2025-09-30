@@ -196,13 +196,21 @@ class ApiService {
   }
 
   /// Enhanced login method that tries multiple endpoints to get refresh tokens
-  Future<Map<String, dynamic>> login(String email, String password) async {
+  Future<Map<String, dynamic>> login(
+    String email,
+    String password, {
+    String? fcmToken,
+  }) async {
     if (kDebugMode) {
       print('🔑 Attempting login for: $email');
     }
 
     // Try different login endpoints that might return refresh tokens
     final loginEndpoints = [
+      {
+        'url': '/api/auth/user/login/',
+        'data': {'email_or_username': email, 'password': password},
+      },
       {
         'url': '/api/token/',
         'data': {
@@ -213,10 +221,6 @@ class ApiService {
       {
         'url': '/api/auth/token/',
         'data': {'username': email, 'password': password},
-      },
-      {
-        'url': '/api/auth/user/login/',
-        'data': {'email_or_username': email, 'password': password},
       },
       {
         'url': '/api/auth/login/',
@@ -232,9 +236,22 @@ class ApiService {
           print('🔍 Trying login endpoint: ${endpoint['url']}');
         }
 
+        final requestData = Map<String, dynamic>.from(
+          endpoint['data'] as Map<String, dynamic>,
+        );
+
+        if (endpoint['url'] == '/api/auth/user/login/' &&
+            fcmToken != null &&
+            fcmToken.isNotEmpty) {
+          requestData['fcm_token'] = fcmToken;
+          if (kDebugMode) {
+            print('📲 Attaching FCM token to login request');
+          }
+        }
+
         final response = await _dio.post(
           endpoint['url'] as String,
-          data: endpoint['data'],
+          data: requestData,
         );
 
         if (kDebugMode) {

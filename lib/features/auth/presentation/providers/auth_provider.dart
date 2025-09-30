@@ -8,6 +8,7 @@ import 'package:caracess/features/profile/presentation/controller/profile_contro
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class AuthState {
@@ -78,9 +79,35 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       state = state.copyWith(isLoading: true, error: null);
 
+      String? fcmToken;
+      try {
+        final messaging = await Future.sync(() => FirebaseMessaging.instance);
+        fcmToken = await messaging.getToken();
+
+        if ((fcmToken == null || fcmToken.isEmpty)) {
+          final apns = await messaging.getAPNSToken();
+          if (apns != null && apns.isNotEmpty) {
+            fcmToken = await messaging.getToken();
+          }
+        }
+
+        if (kDebugMode) {
+          debugPrint(
+            fcmToken != null && fcmToken.isNotEmpty
+                ? '📲 Retrieved FCM token for login'
+                : '⚠️ FCM token unavailable for login, proceeding without it',
+          );
+        }
+      } catch (fcmError) {
+        if (kDebugMode) {
+          debugPrint('⚠️ Failed to fetch FCM token for login: $fcmError');
+        }
+      }
+
       final Map<String, dynamic> response = await _apiService.login(
         email,
         password,
+        fcmToken: fcmToken,
       );
 
       // Extract tokens from response
