@@ -1,16 +1,21 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:caracess/shared/themes/colors.dart';
+import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 
 class ProductGridItem extends StatelessWidget {
-  final String imagePath;
+  final String? imageUrl;
   final String title;
   final String subtitle;
+  final String priceText;
   final VoidCallback? onTap;
 
   const ProductGridItem({
     super.key,
-    required this.imagePath,
+    required this.imageUrl,
     required this.title,
     required this.subtitle,
+    required this.priceText,
     this.onTap,
   });
 
@@ -24,31 +29,51 @@ class ProductGridItem extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.asset(
-              imagePath,
-              height: 100,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              cacheWidth: 200, // Optimize memory usage
-              cacheHeight: 200,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: imageUrl != null && imageUrl!.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: imageUrl!,
+                      fit: BoxFit.cover,
+                      placeholder: (context, url) => Container(
+                        color: Colors.grey[200],
+                        child: const Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.car_crash_outlined,
+                            color: AppColors.black),
+                      ),
+                    )
+                  : Container(
+                      color: Colors.grey[300],
+                      child: const Icon(
+                        Icons.car_crash_outlined,
+                        color: AppColors.black,
+                      ),
+                    ),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: AppTextStyles.heading.copyWith(fontSize: 14),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
+          const SizedBox(height: 4),
           Text(
             subtitle,
-            style: TextStyle(
-              fontWeight: FontWeight.w400,
-              fontSize: 12,
-              color: Colors.grey[700],
-            ),
+            style: AppTextStyles.greybody,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            priceText,
+            style: AppTextStyles.headingp.copyWith(fontSize: 14),
           ),
         ],
       ),

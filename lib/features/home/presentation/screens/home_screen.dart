@@ -1,11 +1,12 @@
 import 'package:caracess/core/utils/size_config.dart';
 import 'package:caracess/features/home/presentation/widgets/category_items.dart';
 
-import 'package:caracess/features/home/presentation/widgets/deal_product_card.dart';
-
 import 'package:caracess/features/home/presentation/widgets/h_product_list.dart';
 import 'package:caracess/features/home/presentation/widgets/home_carousel.dart';
 import 'package:caracess/features/home/presentation/widgets/product_list_grid.dart';
+import 'package:caracess/features/home/presentation/widgets/deals_for_you_list.dart';
+import 'package:caracess/features/home/controller/dashboard_controller.dart';
+import 'package:caracess/features/home/data/model/dashboard_model.dart';
 import 'package:caracess/shared/themes/colors.dart';
 import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
@@ -23,45 +24,13 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  final List<Map<String, String>> products = [
-    {
-      "image": "assets/images/fbp.png",
-      "title": "Front Brake Pads",
-      "subtitle": "Creta 2019–2023",
-    },
-    {
-      "image": "assets/images/ledhead.png",
-      "title": "LED Headlight",
-      "subtitle": "Bulb H7 Type (Pair)",
-    },
-    {
-      "image": "assets/images/af.png",
-      "title": "Air Filter",
-      "subtitle": "Hyundai Creta",
-    },
-    {
-      "image": "assets/images/ts.png",
-      "title": "Touch Screens",
-      "subtitle": "9-inch display",
-    },
-    {
-      "image": "assets/images/mi.png",
-      "title": "Mirror Indicator",
-      "subtitle": "Chrome Finish",
-    },
-    {
-      "image": "assets/images/awf.png",
-      "title": "All-Weather Floor",
-      "subtitle": "Creta's floor profile",
-    },
-  ];
-
   @override
   void initState() {
     super.initState();
     // Load categories when the screen initializes
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(categoriesControllerProvider.notifier).getCategories();
+      ref.read(dashboardControllerProvider.notifier).loadDashboard();
     });
   }
 
@@ -70,6 +39,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     SizeConfig.init(context);
     final auth = ref.watch(authProvider);
     final categoriesState = ref.watch(categoriesControllerProvider);
+    final dashboardState = ref.watch(dashboardControllerProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -163,31 +133,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              // ✅ FIXED: Deals For You section
-              Container(
-                height: SizeConfig.width(220),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                color: AppColors.bgColor,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(left: 14, right: 14),
-                  itemCount: 3,
-                  itemBuilder: (context, index) {
-                    return Container(
-                      margin: EdgeInsets.only(right: index == 2 ? 0 : 12),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: DealProductCard(
-                          imagePath: 'assets/images/steering.png',
-                          title: 'ABC Steering wheel',
-                          subtitle: 'ABC Steering wheel',
-                          offerText: "50% off",
-                          onAdd: () {},
-                        ),
-                      ),
-                    );
-                  },
-                ),
+              DealsForYouList(
+                products: dashboardState.sections.dealsForYou,
+                isLoading: dashboardState.isLoading,
+                onAdd: _handleAddProduct,
+                onTap: _handleGoToProduct,
               ),
               SizedBox(height: SizeConfig.width(10)),
               Padding(
@@ -199,7 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Pickup Where You Left Off',
+                      'Best Sellers & Top Rated',
                       style: AppTextStyles.heading,
                     ),
                     GestureDetector(
@@ -216,10 +166,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               SizedBox(height: SizeConfig.width(10)),
               Container(
-                //HorizontalList
                 height: SizeConfig.width(300),
                 color: AppColors.bgColor,
-                child: const HProductList(),
+                child: HProductList(
+                  products: dashboardState.sections.bestSellersTopRated,
+                  isLoading: dashboardState.isLoading,
+                  onTap: _handleGoToProduct,
+                  emptyMessage: 'No top-rated products available right now.',
+                ),
               ),
               SizedBox(height: SizeConfig.width(10)),
               Padding(
@@ -230,10 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Smart Picks For Your Garage',
-                      style: AppTextStyles.heading,
-                    ),
+                    const Text('New Products', style: AppTextStyles.heading),
                     GestureDetector(
                       onTap: () {
                         context.push('/products');
@@ -248,12 +199,46 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               SizedBox(height: SizeConfig.width(10)),
               Container(
-                //GridList
                 height: SizeConfig.width(350),
                 color: AppColors.bgColor,
-                child: ProductGridList(products: products),
+                child: ProductGridList(
+                  products: dashboardState.sections.newProducts,
+                  isLoading: dashboardState.isLoading,
+                  onTap: _handleGoToProduct,
+                  emptyMessage: 'No new products available.',
+                ),
               ),
               SizedBox(height: SizeConfig.width(10)),
+              if (auth.isAuthenticated) ...[
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: SizeConfig.width(14),
+                    right: SizeConfig.width(14),
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Smart Picks For Your Garage',
+                        style: AppTextStyles.heading,
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: SizeConfig.width(10)),
+                Container(
+                  height: SizeConfig.width(350),
+                  color: AppColors.bgColor,
+                  child: ProductGridList(
+                    products: dashboardState.sections.picksForYou,
+                    isLoading: dashboardState.isLoading,
+                    onTap: _handleGoToProduct,
+                    emptyMessage:
+                        'Save a vehicle in your garage to unlock smart picks.',
+                  ),
+                ),
+                SizedBox(height: SizeConfig.width(10)),
+              ],
               Padding(
                 padding: EdgeInsets.only(
                   left: SizeConfig.width(14),
@@ -276,30 +261,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              // ✅ FIXED: Big Savings section
               Container(
-                height: SizeConfig.width(250),
-                padding: const EdgeInsets.symmetric(vertical: 8),
                 color: AppColors.bgColor,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(left: 14, right: 14),
-                  itemCount: 3,
-                  itemBuilder: (context, index) {
-                    return Container(
-                      margin: EdgeInsets.only(right: index == 2 ? 0 : 12),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: DealProductCard(
-                          imagePath: 'assets/images/steering.png',
-                          title: 'ABC Steering wheel',
-                          subtitle: 'ABC Steering wheel',
-                          offerText: "50% off",
-                          onAdd: () {},
-                        ),
-                      ),
-                    );
-                  },
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: DealsForYouList(
+                  products: dashboardState.sections.bigSavings,
+                  isLoading: dashboardState.isLoading,
+                  onAdd: _handleAddProduct,
+                  onTap: _handleGoToProduct,
                 ),
               ),
               SizedBox(height: SizeConfig.width(20)),
@@ -367,12 +336,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.error_outline, size: 24, color: Colors.red),
-             const SizedBox(height: 4),
-             const Text(
+              const SizedBox(height: 4),
+              const Text(
                 'Failed to load categories',
                 style: TextStyle(fontSize: 12, color: Colors.red),
               ),
-             const SizedBox(width: 8),
+              const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
                   ref
@@ -461,5 +430,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     // Default fallback image
     return 'assets/images/interior.png';
+  }
+
+  void _handleAddProduct(DashboardProduct product) {
+    _navigateToProduct(product);
+  }
+
+  void _handleGoToProduct(DashboardProduct product) {
+    _navigateToProduct(product);
+  }
+
+  void _navigateToProduct(DashboardProduct product) {
+    final productEntity = product.toProduct();
+    context.push('/product-details', extra: productEntity);
   }
 }
