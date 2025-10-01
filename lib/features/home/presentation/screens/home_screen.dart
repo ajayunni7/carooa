@@ -283,7 +283,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 color: AppColors.bgColor,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.only(left: 14, right: 14),
+                  padding: const EdgeInsets.only(left: 14, right: 14),
                   itemCount: 3,
                   itemBuilder: (context, index) {
                     return Container(
@@ -366,20 +366,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.error_outline, size: 24, color: Colors.red),
-              SizedBox(height: 4),
-              Text(
+              const Icon(Icons.error_outline, size: 24, color: Colors.red),
+             const SizedBox(height: 4),
+             const Text(
                 'Failed to load categories',
                 style: TextStyle(fontSize: 12, color: Colors.red),
               ),
-              SizedBox(width: 8),
+             const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
                   ref
                       .read(categoriesControllerProvider.notifier)
                       .getCategories();
                 },
-                child: Text(
+                child: const Text(
                   'Retry',
                   style: TextStyle(
                     fontSize: 12,
