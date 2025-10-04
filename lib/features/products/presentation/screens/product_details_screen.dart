@@ -277,9 +277,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                                 suggestedProducts[index];
                                             return GestureDetector(
                                               onTap: () {
-                                                // Navigate to product details
-                                                context.go(
-                                                  '/product/${product.id}',
+                                                context.push(
+                                                  '/product-details',
+                                                  extra: product,
                                                 );
                                               },
                                               child: Container(
