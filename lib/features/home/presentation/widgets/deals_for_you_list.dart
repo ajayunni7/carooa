@@ -19,7 +19,7 @@ class DealsForYouList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final listHeight = SizeConfig.width(260);
+    final listHeight = SizeConfig.width(300);
 
     if (isLoading) {
       return SizedBox(

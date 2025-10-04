@@ -27,6 +27,8 @@ class DealProductCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Card(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
         elevation: 2,
         shadowColor: Colors.black.withOpacity(0.08),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
