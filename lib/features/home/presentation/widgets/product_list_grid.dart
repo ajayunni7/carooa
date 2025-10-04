@@ -44,6 +44,13 @@ class ProductGridList extends StatelessWidget {
           crossAxisCount = 3;
         }
 
+        final crossAxisSpacing = 16.0;
+        final availableWidth = width - (crossAxisSpacing * (crossAxisCount - 1));
+        final tileWidth = availableWidth / crossAxisCount;
+        // Provide extra vertical room for text to avoid overflow on dense content.
+        final desiredTileHeight = tileWidth / 0.6;
+        final childAspectRatio = tileWidth / desiredTileHeight;
+
         return GridView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: products.length,
@@ -51,9 +58,9 @@ class ProductGridList extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 16,
+            crossAxisSpacing: crossAxisSpacing,
             mainAxisSpacing: 20,
-            childAspectRatio: 0.68,
+            childAspectRatio: childAspectRatio,
           ),
           itemBuilder: (context, index) {
             final product = products[index];
@@ -81,6 +88,12 @@ class ProductGridList extends StatelessWidget {
           crossAxisCount = 3;
         }
 
+        final crossAxisSpacing = 16.0;
+        final availableWidth = width - (crossAxisSpacing * (crossAxisCount - 1));
+        final tileWidth = availableWidth / crossAxisCount;
+        final desiredTileHeight = tileWidth / 0.6;
+        final childAspectRatio = tileWidth / desiredTileHeight;
+
         return GridView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: crossAxisCount * 2,
@@ -88,9 +101,9 @@ class ProductGridList extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 16,
+            crossAxisSpacing: crossAxisSpacing,
             mainAxisSpacing: 20,
-            childAspectRatio: 0.68,
+            childAspectRatio: childAspectRatio,
           ),
           itemBuilder: (context, index) {
             return Container(

@@ -54,9 +54,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 child: Container(
                   //FirstPortion
-                  height: SizeConfig.width(360),
-                  color: AppColors.bgColor,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: SizeConfig.width(16),
+                    vertical: SizeConfig.width(16),
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.bgColor,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -165,14 +172,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              Container(
-                height: SizeConfig.width(300),
-                color: AppColors.bgColor,
-                child: HProductList(
-                  products: dashboardState.sections.bestSellersTopRated,
-                  isLoading: dashboardState.isLoading,
-                  onTap: _handleGoToProduct,
-                  emptyMessage: 'No top-rated products available right now.',
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: SizeConfig.width(14),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    color: AppColors.bgColor,
+                    child: HProductList(
+                      products:
+                          dashboardState.sections.bestSellersTopRated,
+                      isLoading: dashboardState.isLoading,
+                      onTap: _handleGoToProduct,
+                      emptyMessage:
+                          'No top-rated products available right now.',
+                    ),
+                  ),
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
@@ -198,14 +214,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              Container(
-                height: SizeConfig.width(350),
-                color: AppColors.bgColor,
-                child: ProductGridList(
-                  products: dashboardState.sections.newProducts,
-                  isLoading: dashboardState.isLoading,
-                  onTap: _handleGoToProduct,
-                  emptyMessage: 'No new products available.',
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: SizeConfig.width(14),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    color: AppColors.bgColor,
+                    child: ProductGridList(
+                      products: dashboardState.sections.newProducts,
+                      isLoading: dashboardState.isLoading,
+                      onTap: _handleGoToProduct,
+                      emptyMessage: 'No new products available.',
+                    ),
+                  ),
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
@@ -226,15 +249,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 ),
                 SizedBox(height: SizeConfig.width(10)),
-                Container(
-                  height: SizeConfig.width(350),
-                  color: AppColors.bgColor,
-                  child: ProductGridList(
-                    products: dashboardState.sections.picksForYou,
-                    isLoading: dashboardState.isLoading,
-                    onTap: _handleGoToProduct,
-                    emptyMessage:
-                        'Save a vehicle in your garage to unlock smart picks.',
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: SizeConfig.width(14),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      color: AppColors.bgColor,
+                      child: ProductGridList(
+                        products: dashboardState.sections.picksForYou,
+                        isLoading: dashboardState.isLoading,
+                        onTap: _handleGoToProduct,
+                        emptyMessage:
+                            'Save a vehicle in your garage to unlock smart picks.',
+                      ),
+                    ),
                   ),
                 ),
                 SizedBox(height: SizeConfig.width(10)),
@@ -261,14 +291,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               SizedBox(height: SizeConfig.width(10)),
-              Container(
-                color: AppColors.bgColor,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: DealsForYouList(
-                  products: dashboardState.sections.bigSavings,
-                  isLoading: dashboardState.isLoading,
-                  onAdd: _handleAddProduct,
-                  onTap: _handleGoToProduct,
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: SizeConfig.width(14),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    color: AppColors.bgColor,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: DealsForYouList(
+                      products: dashboardState.sections.bigSavings,
+                      isLoading: dashboardState.isLoading,
+                      onAdd: _handleAddProduct,
+                      onTap: _handleGoToProduct,
+                    ),
+                  ),
                 ),
               ),
               SizedBox(height: SizeConfig.width(20)),

@@ -33,6 +33,7 @@ class DealProductCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: SizedBox(
           width: SizeConfig.width(150),
+          height: SizeConfig.width(300),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -56,7 +57,7 @@ class DealProductCard extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const Spacer(),
+                      const SizedBox(height: 8),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -103,7 +104,7 @@ class _ProductImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: 1.2,
+      aspectRatio: 1,
       child: imageUrl != null && imageUrl!.isNotEmpty
           ? CachedNetworkImage(
               imageUrl: imageUrl!,

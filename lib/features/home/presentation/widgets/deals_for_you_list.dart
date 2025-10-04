@@ -19,9 +19,11 @@ class DealsForYouList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final listHeight = SizeConfig.width(260);
+
     if (isLoading) {
       return SizedBox(
-        height: SizeConfig.width(220),
+        height: listHeight,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -34,13 +36,13 @@ class DealsForYouList extends StatelessWidget {
 
     if (products.isEmpty) {
       return SizedBox(
-        height: SizeConfig.width(120),
+        height: SizeConfig.width(180),
         child: const Center(child: Text('No deals available right now.')),
       );
     }
 
     return SizedBox(
-      height: SizeConfig.width(220),
+      height: listHeight,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
