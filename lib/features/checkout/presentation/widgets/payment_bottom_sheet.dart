@@ -18,10 +18,10 @@ class PaymentBottomSheet extends StatelessWidget {
         'color': Colors.blue,
       },
       {
-        'title': 'Stripe',
-        'icon': Icons.credit_card,
-        'enabled': false,
-        'color': Colors.purple,
+        'title': 'Cash on Delivery',
+        'icon': Icons.delivery_dining,
+        'enabled': true,
+        'color': Colors.green,
       },
       {
         'title': 'PayPal',
@@ -128,6 +128,15 @@ class PaymentBottomSheet extends StatelessWidget {
                               'Recommended',
                               style: TextStyle(
                                 color: Colors.blue,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            )
+                            : method['title'] == 'Cash on Delivery'
+                            ? const Text(
+                              'Pay when your order arrives',
+                              style: TextStyle(
+                                color: Colors.green,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                               ),

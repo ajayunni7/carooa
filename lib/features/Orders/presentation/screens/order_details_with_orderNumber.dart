@@ -675,7 +675,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
       case 'razorpay':
         return 'Razorpay';
       case 'stripe':
-        return 'Stripe';
+        return 'Cash on Delivery';
       case 'paypal':
         return 'PayPal';
       case 'cod':

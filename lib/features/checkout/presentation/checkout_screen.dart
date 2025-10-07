@@ -443,8 +443,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _handlePlaceOrder(dynamic state) async {
     if (state.paymentMethod == 'RazorPay') {
       await _initiateRazorpayPayment(state);
-    } else if (state.paymentMethod == 'Stripe') {
-      _showToast('Stripe payment coming soon!', Colors.orange);
+    } else if (state.paymentMethod == 'Cash on Delivery') {
+      _showToast('Order will be paid on delivery.', AppColors.primary);
+      context.push('/placeOrder');
     } else if (state.paymentMethod == 'PayPal') {
       _showToast('PayPal payment coming soon!', Colors.orange);
     } else {
@@ -947,8 +948,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     switch (method) {
       case 'RazorPay':
         return Icons.payment;
-      case 'Stripe':
-        return Icons.credit_card;
+      case 'Cash on Delivery':
+        return Icons.delivery_dining;
       case 'PayPal':
         return Icons.account_balance_wallet;
       default:
@@ -960,8 +961,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     switch (method) {
       case 'RazorPay':
         return Colors.blue;
-      case 'Stripe':
-        return Colors.purple;
+      case 'Cash on Delivery':
+        return Colors.green;
       case 'PayPal':
         return Colors.orange;
       default:
