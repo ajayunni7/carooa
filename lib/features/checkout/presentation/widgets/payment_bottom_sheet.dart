@@ -4,9 +4,7 @@ import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:caracess/shared/themes/colors.dart';
 
 class PaymentBottomSheet extends StatelessWidget {
-  final Function(String) onSelected;
-
-  const PaymentBottomSheet({super.key, required this.onSelected});
+  const PaymentBottomSheet({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -157,8 +155,7 @@ class PaymentBottomSheet extends StatelessWidget {
                     onTap:
                         isEnabled
                             ? () {
-                              onSelected(method['title']);
-                              Navigator.pop(context);
+                              Navigator.pop(context, method['title'] as String);
                             }
                             : null,
                   ),

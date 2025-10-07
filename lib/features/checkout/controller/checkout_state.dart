@@ -1,12 +1,20 @@
 import 'package:caracess/features/cart/controller/cart_state.dart';
+import 'package:caracess/features/checkout/data/model/shipping_option.dart';
 
 class CheckoutState {
+  static const Object _noChange = Object();
+
   final List<CartItemState> items;
   final String shippingAddress;
   final int? shippingAddressId; // Add address ID
   final String paymentMethod;
   final double selectedCouponDiscount; // Coupon discount amount
   final String selectedCouponName; // Coupon name for display
+  final String? shippingPostalCode;
+  final bool isFetchingShippingOptions;
+  final String? shippingOptionsError;
+  final List<ShippingOption> shippingOptions;
+  final ShippingOption? selectedShippingOption;
 
   const CheckoutState({
     this.items = const [],
@@ -15,6 +23,11 @@ class CheckoutState {
     this.paymentMethod = '',
     this.selectedCouponDiscount = 0.0,
     this.selectedCouponName = '',
+    this.shippingPostalCode,
+    this.isFetchingShippingOptions = false,
+    this.shippingOptionsError,
+    this.shippingOptions = const [],
+    this.selectedShippingOption,
   });
 
   CheckoutState copyWith({
@@ -24,6 +37,11 @@ class CheckoutState {
     String? paymentMethod,
     double? selectedCouponDiscount,
     String? selectedCouponName,
+    Object? shippingPostalCode = _noChange,
+    bool? isFetchingShippingOptions,
+    Object? shippingOptionsError = _noChange,
+    List<ShippingOption>? shippingOptions,
+    Object? selectedShippingOption = _noChange,
   }) {
     return CheckoutState(
       items: items ?? this.items,
@@ -33,6 +51,18 @@ class CheckoutState {
       selectedCouponDiscount:
           selectedCouponDiscount ?? this.selectedCouponDiscount,
       selectedCouponName: selectedCouponName ?? this.selectedCouponName,
+      shippingPostalCode: shippingPostalCode == _noChange
+          ? this.shippingPostalCode
+          : shippingPostalCode as String?,
+      isFetchingShippingOptions:
+          isFetchingShippingOptions ?? this.isFetchingShippingOptions,
+      shippingOptionsError: shippingOptionsError == _noChange
+          ? this.shippingOptionsError
+          : shippingOptionsError as String?,
+      shippingOptions: shippingOptions ?? this.shippingOptions,
+      selectedShippingOption: selectedShippingOption == _noChange
+          ? this.selectedShippingOption
+          : selectedShippingOption as ShippingOption?,
     );
   }
 
@@ -43,14 +73,14 @@ class CheckoutState {
   // Indian GST standard - 18% is common for most products
   double get tax => subtotal * 0.18;
 
-  // Shipping cost will be fetched from backend
-  double get shipping => 0.0;
+  // Shipping cost based on selected option
+  double get shipping => selectedShippingOption?.rate ?? 0.0;
 
   // Apply coupon discount if available
   double get discount => selectedCouponDiscount;
 
-  // Total is unavailable until shipping cost is provided
-  double get total => subtotal + tax - discount;
+  // Total includes shipping when available
+  double get total => subtotal + tax + shipping - discount;
 
   // Check if coupon is applied
   bool get hasCoupon =>
@@ -59,7 +89,13 @@ class CheckoutState {
   // Helper methods for Indian currency formatting
   String get formattedSubtotal => '₹${subtotal.toStringAsFixed(0)}';
   String get formattedTax => '₹${tax.toStringAsFixed(0)}';
-  String get formattedShipping => '-';
+  String get formattedShipping => selectedShippingOption != null
+      ? '₹${selectedShippingOption!.rate.toStringAsFixed(2)}'
+      : '-';
   String get formattedDiscount => '₹${discount.toStringAsFixed(0)}';
-  String get formattedTotal => '-';
+  String get formattedTotal => selectedShippingOption != null
+      ? '₹${total.toStringAsFixed(2)}'
+      : '-';
+
+  bool get hasSelectedShippingOption => selectedShippingOption != null;
 }

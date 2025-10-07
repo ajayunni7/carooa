@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 class AddressBottomSheet extends ConsumerStatefulWidget {
-  final Function(String address, int addressId) onSubmit;
+  final Function(String address, int addressId, String postalCode) onSubmit;
 
   const AddressBottomSheet({super.key, required this.onSubmit});
 
@@ -209,6 +209,7 @@ class _AddressBottomSheetState extends ConsumerState<AddressBottomSheet> {
                                 widget.onSubmit(
                                   fullAddress,
                                   selectedAddress.id ?? 0,
+                                  selectedAddress.postalCode,
                                 );
                                 Navigator.pop(context);
                               } else {

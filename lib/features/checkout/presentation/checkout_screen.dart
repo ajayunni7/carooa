@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:caracess/core/utils/size_config.dart';
+import 'package:caracess/features/Orders/controller/order_controller.dart';
+import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
+import 'package:caracess/features/checkout/controller/checkout_controller.dart';
 import 'package:caracess/features/checkout/controller/checkout_source_provider.dart';
 import 'package:caracess/features/checkout/controller/payment_controller.dart';
 import 'package:caracess/features/checkout/controller/user_service_provider.dart';
@@ -8,21 +12,17 @@ import 'package:caracess/features/checkout/data/service/payment_service.dart';
 import 'package:caracess/features/checkout/data/service/razorpay_manager.dart';
 import 'package:caracess/features/checkout/presentation/widgets/address_bottom_sheet.dart';
 import 'package:caracess/features/checkout/presentation/widgets/payment_bottom_sheet.dart';
-import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
-import 'package:caracess/features/auth/presentation/providers/auth_provider.dart';
-import 'package:caracess/shared/services/api_service.dart';
-// Add this import for address controller
+import 'package:caracess/features/checkout/presentation/widgets/shipping_options_bottom_sheet.dart';
 import 'package:caracess/features/profile/controller/adress_controller.dart';
+import 'package:caracess/features/profile/data/Service/edit_profile_service.dart';
+import 'package:caracess/shared/services/api_service.dart';
+import 'package:caracess/shared/themes/colors.dart';
+import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
-import 'package:razorpay_flutter/razorpay_flutter.dart';
-import 'package:caracess/core/utils/size_config.dart';
-import 'package:caracess/features/checkout/controller/checkout_controller.dart';
-import 'package:caracess/features/Orders/controller/order_controller.dart';
-import 'package:caracess/shared/themes/colors.dart';
-import 'package:caracess/shared/themes/text_styles.dart';
 import 'package:go_router/go_router.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
@@ -98,12 +98,74 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         // Auto-select the address in checkout controller
         ref
             .read(checkoutControllerProvider.notifier)
-            .setShippingAddress(fullAddress, addressId: primaryAddress.id);
-
+            .setShippingAddress(
+              fullAddress,
+              addressId: primaryAddress.id,
+              postalCode: primaryAddress.postalCode,
+            );
         _addressInitialized = true;
       }
     } catch (_) {
       // Ignore errors silently; users can still select their address manually.
+    }
+  }
+
+  Future<void> _handlePaymentMethodSelection(String method) async {
+    final checkoutNotifier = ref.read(checkoutControllerProvider.notifier);
+
+    // Update payment method selection first
+    checkoutNotifier.setPaymentMethod(method);
+
+    final normalizedMethod = method.toLowerCase();
+    final isCod = normalizedMethod.contains('cash');
+    final isSupported = normalizedMethod.contains('razorpay') || isCod;
+
+    if (!isSupported) {
+      return;
+    }
+
+    final currentState = ref.read(checkoutControllerProvider);
+
+    if (currentState.shippingAddress.isEmpty ||
+        currentState.shippingPostalCode == null ||
+        currentState.shippingPostalCode!.isEmpty) {
+      _showToast('Please select a shipping address first.', Colors.orange);
+      return;
+    }
+
+    if (currentState.items.isEmpty) {
+      _showToast(
+        'Your cart is empty. Add items before calculating shipping.',
+        Colors.orange,
+      );
+      return;
+    }
+
+    final pickupPostcode = currentState.items.first.product.pickupPostcode;
+    if (pickupPostcode == null || pickupPostcode.isEmpty) {
+      _showToast(
+        'Pickup postal code unavailable for selected items.',
+        Colors.orange,
+      );
+      return;
+    }
+
+    // Trigger API call to fetch shipping options
+    checkoutNotifier.fetchShippingOptions(isCod: isCod);
+
+    if (!mounted) return;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => ShippingOptionsBottomSheet(isCod: isCod),
+    );
+
+    // Inform user if they closed the sheet without selecting an option
+    final updatedState = ref.read(checkoutControllerProvider);
+    if (!updatedState.hasSelectedShippingOption) {
+      _showToast('Select a shipping option to proceed.', Colors.orange);
     }
   }
 
@@ -124,6 +186,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       addressControllerProvider,
     ); // Watch address state
     final isBuyNow = ref.watch(buyNowItemProvider) != null;
+    final canPlaceOrder = state.shippingAddress.isNotEmpty &&
+        state.paymentMethod.isNotEmpty &&
+        state.hasSelectedShippingOption &&
+        !_isProcessingPayment;
 
     SizeConfig.init(context);
 
@@ -175,12 +241,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     backgroundColor: AppColors.bgColor,
                     builder:
                         (_) => AddressBottomSheet(
-                          onSubmit: (fullAddress, addressId) {
+                          onSubmit: (fullAddress, addressId, postalCode) {
                             ref
                                 .read(checkoutControllerProvider.notifier)
                                 .setShippingAddress(
                                   fullAddress,
                                   addressId: addressId,
+                                  postalCode: postalCode,
                                 );
                           },
                         ),
@@ -196,18 +263,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               // Payment Method
               GestureDetector(
                 onTap: () async {
-                  await showModalBottomSheet(
+                  final selectedMethod = await showModalBottomSheet<String>(
                     context: context,
                     backgroundColor: Colors.transparent,
-                    builder:
-                        (_) => PaymentBottomSheet(
-                          onSelected: (method) {
-                            ref
-                                .read(checkoutControllerProvider.notifier)
-                                .setPaymentMethod(method);
-                          },
-                        ),
+                    builder: (_) => const PaymentBottomSheet(),
                   );
+
+                  if (selectedMethod != null && selectedMethod.isNotEmpty) {
+                    await _handlePaymentMethodSelection(selectedMethod);
+                  }
                 },
                 child: _buildFieldTile(
                   title: 'Payment Method',
@@ -275,19 +339,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
                     // Place Order Button
                     Opacity(
-                      opacity:
-                          state.shippingAddress.isNotEmpty &&
-                                  state.paymentMethod.isNotEmpty &&
-                                  !_isProcessingPayment
-                              ? 1.0
-                              : 0.5,
+                      opacity: canPlaceOrder ? 1.0 : 0.5,
                       child: ElevatedButton(
                         onPressed:
-                            state.shippingAddress.isNotEmpty &&
-                                    state.paymentMethod.isNotEmpty &&
-                                    !_isProcessingPayment
-                                ? () => _handlePlaceOrder(state)
-                                : null,
+                            canPlaceOrder ? () => _handlePlaceOrder(state) : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -298,35 +353,36 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           ),
                           elevation: 2,
                         ),
-                        child:
-                            _isProcessingPayment
-                                ? Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
-                                        strokeWidth: 2,
-                                      ),
+                        child: _isProcessingPayment
+                            ? Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      'Processing...',
-                                      style: AppTextStyles.medium.copyWith(
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                                : Text(
-                                  'Place Order - ₹${state.total.toStringAsFixed(2)}',
-                                  style: AppTextStyles.medium.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 16,
                                   ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Processing...',
+                                    style: AppTextStyles.medium.copyWith(
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                canPlaceOrder
+                                    ? 'Place Order - ₹${state.total.toStringAsFixed(2)}'
+                                    : 'Place Order',
+                                style: AppTextStyles.medium.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 16,
                                 ),
+                              ),
                       ),
                     ),
                     SizedBox(height: SizeConfig.width(10)),

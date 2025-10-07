@@ -14,6 +14,8 @@ class Product {
   final List<String> widths;
   final Category? category;
   final List<ProductImage> imageList;
+  final String? pickupPostcode;
+  final double? weight;
 
   Product({
     required this.id,
@@ -31,6 +33,8 @@ class Product {
     required this.widths,
     required this.category,
     required this.imageList,
+    this.pickupPostcode,
+    this.weight,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -64,6 +68,26 @@ class Product {
           .map((e) => e.toString())
           .toList();
 
+      // Determine pickup postcode with vendor fallback
+      String? pickupPostcode = json['pickup_postcode']?.toString();
+      if ((pickupPostcode == null || pickupPostcode.isEmpty) &&
+          json['vendor'] is Map<String, dynamic>) {
+        final vendor = json['vendor'] as Map<String, dynamic>;
+        final pickupLocations = vendor['pickup_locations'];
+        if (pickupLocations is List && pickupLocations.isNotEmpty) {
+          final firstLocation = pickupLocations.cast<Map<String, dynamic>?>()
+              .firstWhere(
+                (location) =>
+                    location != null &&
+                    (location['postal_code']?.toString().isNotEmpty ?? false),
+                orElse: () => null,
+              );
+          if (firstLocation != null) {
+            pickupPostcode = firstLocation['postal_code']?.toString();
+          }
+        }
+      }
+
       return Product(
         id: json['id'] as int,
         name: json['name']?.toString() ?? 'No Name', // Handle potential null
@@ -94,6 +118,11 @@ class Product {
                   (img) => ProductImage.fromJson(img as Map<String, dynamic>),
                 )
                 .toList(),
+        pickupPostcode: pickupPostcode,
+        weight:
+            json['weight'] != null
+                ? double.tryParse(json['weight'].toString())
+                : null,
       );
     } catch (e) {
       rethrow;
