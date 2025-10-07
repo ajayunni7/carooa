@@ -491,7 +491,7 @@ class _OrdersScreenWithOrderNumberState
       case 'razorpay':
         return 'Razorpay';
       case 'stripe':
-        return 'Cash on Delivery';
+        return 'Stripe';
       case 'paypal':
         return 'PayPal';
       case 'cod':
