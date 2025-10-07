@@ -273,7 +273,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                       const SizedBox(height: 16),
                     ],
 
-                    // Place Order Button
+                    // Calculate Shipping Cost Button
                     Opacity(
                       opacity:
                           state.shippingAddress.isNotEmpty &&
@@ -286,7 +286,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                             state.shippingAddress.isNotEmpty &&
                                     state.paymentMethod.isNotEmpty &&
                                     !_isProcessingPayment
-                                ? () => _handlePlaceOrder(state)
+                                ? () => _handleCalculateShippingCost(state)
                                 : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -321,7 +321,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                   ],
                                 )
                                 : Text(
-                                  'Place Order - ₹${state.total.toStringAsFixed(2)}',
+                                  'Calculate Shipping Cost',
                                   style: AppTextStyles.medium.copyWith(
                                     color: Colors.white,
                                     fontSize: 16,
@@ -440,15 +440,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   // Rest of your existing methods remain the same...
   // (All the payment handling methods, helper methods, etc.)
 
-  Future<void> _handlePlaceOrder(dynamic state) async {
-    if (state.paymentMethod == 'RazorPay') {
-      await _initiateRazorpayPayment(state);
-    } else if (state.paymentMethod == 'PayPal') {
-      _showToast('PayPal payment coming soon!', Colors.orange);
-    } else {
-      // For other payment methods or direct navigation
-      context.push('/placeOrder');
-    }
+  void _handleCalculateShippingCost(dynamic state) {
+    _showToast('Shipping cost calculation will be available soon.', Colors.blue);
   }
 
   Future<void> _initiateRazorpayPayment(dynamic state) async {

@@ -41,16 +41,16 @@ class CheckoutState {
       items.fold(0, (sum, item) => sum + item.product.price * item.quantity);
 
   // Indian GST standard - 18% is common for most products
-  double get tax => 230.0; // Fixed tax as shown in cart screen
+  double get tax => subtotal * 0.18;
 
-  // Standard shipping cost across India
-  double get shipping => 1143.0; // Fixed shipping as shown in cart screen
+  // Shipping cost will be fetched from backend
+  double get shipping => 0.0;
 
   // Apply coupon discount if available
   double get discount => selectedCouponDiscount;
 
-  // Total calculation matching Cart screen logic
-  double get total => subtotal + shipping + tax - discount;
+  // Total is unavailable until shipping cost is provided
+  double get total => subtotal + tax - discount;
 
   // Check if coupon is applied
   bool get hasCoupon =>
@@ -59,7 +59,7 @@ class CheckoutState {
   // Helper methods for Indian currency formatting
   String get formattedSubtotal => '₹${subtotal.toStringAsFixed(0)}';
   String get formattedTax => '₹${tax.toStringAsFixed(0)}';
-  String get formattedShipping => '₹${shipping.toStringAsFixed(0)}';
+  String get formattedShipping => '-';
   String get formattedDiscount => '₹${discount.toStringAsFixed(0)}';
-  String get formattedTotal => '₹${total.toStringAsFixed(0)}';
+  String get formattedTotal => '-';
 }

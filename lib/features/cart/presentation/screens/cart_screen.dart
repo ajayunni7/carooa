@@ -62,7 +62,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   }
 
   // Standardized calculation methods - shipping removed
-  double _getStandardizedTax() => 230.0;
+  double _calculateTax(double subtotal) => subtotal * 0.18;
 
   // Calculate discount amount based on coupon
   double _calculateDiscount(double subtotal, selectedCoupon) {
@@ -309,7 +309,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       0,
       (sum, item) => sum + (item.product.price * item.quantity),
     );
-    double tax = _getStandardizedTax(); // ₹230
+    double tax = _calculateTax(subtotal);
 
     // Calculate discount
     double discount = _calculateDiscount(subtotal, selectedCoupon);
