@@ -545,9 +545,15 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       // Get cart items from your checkout controller/state
       final cartItems = _getCartItemsFromState(state);
       final shippingAddressId = _getShippingAddressId(state);
+      final courierCompanyId =
+          state.selectedShippingOption?.courierCompanyId ?? 0;
 
       if (cartItems.isEmpty) {
         throw Exception('No items in cart');
+      }
+
+      if (courierCompanyId == 0) {
+        throw Exception('No courier selected. Please choose a shipping option.');
       }
 
       // Create Razorpay order with increased timeout
@@ -556,6 +562,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         checkoutResponse = await _paymentService!.createRazorpayOrder(
           items: cartItems,
           shippingAddressId: shippingAddressId,
+          courierCompanyId: courierCompanyId,
         );
       } catch (e) {
         // Backend doesn't support order creation, use direct payment

@@ -13,6 +13,7 @@ class PaymentService {
   Future<CheckoutResponse> createRazorpayOrder({
     required List<CheckoutItem> items,
     required int shippingAddressId,
+    required int courierCompanyId,
   }) async {
     try {
       // Convert CheckoutRequest to order format
@@ -23,44 +24,30 @@ class PaymentService {
                   (item) => {
                     'product': item.product,
                     'quantity': item.quantity,
-                    'price': item.price,
                   },
                 )
                 .toList(),
         'shipping_address': shippingAddressId,
+        'courier_company_id': courierCompanyId,
         'payment_method': 'razorpay',
-        'status': 'pending',
       };
 
-      // Try the checkout endpoint first
-      final endpoints = ['/api/orders/checkout/', '/api/orders/'];
-
-      Response? response;
-      Exception? lastException;
-
-      for (String endpoint in endpoints) {
-        try {
-          response = await _dio.post(
-            endpoint,
-            data: orderData,
-            options: Options(
-              headers: {
-                'Accept': 'application/json',
-                'Content-Type': 'application/json',
-              },
-              receiveTimeout: const Duration(seconds: 15),
-              sendTimeout: const Duration(seconds: 15),
-            ),
-          );
-          break;
-        } catch (e) {
-          lastException = e is Exception ? e : Exception(e.toString());
-          continue;
-        }
-      }
-
-      if (response == null) {
-        throw lastException ?? Exception('All order creation endpoints failed');
+      Response response;
+      try {
+        response = await _dio.post(
+          '/api/orders/checkout/',
+          data: orderData,
+          options: Options(
+            headers: {
+              'Accept': 'application/json',
+              'Content-Type': 'application/json',
+            },
+            receiveTimeout: const Duration(seconds: 15),
+            sendTimeout: const Duration(seconds: 15),
+          ),
+        );
+      } catch (e) {
+        throw e is Exception ? e : Exception(e.toString());
       }
 
       // Check if response has payment gateway details
@@ -130,7 +117,7 @@ class PaymentService {
       );
 
       final response = await _dio.post(
-        '/api/orders/',
+        '/api/orders/checkout/verify/',
         data: verificationRequest.toJson(),
         options: Options(
           headers: {
