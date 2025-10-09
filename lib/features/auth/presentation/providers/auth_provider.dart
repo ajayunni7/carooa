@@ -7,6 +7,7 @@ import 'package:caracess/features/auth/data/services/google_auth_service.dart';
 import 'package:caracess/features/profile/presentation/controller/profile_controller.dart';
 import 'package:caracess/shared/services/api_service.dart';
 import 'package:caracess/shared/services/storage_service.dart';
+import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -79,30 +80,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     try {
       state = state.copyWith(isLoading: true, error: null);
 
-      String? fcmToken;
-      try {
-        final messaging = await Future.sync(() => FirebaseMessaging.instance);
-        fcmToken = await messaging.getToken();
-
-        if ((fcmToken == null || fcmToken.isEmpty)) {
-          final apns = await messaging.getAPNSToken();
-          if (apns != null && apns.isNotEmpty) {
-            fcmToken = await messaging.getToken();
-          }
-        }
-
-        if (kDebugMode) {
-          debugPrint(
-            fcmToken != null && fcmToken.isNotEmpty
-                ? '📲 Retrieved FCM token for login'
-                : '⚠️ FCM token unavailable for login, proceeding without it',
-          );
-        }
-      } catch (fcmError) {
-        if (kDebugMode) {
-          debugPrint('⚠️ Failed to fetch FCM token for login: $fcmError');
-        }
-      }
+      final String? fcmToken = await _fetchFcmToken(debugContext: 'login');
 
       final Map<String, dynamic> response = await _apiService.login(
         email,
@@ -122,6 +100,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       if (tokens['refresh'] != null) {
         await StorageService.saveRefreshToken(tokens['refresh']!);
+      }
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await StorageService.saveFcmToken(fcmToken);
+      } else {
+        await StorageService.removeFcmToken();
       }
 
       // Get user data
@@ -187,6 +171,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
       final googleAuthService = GoogleAuthService(_apiService.dio);
       final tokens = await googleAuthService.signInWithGoogle();
+      final String? fcmToken = await _fetchFcmToken(debugContext: 'google_login');
 
       final accessToken = tokens['access']!;
       final refreshToken = tokens['refresh'] ?? '';
@@ -194,6 +179,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await StorageService.saveToken(accessToken);
       if (refreshToken.isNotEmpty) {
         await StorageService.saveRefreshToken(refreshToken);
+      }
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        await StorageService.saveFcmToken(fcmToken);
+      } else {
+        await StorageService.removeFcmToken();
       }
 
       final userData = await _apiService.getCurrentUserFromMeEndpoint(
@@ -299,17 +290,53 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   /// Logout
   Future<void> logout() async {
+    state = state.copyWith(isLoading: true, error: null);
+
+    final String? fcmToken =
+        await _fetchFcmToken(fallbackToStored: true, debugContext: 'logout');
+
+    String? errorMessage;
+
+    try {
+      await _apiService.logout(fcmToken: fcmToken);
+    } catch (apiError) {
+      if (kDebugMode) {
+        debugPrint('❌ Logout API failed: $apiError');
+      }
+
+      String message = 'Logout failed. Please try again.';
+      if (apiError is DioException) {
+        final data = apiError.response?.data;
+        if (data is Map<String, dynamic>) {
+          message = data['detail']?.toString() ??
+              data['message']?.toString() ??
+              message;
+        } else if (apiError.message != null) {
+          message = apiError.message!;
+        }
+      }
+
+      errorMessage = message;
+    }
+
     try {
       await StorageService.clearAllAuthData();
-      state = AuthState.initial();
-
-      try {
-        ref.read(profileControllerProvider.notifier).logout();
-      } catch (_) {
-        // No additional action required if profile controller logout fails.
+    } catch (storageError) {
+      if (kDebugMode) {
+        debugPrint('⚠️ Failed to clear auth storage during logout: $storageError');
       }
-    } catch (e) {
-      state = AuthState.initial();
+    }
+
+    state = AuthState.initial();
+
+    try {
+      ref.read(profileControllerProvider.notifier).logout();
+    } catch (_) {
+      // No additional action required if profile controller logout fails.
+    }
+
+    if (errorMessage != null) {
+      state = state.copyWith(error: errorMessage);
     }
   }
 
@@ -348,6 +375,53 @@ class AuthNotifier extends StateNotifier<AuthState> {
     } catch (_) {
       // Silently ignore profile refresh errors; core auth state is already updated.
     }
+  }
+
+  Future<String?> _fetchFcmToken({
+    bool fallbackToStored = false,
+    String debugContext = 'login',
+  }) async {
+    String? fcmToken;
+
+    try {
+      final messaging = await Future.sync(() => FirebaseMessaging.instance);
+      fcmToken = await messaging.getToken();
+
+      if ((fcmToken == null || fcmToken.isEmpty)) {
+        final apns = await messaging.getAPNSToken();
+        if (apns != null && apns.isNotEmpty) {
+          fcmToken = await messaging.getToken();
+        }
+      }
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        if (kDebugMode) {
+          debugPrint('📲 Retrieved FCM token for $debugContext');
+        }
+        return fcmToken;
+      }
+    } catch (fcmError) {
+      if (kDebugMode) {
+        debugPrint('⚠️ Failed to fetch FCM token for $debugContext: $fcmError');
+      }
+    }
+
+    if (fallbackToStored) {
+      final cachedToken = await StorageService.getFcmToken();
+      if (cachedToken != null && cachedToken.isNotEmpty) {
+        if (kDebugMode) {
+          debugPrint('📦 Using cached FCM token for $debugContext');
+        }
+        return cachedToken;
+      }
+    }
+
+    if (kDebugMode) {
+      debugPrint(
+        '⚠️ FCM token unavailable for $debugContext${fallbackToStored ? ' (including cache)' : ''}',
+      );
+    }
+    return null;
   }
 
   /// Extract tokens from login/register response

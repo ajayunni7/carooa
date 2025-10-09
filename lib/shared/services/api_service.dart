@@ -338,6 +338,41 @@ class ApiService {
     return response.data as Map<String, dynamic>;
   }
 
+  /// Logout current session, optionally unregistering the device FCM token
+  Future<void> logout({String? fcmToken}) async {
+    final authToken = await StorageService.getToken();
+    final refreshToken = await StorageService.getRefreshToken();
+
+    if (kDebugMode) {
+      if (refreshToken == null || refreshToken.isEmpty) {
+        print('⚠️ Logout invoked without stored refresh token.');
+      }
+    }
+
+    try {
+      await _dio.post(
+        '/api/auth/user/logout/',
+        data: {
+          if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
+          'refresh': refreshToken ?? '',
+        },
+        options: Options(
+          headers: {
+            if (authToken != null && authToken.isNotEmpty)
+              'Authorization': 'JWT $authToken',
+          },
+        ),
+      );
+    } on DioException {
+      rethrow;
+    } catch (e) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/api/auth/user/logout/'),
+        error: e,
+      );
+    }
+  }
+
   /// Verify email with OTP
   Future<Map<String, dynamic>> verifyEmail(String email, String otp) async {
     if (kDebugMode) {
