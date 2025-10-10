@@ -509,6 +509,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
   String _mapError(Object error) {
     if (error is DioException) {
       final data = error.response?.data;
+      final requestPath = error.requestOptions.path.toLowerCase();
+      final statusCode = error.response?.statusCode;
+
+      if (statusCode == 400 && requestPath.contains('verify')) {
+        return 'Invalid OTP. Please try again.';
+      }
+
       String? backendMessage = _extractFirstErrorMessage(data);
 
       if (backendMessage != null && backendMessage.isNotEmpty) {
