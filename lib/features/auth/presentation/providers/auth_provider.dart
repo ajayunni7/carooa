@@ -507,6 +507,23 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   String _mapError(Object error) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      String? backendMessage = _extractFirstErrorMessage(data);
+
+      if (backendMessage != null && backendMessage.isNotEmpty) {
+        final normalized = backendMessage.toLowerCase();
+        if (normalized.contains('otp') || normalized.contains('verification code')) {
+          return 'Invalid OTP. Please try again.';
+        }
+        if (normalized.contains('username')) {
+          // Some backends return "Invalid username" when OTP is wrong.
+          return 'Invalid OTP. Please try again.';
+        }
+        return backendMessage;
+      }
+    }
+
     final errorString = error.toString();
 
     if (errorString.contains('DioException') &&
@@ -518,6 +535,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return 'Invalid email or password. Please check your credentials.';
     } else if (errorString.contains('Incorrect password')) {
       return 'Incorrect password. Please try again.';
+    } else if (errorString.toLowerCase().contains('otp')) {
+      return 'Invalid OTP. Please try again.';
+    } else if (errorString.toLowerCase().contains('username')) {
+      return 'Invalid OTP. Please try again.';
     } else if (errorString.contains('network') ||
         errorString.contains('connection')) {
       return 'Network error. Please check your internet connection.';
@@ -525,6 +546,54 @@ class AuthNotifier extends StateNotifier<AuthState> {
       return 'Request timeout. Please try again.';
     }
     return 'An unexpected error occurred. Please try again.';
+  }
+
+  String? _extractFirstErrorMessage(dynamic data) {
+    if (data == null) {
+      return null;
+    }
+
+    if (data is String) {
+      final trimmed = data.trim();
+      return trimmed.isNotEmpty ? trimmed : null;
+    }
+
+    if (data is Map) {
+      for (final entry in data.entries) {
+        final key = entry.key?.toString().toLowerCase() ?? '';
+        final value = entry.value;
+
+        if (key == 'detail' || key == 'message') {
+          final message = _extractFirstErrorMessage(value);
+          if (message != null) {
+            return message;
+          }
+        }
+
+        if (key.contains('otp') || key.contains('code')) {
+          final message = _extractFirstErrorMessage(value);
+          if (message != null) {
+            return message;
+          }
+        }
+
+        final nested = _extractFirstErrorMessage(value);
+        if (nested != null) {
+          return nested;
+        }
+      }
+    }
+
+    if (data is Iterable) {
+      for (final element in data) {
+        final nested = _extractFirstErrorMessage(element);
+        if (nested != null) {
+          return nested;
+        }
+      }
+    }
+
+    return null;
   }
 
   /// Check if current user is authenticated and token is valid
