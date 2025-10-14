@@ -205,98 +205,26 @@ class ApiService {
       print('🔑 Attempting login for: $email');
     }
 
-    // Try different login endpoints that might return refresh tokens
-    final loginEndpoints = [
-      {
-        'url': '/api/auth/user/login/',
-        'data': {'email_or_username': email, 'password': password},
-      },
-      {
-        'url': '/api/token/',
-        'data': {
-          'username': email,
-          'password': password,
-        }, // JWT typically uses username
-      },
-      {
-        'url': '/api/auth/token/',
-        'data': {'username': email, 'password': password},
-      },
-      {
-        'url': '/api/auth/login/',
-        'data': {'email': email, 'password': password},
-      },
-    ];
+    final requestData = {
+      'email_or_username': email,
+      'password': password,
+      if (fcmToken != null && fcmToken.isNotEmpty) 'fcm_token': fcmToken,
+    };
 
-    Exception? lastException;
-
-    for (var endpoint in loginEndpoints) {
-      try {
-        if (kDebugMode) {
-          print('🔍 Trying login endpoint: ${endpoint['url']}');
-        }
-
-        final requestData = Map<String, dynamic>.from(
-          endpoint['data'] as Map<String, dynamic>,
-        );
-
-        if (endpoint['url'] == '/api/auth/user/login/' &&
-            fcmToken != null &&
-            fcmToken.isNotEmpty) {
-          requestData['fcm_token'] = fcmToken;
-          if (kDebugMode) {
-            print('📲 Attaching FCM token to login request');
-          }
-        }
-
-        final response = await _dio.post(
-          endpoint['url'] as String,
-          data: requestData,
-        );
-
-        if (kDebugMode) {
-          print('✅ Login response from ${endpoint['url']}: ${response.data}');
-          print('📋 Response keys: ${(response.data as Map).keys.toList()}');
-        }
-
-        final data = response.data as Map<String, dynamic>;
-
-        // Check if this response has both access and refresh tokens
-        if (data.containsKey('access') && data.containsKey('refresh')) {
-          if (kDebugMode) {
-            print('🎉 Found endpoint with both tokens: ${endpoint['url']}');
-          }
-          return data;
-        }
-
-        // If this is the JWT token endpoint, try to get refresh token separately
-        if (endpoint['url'] == '/api/token/' && data.containsKey('access')) {
-          if (kDebugMode) {
-            print('🔄 JWT endpoint found, checking for refresh capability...');
-          }
-          return data; // Return what we have, refresh might be handled differently
-        }
-
-        // For other endpoints, try to use the response if it has a token
-        if (data.containsKey('token') ||
-            data.containsKey('access') ||
-            data.containsKey('key')) {
-          if (kDebugMode) {
-            print('✅ Found working endpoint: ${endpoint['url']}');
-          }
-          return data;
-        }
-      } catch (e) {
-        lastException = e is Exception ? e : Exception(e.toString());
-        if (kDebugMode) {
-          print('❌ Login failed for ${endpoint['url']}: $e');
-        }
-        continue;
-      }
+    if (kDebugMode) {
+      print('🔍 Sending login request to /api/auth/user/login/');
     }
 
-    // If all endpoints fail, throw the last error
-    throw lastException ?? Exception('All login endpoints failed');
+    final response = await _dio.post(
+      '/api/auth/user/login/',
+      data: requestData,
+    );
+
+    if (kDebugMode) {
+      print('✅ Login response: ${response.data}');
+    }
+
+    return response.data as Map<String, dynamic>;
   }
 
   /// Register method - Updated to match new API endpoint structure

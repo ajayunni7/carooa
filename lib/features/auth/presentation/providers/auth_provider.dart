@@ -81,11 +81,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = state.copyWith(isLoading: true, error: null);
 
       final String? fcmToken = await _fetchFcmToken(debugContext: 'login');
+      String? fcmTokenToSend = fcmToken;
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        try {
+          final storedFcmToken = await StorageService.getFcmToken();
+          if (storedFcmToken != null && storedFcmToken == fcmToken) {
+            fcmTokenToSend = null;
+            if (kDebugMode) {
+              debugPrint('📦 Skipping FCM token upload; unchanged from stored value');
+            }
+          }
+        } catch (_) {
+          // Ignore storage read issues; fallback to sending token.
+        }
+      }
 
       final Map<String, dynamic> response = await _apiService.login(
         email,
         password,
-        fcmToken: fcmToken,
+        fcmToken: fcmTokenToSend,
       );
 
       // Extract tokens from response
