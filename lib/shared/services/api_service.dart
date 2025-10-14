@@ -337,52 +337,23 @@ class ApiService {
     return response.data as Map<String, dynamic>;
   }
 
-  /// Get current user (fallback method)
+  /// Get current user (deprecated fallback logic removed)
   Future<Map<String, dynamic>> getCurrentUser(String token) async {
     if (kDebugMode) {
-      print('👤 Fetching user with fallback method');
+      print('👤 Fetching user from /api/auth/user/me/');
     }
 
-    // Try different user endpoints
-    final endpoints = [
-      '/api/auth/user/me/',
-      '/api/auth/user/',
-      '/auth/user/',
-      '/api/user/',
-      '/user/profile/',
-      '/profile/',
-    ];
+    final response = await _dio.get('/api/auth/user/me/');
 
-    Exception? lastException;
-
-    for (String endpoint in endpoints) {
-      try {
-        final response = await _dio.get(endpoint);
-
-        if (response.statusCode == 200 && response.data != null) {
-          final data = response.data as Map<String, dynamic>;
-
-          // If user object is nested, extract it
-          if (data.containsKey('user') &&
-              data['user'] is Map<String, dynamic>) {
-            return data['user'] as Map<String, dynamic>;
-          }
-
-          // If the response itself looks like a user object, return it
-          if (data.containsKey('email') || data.containsKey('username')) {
-            return data;
-          }
-        }
-      } catch (e) {
-        lastException = e is Exception ? e : Exception(e.toString());
-        if (kDebugMode) {
-          print('❌ Failed to get user from $endpoint: $e');
-        }
-        continue;
-      }
+    if (response.statusCode == 200 && response.data is Map<String, dynamic>) {
+      return response.data as Map<String, dynamic>;
     }
 
-    throw lastException ?? Exception('All user endpoints failed');
+    throw DioException(
+      requestOptions: RequestOptions(path: '/api/auth/user/me/'),
+      response: response,
+      error: 'Failed to fetch current user',
+    );
   }
 
   /// Refresh JWT token using refresh token - Called by interceptor
