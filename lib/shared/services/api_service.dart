@@ -371,42 +371,32 @@ class ApiService {
       ),
     );
 
-    final refreshEndpoints = [
-      '/api/token/refresh/',
-      '/api/auth/token/refresh/',
-      '/api/token/refresh',
-      '/api/auth/refresh/',
-    ];
+    try {
+      final response = await refreshDio.post(
+        '/api/token/refresh/',
+        data: {'refresh': refreshToken},
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
 
-    for (String endpoint in refreshEndpoints) {
-      try {
-        final response = await refreshDio.post(
-          endpoint,
-          data: {'refresh': refreshToken},
-          options: Options(
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-            },
-          ),
-        );
-
-        if (response.statusCode == 200) {
-          if (kDebugMode) {
-            print('✅ Token refresh successful from $endpoint');
-          }
-          return response.data as Map<String, dynamic>;
-        }
-      } catch (e) {
+      if (response.statusCode == 200) {
         if (kDebugMode) {
-          print('❌ Refresh failed for $endpoint: $e');
+          print('✅ Token refresh successful');
         }
-        continue;
+        return response.data as Map<String, dynamic>;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        print('❌ Token refresh failed: $e');
       }
     }
 
     if (kDebugMode) {
-      print('❌ All refresh endpoints failed');
+      print('❌ Token refresh endpoint returned non-200 response');
     }
     return null;
   }

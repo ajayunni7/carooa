@@ -160,91 +160,80 @@ class AuthInterceptor extends QueuedInterceptorsWrapper {
         print('🔄 Refresh Dio base URL: ${dio.options.baseUrl}');
       }
 
-      // Try different refresh endpoints
-      final refreshEndpoints = [
-        '/api/token/refresh/',
-        '/api/auth/token/refresh/',
-        '/api/token/refresh',
-        '/api/auth/refresh/',
-      ];
+      try {
+        if (kDebugMode) {
+          print('🔄 Trying refresh endpoint: /api/token/refresh/');
+        }
 
-      for (String endpoint in refreshEndpoints) {
-        try {
-          if (kDebugMode) {
-            print('🔄 Trying refresh endpoint: $endpoint');
+        final response = await refreshDio.post(
+          '/api/token/refresh/',
+          data: {'refresh': refreshToken},
+          options: Options(
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            validateStatus: (status) => status != null && status < 500,
+          ),
+        );
+
+        if (kDebugMode) {
+          print('🔄 Refresh response status: ${response.statusCode}');
+          print('🔄 Refresh response data: ${response.data}');
+        }
+
+        if (response.statusCode == 200) {
+          final data = response.data as Map<String, dynamic>;
+
+          // Extract new access token
+          String? newAccessToken;
+          if (data.containsKey('access')) {
+            newAccessToken = data['access'] as String;
+          } else if (data.containsKey('token')) {
+            newAccessToken = data['token'] as String;
           }
 
-          final response = await refreshDio.post(
-            endpoint,
-            data: {'refresh': refreshToken},
-            options: Options(
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-              },
-              validateStatus: (status) => status != null && status < 500,
-            ),
-          );
+          if (newAccessToken != null && newAccessToken.isNotEmpty) {
+            // Save the new access token
+            await StorageService.saveToken(newAccessToken);
 
-          if (kDebugMode) {
-            print('🔄 Refresh response status: ${response.statusCode}');
-            print('🔄 Refresh response data: ${response.data}');
-          }
-
-          if (response.statusCode == 200) {
-            final data = response.data as Map<String, dynamic>;
-
-            // Extract new access token
-            String? newAccessToken;
-            if (data.containsKey('access')) {
-              newAccessToken = data['access'] as String;
-            } else if (data.containsKey('token')) {
-              newAccessToken = data['token'] as String;
-            }
-
-            if (newAccessToken != null && newAccessToken.isNotEmpty) {
-              // Save the new access token
-              await StorageService.saveToken(newAccessToken);
-
-              // Update refresh token if provided
-              if (data.containsKey('refresh')) {
-                await StorageService.saveRefreshToken(
-                  data['refresh'] as String,
-                );
-              }
-
-              // Update auth provider state
-              ref.read(auth.authProvider.notifier).updateToken(newAccessToken);
-
-              if (kDebugMode) {
-                print('✅ Token refresh successful from $endpoint');
-                print(
-                  '✅ New token preview: ${newAccessToken.substring(0, 20)}...',
-                );
-              }
-              return true;
-            } else {
-              if (kDebugMode) {
-                print('❌ No access token in refresh response');
-              }
-            }
-          } else {
-            if (kDebugMode) {
-              print(
-                '❌ Refresh endpoint $endpoint returned status ${response.statusCode}',
+            // Update refresh token if provided
+            if (data.containsKey('refresh')) {
+              await StorageService.saveRefreshToken(
+                data['refresh'] as String,
               );
             }
+
+            // Update auth provider state
+            ref.read(auth.authProvider.notifier).updateToken(newAccessToken);
+
+            if (kDebugMode) {
+              print('✅ Token refresh successful');
+              print(
+                '✅ New token preview: ${newAccessToken.substring(0, 20)}...',
+              );
+            }
+            return true;
+          } else {
+            if (kDebugMode) {
+              print('❌ No access token in refresh response');
+            }
           }
-        } catch (e) {
+        } else {
           if (kDebugMode) {
-            print('❌ Refresh failed for $endpoint: $e');
+            print(
+              '❌ Refresh endpoint returned status ${response.statusCode}',
+            );
           }
-          continue;
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('❌ Refresh failed: $e');
         }
       }
 
       if (kDebugMode) {
-        print('❌ All refresh endpoints failed');
+        print('❌ Token refresh attempt failed');
       }
       return false;
     } catch (e) {
