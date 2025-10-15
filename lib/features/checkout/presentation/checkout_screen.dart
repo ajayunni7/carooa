@@ -39,6 +39,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   CheckoutResponse? _currentCheckoutResponse;
   Timer? _paymentTimeoutTimer;
   bool _addressInitialized = false; // Track if address has been auto-selected
+  bool get _isBuyNowFlow => ref.read(buyNowItemProvider) != null;
+
+  void _clearBuyNowItem() {
+    ref.read(buyNowItemProvider.notifier).state = null;
+  }
 
   @override
   void initState() {
@@ -207,6 +212,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   GestureDetector(
                     onTap: () {
                       if (isBuyNow) {
+                        _clearBuyNowItem();
                         context.pop(); // Go back to the product details screen.
                       } else {
                         context.go('/cart'); // Go back to the cart screen.
@@ -502,6 +508,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     } else if (state.paymentMethod == 'PayPal') {
       _showToast('PayPal payment coming soon!', Colors.orange);
     } else {
+      if (_isBuyNowFlow) {
+        _clearBuyNowItem();
+      }
       // For other payment methods or direct navigation
       context.push('/placeOrder');
     }
@@ -699,6 +708,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     // Create order in backend after successful payment
     _createOrderAfterPayment(response)
         .then((_) {
+          _clearBuyNowItem();
           if (mounted) {
             Navigator.pop(context); // Close loading dialog
             _showToast('Payment Successful!', AppColors.primary);
@@ -733,6 +743,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             }
 
             // Still navigate to success page since payment was successful
+            _clearBuyNowItem();
             context.pushReplacement(
               '/placeOrder',
               extra: {

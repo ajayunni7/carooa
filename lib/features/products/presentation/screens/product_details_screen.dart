@@ -1005,15 +1005,41 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           return;
                         }
 
-                        // 2. Create the item for the "Buy Now" flow.
+                        // 2. Ensure we have detailed product data with shipping metadata.
+                        final cartService = ref.read(cartServiceProvider);
+                        Product productForCheckout = widget.product;
+                        try {
+                          final detailedProduct =
+                              await cartService.fetchProductById(
+                            widget.product.id,
+                          );
+                          if (detailedProduct != null) {
+                            productForCheckout = detailedProduct;
+                          }
+                        } catch (_) {
+                          // Ignore failures; fall back to existing product snapshot.
+                        }
+
+                        if (productForCheckout.pickupPostcode == null ||
+                            productForCheckout.pickupPostcode!.isEmpty) {
+                          Fluttertoast.showToast(
+                            msg:
+                                'Pickup postal code unavailable. Please try again later.',
+                            toastLength: Toast.LENGTH_SHORT,
+                            gravity: ToastGravity.CENTER,
+                          );
+                          return;
+                        }
+
+                        // 3. Create the item for the "Buy Now" flow.
                         final buyNowItem = CartItemState(
-                          product: widget.product,
+                          product: productForCheckout,
                           quantity: state.quantity,
                           selectedSize: state.selectedSize,
                           selectedWidth: state.selectedWidth,
                         );
 
-                        // 3. Set the buyNowItemProvider and navigate.
+                        // 4. Set the buyNowItemProvider and navigate.
                         ref.read(buyNowItemProvider.notifier).state =
                             buyNowItem;
                         if (mounted) {
