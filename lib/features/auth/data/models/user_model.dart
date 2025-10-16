@@ -14,11 +14,13 @@ class UserModel {
   });
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
+    final rawPhone = (json['phone_number'] ?? json['phone'])?.toString().trim();
+
     return UserModel(
       id: json['id'] ?? 0,
       username: json['username']?.toString().trim() ?? '',
       email: json['email']?.toString().trim() ?? '',
-      phone: json['phone_number']?.toString().trim() ?? '',
+      phone: rawPhone ?? '',
       profileImage: json['profile_image']?.toString().trim(),
     );
   }
@@ -29,6 +31,7 @@ class UserModel {
       'username': username,
       'email': email,
       'phone': phone,
+      'phone_number': phone,
       'profile_image': profileImage,
     };
   }

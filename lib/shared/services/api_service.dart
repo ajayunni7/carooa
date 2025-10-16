@@ -253,6 +253,7 @@ class ApiService {
         "username": username,
         "email": email,
         "phone": phone,
+        "phone_number": phone,
         "password": password,
         if (deviceToken != null && deviceToken.isNotEmpty)
           "device_token": deviceToken,
