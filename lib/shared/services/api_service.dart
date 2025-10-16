@@ -79,6 +79,22 @@ class ApiService {
           }
 
           if (err.response?.statusCode == 401) {
+            final requestPath = err.requestOptions.path.toLowerCase();
+
+            if (requestPath.contains('/api/auth/user/login/') ||
+                requestPath.contains('/api/auth/user/register/') ||
+                requestPath.contains('/api/auth/otp/') ||
+                requestPath.contains('/api/auth/user/verify/') ||
+                requestPath.contains('/api/auth/user/logout/')) {
+              if (kDebugMode) {
+                print(
+                  'ℹ️ Skipping token refresh for unauthenticated endpoint: ${err.requestOptions.path}',
+                );
+              }
+              handler.next(err);
+              return;
+            }
+
             if (kDebugMode) {
               print(
                 '🔐 401 error caught by simple interceptor - attempting token refresh',
@@ -278,6 +294,13 @@ class ApiService {
       }
     }
 
+    if (authToken == null || authToken.isEmpty) {
+      if (kDebugMode) {
+        print('⚠️ Logout skipped: no auth token available.');
+      }
+      return;
+    }
+
     try {
       await _dio.post(
         '/api/auth/user/logout/',
@@ -287,8 +310,7 @@ class ApiService {
         },
         options: Options(
           headers: {
-            if (authToken != null && authToken.isNotEmpty)
-              'Authorization': 'JWT $authToken',
+            'Authorization': 'JWT $authToken',
           },
         ),
       );

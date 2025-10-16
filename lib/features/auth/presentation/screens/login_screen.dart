@@ -77,16 +77,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         final messenger = ScaffoldMessenger.of(context);
         // messenger.clearSnackBars();
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              "Invalid username or passwrd",
-              style: TextStyle(color: Colors.white),
+              auth.error!,
+              style: const TextStyle(color: Colors.white),
             ),
             backgroundColor: AppColors.primary,
-            duration: Duration(seconds: 3),
+            duration: const Duration(seconds: 3),
           ),
         );
-        // ref.read(authProvider.notifier).clearError();
+        ref.read(authProvider.notifier).clearError();
+        // Dismiss keyboard to avoid repeated submissions
+        FocusScope.of(context).unfocus();
       }
     });
 
