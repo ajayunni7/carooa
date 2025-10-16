@@ -474,14 +474,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                     ),
                                     SizedBox(height: SizeConfig.width(10)),
                                     Text(
-                                      review.comment.length > 25
-                                          ? review.comment.substring(0, 25)
-                                          : review.comment,
-                                      style: AppTextStyles.csubblack,
-                                    ),
-                                    Text(
                                       review.comment,
-                                      style: AppTextStyles.greybody,
+                                      style: AppTextStyles.csubblack,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                     SizedBox(height: SizeConfig.width(20)),
                                   ],
